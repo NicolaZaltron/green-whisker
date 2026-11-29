@@ -25,6 +25,7 @@ import { text, icon, cardRadius, space } from '../theme/tokens';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { TextButton } from './ui/TextButton';
 import { Toggle } from './ui/Toggle';
+import { ALL_OPTION } from '../constants/filters';
 
 interface RecipeBookModalProps {
   visible: boolean;
@@ -55,7 +56,8 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
     getRecipeDetail(id).then(full => setPreview(full));
   };
   // Deselected ones are stored: by default all are selected
-  const [deselectedIds, setDeselectedIds] = useState<Set<string>>(new Set());
+  // Ids of the recipes selected for export: none by default
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // From the shared catalog: updates by itself on every change
   const catalogVersion = useCatalogVersion();
@@ -63,7 +65,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const everything = useMemo(() => [...catalogRecipes, ...catalogVariants], [catalogVersion]);
   const listed = useMemo(() => filterCatalog(everything, filter), [everything, filter]);
-  const selected = useMemo(() => listed.filter(r => !deselectedIds.has(r.id)), [listed, deselectedIds]);
+  const selected = useMemo(() => listed.filter(r => selectedIds.has(r.id)), [listed, selectedIds]);
   const toExport = useMemo(
     () => (includeVariants ? withVariants(selected, everything) : selected),
     [selected, everything, includeVariants]
@@ -86,11 +88,11 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
   // Changing the filter changes the list: previous selections no longer apply
   const changeFilter = <K extends keyof ExportFilter>(key: K, value: ExportFilter[K]) => {
     setFilter(prev => ({ ...prev, [key]: value }));
-    setDeselectedIds(new Set());
+    setSelectedIds(new Set());
   };
 
   const toggleRecipe = (id: string) => {
-    setDeselectedIds(prev => {
+    setSelectedIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -211,7 +213,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
     setBusy(true);
     try {
       const count = await deleteRecipes(ids);
-      setDeselectedIds(new Set());
+      setSelectedIds(new Set());
       showStatus(t('recipeBook.deleted', { count }));
       onChanged();
     } catch (e: any) {
@@ -223,7 +225,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
   };
 
   const renderItem = ({ item }: { item: RecipeSummary }) => {
-    const checked = !deselectedIds.has(item.id);
+    const checked = selectedIds.has(item.id);
     return (
       <View style={styles.row}>
         <TouchableOpacity style={styles.rowMain} onPress={() => toggleRecipe(item.id)} activeOpacity={0.7}>
@@ -268,6 +270,8 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
     { value: 'bundled', label: t('recipeBook.originBundled') },
   ];
 
+  // 'both' (kind) is the "all" option, so it shares the common key
+  const toKey = (value: string) => (value === 'both' ? ALL_OPTION : value);
   const renderChips = <T extends string>(
     label: string,
     options: FilterOption<T>[],
@@ -278,9 +282,9 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
       <Text style={styles.filterLabel}>{label}</Text>
       <SegmentedControl
         accessibilityLabel={label}
-        options={options.map(option => ({ key: String(option.value), label: option.label }))}
-        value={String(current)}
-        onChange={key => onSelect(options.find(option => String(option.value) === key)!.value)}
+        options={options.map(option => ({ key: toKey(option.value), label: option.label }))}
+        value={toKey(current)}
+        onChange={key => onSelect(options.find(option => toKey(option.value) === key)!.value)}
       />
     </View>
   );
@@ -308,8 +312,8 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
               {t('recipeBook.selectedCount', { selected: selected.length, total: listed.length })}
             </Text>
             <TextButton
-              label={deselectedIds.size === 0 ? t('recipeBook.deselectAll') : t('recipeBook.selectAll')}
-              onPress={() => setDeselectedIds(deselectedIds.size === 0 ? new Set(listed.map(r => r.id)) : new Set())}
+              label={selectedIds.size === 0 ? t('recipeBook.selectAll') : t('recipeBook.deselectAll')}
+              onPress={() => setSelectedIds(selectedIds.size === 0 ? new Set(listed.map(r => r.id)) : new Set())}
             />
           </View>
 
@@ -335,31 +339,33 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
               <Text style={styles.confirmText}>{t('recipeBook.deleteMessage', { count: pendingDelete.length })}</Text>
               <View style={styles.confirmRow}>
                 <View style={styles.confirmBtn}>
-                  <Button label={t('common.cancel')} onPress={() => setPendingDelete(null)} size="M" variant="secondary" />
+                  <Button label={t('common.delete')} onPress={() => runDelete(pendingDelete)} size="L" variant="danger" />
                 </View>
                 <View style={styles.confirmBtn}>
-                  <Button label={t('common.delete')} onPress={() => runDelete(pendingDelete)} size="M" variant="danger" />
+                  <Button label={t('common.cancel')} onPress={() => setPendingDelete(null)} size="L" variant="ghost" />
                 </View>
               </View>
             </View>
           ) : null}
 
-          <View style={styles.actionBtn}>
-            <Button
-              label={t('recipeBook.deleteSelected', { count: selected.length })}
-              icon="trash-outline"
-              variant="danger"
-              size="M"
-              onPress={() => setPendingDelete(selected.map(r => r.id))}
-              disabled={busy || selected.length === 0}
-            />
-          </View>
+          {!pendingDelete && (
+            <View style={styles.actionBtn}>
+              <Button
+                label={t('recipeBook.deleteSelected', { count: selected.length })}
+                icon="trash-outline"
+                variant="danger"
+                size="L"
+                onPress={() => setPendingDelete(selected.map(r => r.id))}
+                disabled={busy || selected.length === 0}
+              />
+            </View>
+          )}
 
           <View style={styles.actionBtn}>
             <Button
               label={t('transfer.recipes.title')}
               icon="swap-vertical-outline"
-              variant="secondary"
+              variant="primary"
               size="L"
               onPress={() => setTransferOpen(true)}
               disabled={busy}
@@ -456,7 +462,8 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.surfaceAlt },
+  // Same background as the other full-screen modals (base colour of the theme)
+  safeArea: { flex: 1, backgroundColor: colors.background },
   title: { fontSize: text.page, fontWeight: '700', color: colors.text },
   content: { flex: 1, paddingHorizontal: space.huge, paddingTop: space.xs, paddingBottom: space.xl },
   description: { fontSize: text.body, color: colors.textSecondary, lineHeight: 20, marginBottom: space.lg },
@@ -497,9 +504,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   doneBtn: { marginTop: space.xl },
   confirmBox: { marginTop: space.xl, padding: space.xl, borderRadius: cardRadius, backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger },
   confirmText: { fontSize: text.caption, color: colors.text, lineHeight: 18 },
-  confirmRow: { flexDirection: 'row', gap: space.md, marginTop: space.lg },
-  // Wrapper only: shares the row width between the two confirm buttons
-  confirmBtn: { flex: 1 },
+  // Buttons stacked full width: they fit narrow screens (the L minimum width does not fit side by side)
+  confirmRow: { gap: space.md, marginTop: space.lg },
+  confirmBtn: { width: '100%' },
   busy: { marginTop: space.xl },
   progressRow: { marginTop: space.xl, flexDirection: 'row', alignItems: 'center', gap: space.lg },
   progressText: { fontSize: text.caption, fontWeight: '600' },

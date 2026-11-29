@@ -56,6 +56,8 @@ import { ModalHeader } from './ui/ModalHeader';
 import { Pill } from './ui/Pill';
 import { InlineNotice } from './ui/InlineNotice';
 import { capitalize } from '../utils/text';
+import { pluralIngredientName } from '../utils/ingredientNames';
+import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
 
 // Meal proposed when opening the recipe planning
 function recommendedPlanSlot(recipe: Recipe): MealSlot {
@@ -68,6 +70,8 @@ interface RecipeModalProps {
   // Original recipe summary: the card body is loaded by id. Variants are shown with the cards
   recipe: RecipeSummary | null;
   variants?: RecipeSummary[];
+  // Servings to start from (e.g. the planned ones) instead of the recipe default
+  initialServings?: number;
   visible: boolean;
   onClose: () => void;
   onFavoriteChange?: (isFav: boolean) => void;
@@ -93,6 +97,7 @@ const VERSION_LABELS: Record<VariantDiet, string> = { vegetarian: 'recipeDetail.
 const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   recipe: baseRecipe,
   variants = [],
+  initialServings,
   visible,
   onClose,
   onFavoriteChange,
@@ -165,11 +170,12 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   const [planBatch, setPlanBatch] = useState<'each' | 'once'>('each');
   const [prevVisible, setPrevVisible] = useState(visible);
   // Recipe change: restarts from the new recipe's values (synchronous, during render)
-  const [prevRecipeId, setPrevRecipeId] = useState(recipe?.id);
-  if (prevRecipeId !== recipe?.id) {
-    setPrevRecipeId(recipe?.id);
+  const recipeKey = `${recipe?.id}|${initialServings ?? ''}`;
+  const [prevRecipeId, setPrevRecipeId] = useState(recipeKey);
+  if (prevRecipeId !== recipeKey) {
+    setPrevRecipeId(recipeKey);
     if (recipe) {
-      setCurrentServings(recipe.servings);
+      setCurrentServings(initialServings ?? recipe.servings);
       setCheckedIngredients({});
       setCompletedSteps({});
       setFeedbackMessage(null);
@@ -269,7 +275,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
 
   const changeServings = (delta: number) => {
     const next = currentServings + delta;
-    if (next >= 1 && next <= 24) {
+    if (next >= MIN_SERVINGS && next <= MAX_SERVINGS) {
       setCurrentServings(next);
     }
   };
@@ -285,7 +291,9 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   // Name and quantity separated: name on the left, quantity aligned right
   const formatScaledIngredient = (item: IngredientItem) => {
     const scaled = scaleIngredient(item.amount, item.unit, item.ingredient, item.text, scale);
-    return splitShoppingItemDisplay(scaled.formattedText, scaled.name, scaled.scaledAmount, scaled.unit);
+    const display = splitShoppingItemDisplay(scaled.formattedText, scaled.name, scaled.scaledAmount, scaled.unit);
+    const plural = pluralIngredientName(item.ingredient_id, scaled.scaledAmount, scaled.unit, t);
+    return plural ? { ...display, displayName: plural } : display;
   };
 
   const toggleSlot = (slot: MealSlot) => {
@@ -304,11 +312,11 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   };
 
   const changePlanServings = (delta: number) => {
-    setPlanServings(current => Math.min(24, Math.max(1, current + delta)));
+    setPlanServings(current => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, current + delta)));
   };
 
   const changePlanEatServings = (delta: number) => {
-    setPlanEatServings(current => Math.min(24, Math.max(1, current + delta)));
+    setPlanEatServings(current => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, current + delta)));
   };
 
   const handleScheduleMeal = async () => {

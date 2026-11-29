@@ -14,7 +14,9 @@ import type { ImportChoice } from '../utils/importResolution';
 import { addOutOfHomeLabels, listOutOfHomeOptions } from './outOfHomeService';
 import { getPlannerPreferences, savePlannerPreferences, type PlannerPreferences } from './plannerService';
 import { loadAISettings, saveAISettings, type AISettings } from './settingsService';
-import { loadLanguage, loadThemeMode, saveLanguage, saveThemeMode, type ThemeMode } from './preferencesService';
+import { normalizeVisibleTabs, type VisibleTabs } from '../utils/visibleTabs';
+import { loadLanguage, loadPinAllOption, loadPinnedFilters, loadThemeMode, loadVisibleTabs, saveLanguage, savePinAllOption, savePinnedFilters, saveThemeMode, saveVisibleTabs, type ThemeMode } from './preferencesService';
+import { pinnedFromBackupSettings } from '../utils/pinnedFilters';
 import { pickJsonText, shareJsonFile } from './jsonFiles';
 
 export const BACKUP_FORMAT = 'green-whisker/backup';
@@ -35,6 +37,15 @@ export interface BackupData {
     language: 'it' | 'en' | null;
     plannerPreferences: PlannerPreferences;
     aiSettings: AISettings;
+    // Older backups have the three legacy flags instead (default false)
+    // Missing in older backups (default true)
+    pinAllOption?: boolean;
+    // Missing in older backups (default: all visible)
+    visibleTabs?: VisibleTabs;
+    pinnedFilters?: Record<string, boolean>;
+    pinCategory?: boolean;
+    pinSubcategory?: boolean;
+    pinDiet?: boolean;
   };
 }
 
@@ -47,7 +58,7 @@ export interface RestoreSummary {
 }
 
 export async function collectBackup(): Promise<BackupData> {
-  const [recipes, ingredients, readyMeals, outOfHome, plannerEntries, shoppingItems, favorites, recipeNotes, kv, themeMode, language, plannerPreferences, aiSettings] = await Promise.all([
+  const [recipes, ingredients, readyMeals, outOfHome, plannerEntries, shoppingItems, favorites, recipeNotes, kv, themeMode, language, plannerPreferences, aiSettings, pinnedFilters, pinAllOption, visibleTabs] = await Promise.all([
     getFullCatalogRecipes(),
     listIngredients(),
     listReadyMeals(),
@@ -61,10 +72,13 @@ export async function collectBackup(): Promise<BackupData> {
     loadLanguage(),
     getPlannerPreferences(),
     loadAISettings(),
+    loadPinnedFilters(),
+    loadPinAllOption(),
+    loadVisibleTabs(),
   ]);
   return {
     recipes, ingredients, readyMeals, outOfHome: [...outOfHome], plannerEntries, shoppingItems, favorites, recipeNotes, kv,
-    settings: { themeMode, language, plannerPreferences, aiSettings },
+    settings: { themeMode, language, plannerPreferences, aiSettings, pinnedFilters, pinAllOption, visibleTabs },
   };
 }
 
@@ -140,6 +154,9 @@ export async function restoreBackup(data: BackupData): Promise<RestoreSummary> {
   if (data.settings.language) await saveLanguage(data.settings.language);
   await savePlannerPreferences(data.settings.plannerPreferences);
   await saveAISettings(data.settings.aiSettings);
+  await savePinnedFilters(pinnedFromBackupSettings(data.settings));
+  await savePinAllOption(data.settings.pinAllOption ?? true);
+  await saveVisibleTabs(normalizeVisibleTabs(data.settings.visibleTabs));
   await refreshCatalog();
 
   return {

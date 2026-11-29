@@ -1,28 +1,23 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
-import { icon as iconSize, space, text } from '../../theme/tokens';
-
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+import { space, text } from '../../theme/tokens';
 
 interface ScreenHeaderProps {
-  icon?: IconName;
   title: string;
   subtitle?: string;
   // Buttons on the right, e.g. CircleButton
   actions?: React.ReactNode;
 }
 
-// Common header of the main screens: optional icon on the left, title and subtitle, actions on the right
-export function ScreenHeader({ icon, title, subtitle, actions }: ScreenHeaderProps) {
+// Common header of the main screens: title and subtitle, actions on the right
+export function ScreenHeader({ title, subtitle, actions }: ScreenHeaderProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
     <View style={styles.row}>
-      {icon ? <Ionicons name={icon} size={iconSize.xl} color={colors.primaryText} /> : null}
       <View style={styles.textBlock}>
         <Text style={styles.title} numberOfLines={1}>{title}</Text>
         {subtitle ? (

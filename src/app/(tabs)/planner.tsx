@@ -114,6 +114,12 @@ export default function PlannerScreen() {
   const [pickerMounted, setPickerMounted] = useState(false);
   const [targetSlot, setTargetSlot] = useState<MealSlot>('pranzo');
   const [selectedDetailRecipe, setSelectedDetailRecipe] = useState<RecipeSummary | null>(null);
+  // Servings planned for the entry the recipe was opened from
+  const [selectedDetailServings, setSelectedDetailServings] = useState<number | undefined>(undefined);
+  const openDetailRecipe = useCallback((recipe: RecipeSummary, servings: number) => {
+    setSelectedDetailRecipe(recipe);
+    setSelectedDetailServings(servings);
+  }, []);
 
   // Toast animation (value kept in state so it is not treated as a ref during render) and auto-close timer
   const [toastAnim] = useState(() => new Animated.Value(0));
@@ -497,7 +503,7 @@ export default function PlannerScreen() {
                 onAdd={handleOpenPicker}
                 onDelete={handleDeleteSlot}
                 onUpdate={handleUpdateSlot}
-                onView={setSelectedDetailRecipe}
+                onView={openDetailRecipe}
               />
             );
           })}
@@ -576,6 +582,7 @@ export default function PlannerScreen() {
         {/* RecipeSummary Detail Modal */}
         <RecipeModal
           recipe={selectedDetailRecipe}
+          initialServings={selectedDetailServings}
           visible={!!selectedDetailRecipe}
           onClose={() => setSelectedDetailRecipe(null)}
         />
@@ -611,7 +618,7 @@ interface MealSlotCardProps {
   onAdd: (slot: MealSlot) => void;
   onDelete: (id: string) => void;
   onUpdate: (id: string, input: MealPlanDetailInput) => void;
-  onView: (r: RecipeSummary) => void;
+  onView: (r: RecipeSummary, servings: number) => void;
 }
 
 const MealSlotCard = React.memo(function MealSlotCard({

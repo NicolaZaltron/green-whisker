@@ -44,6 +44,15 @@ const UNIT_PLURALS: Record<string, { singular: string; plural: string }> = {
 /**
  * Scales an ingredient dose according to the scale factor
  */
+// Unit in the singular or plural form for an amount: singular for 1 and the fractions 1/4, 1/2, 3/4
+export function unitWordForAmount(unit: string | undefined, amount: number | null | undefined): string {
+  const word = (unit || '').trim();
+  const plural = word ? UNIT_PLURALS[word.toLowerCase()] : undefined;
+  if (!plural) return word;
+  const singular = amount == null || [1, 0.25, 0.5, 0.75].includes(amount);
+  return singular ? plural.singular : plural.plural;
+}
+
 export function scaleIngredient(
   amount: number | null | undefined,
   unit: string | undefined,
@@ -64,10 +73,12 @@ export function scaleIngredient(
     };
   }
 
-  // If the scale is exactly 1, keep the original
+  // If the scale is exactly 1, keep the original text, with the unit in the right singular/plural form
   if (scale === 1) {
+    const form = unitWordForAmount(unit, amount);
+    const originalText = unit && form !== unit.trim() ? rawText.replace(new RegExp(`\\b${unit.trim()}\\w*`, 'i'), form) : rawText;
     return {
-      formattedText: rawText,
+      formattedText: originalText,
       scaledAmount: amount,
       unit: unit || '',
       name: cleanName
@@ -76,14 +87,15 @@ export function scaleIngredient(
 
   const rawScaled = amount * scale;
 
-  // Quantities always computed without decimal digits, never below 1 (e.g. 150g * 1.5 = 225g, 0.4 -> 1)
-  const scaledQty = Math.max(1, Math.round(rawScaled));
+  // Whole numbers from 1 up (e.g. 150g * 1.5 = 225g); below 1 keep quarter steps (1/4 * 2 = 1/2, not 1)
+  const scaledQty = rawScaled < 1 ? Math.max(0.25, Math.round(rawScaled * 4) / 4) : Math.round(rawScaled);
 
   // Unit format with smart plural/singular
   let formattedUnit = (unit || '').trim();
   const lowerUnit = formattedUnit.toLowerCase();
   if (UNIT_PLURALS[lowerUnit]) {
-    formattedUnit = scaledQty === 1 ? UNIT_PLURALS[lowerUnit].singular : UNIT_PLURALS[lowerUnit].plural;
+    // Singular for 1 and the fractions 1/4, 1/2, 3/4; plural otherwise
+    formattedUnit = [1, 0.25, 0.5, 0.75].includes(scaledQty) ? UNIT_PLURALS[lowerUnit].singular : UNIT_PLURALS[lowerUnit].plural;
   }
 
   // Elegant textual representation (culinary fractions for common values)
@@ -157,6 +169,18 @@ export function cleanShoppingIngredientText(text: string, fallbackName?: string)
 }
 
 /**
+ * Text of a quantity: culinary glyphs for common fractions (0.25 -> "¼"), whole numbers without decimals.
+ */
+export function formatAmount(amount: number): string {
+  if (amount === 0.5) return '½';
+  if (amount === 0.25) return '¼';
+  if (amount === 0.75) return '¾';
+  if (amount === 1.5) return '1 e ½';
+  if (amount % 1 === 0) return amount.toString();
+  return amount.toFixed(1).replace('.0', '');
+}
+
+/**
  * Splits an ingredient's shopping wording into Name (left) and Quantity (right).
  * Examples:
  * - "260 g Carote" -> { displayName: "Carote", displayQuantity: "260 g" }
@@ -174,26 +198,13 @@ export function splitShoppingItemDisplay(
   const rawText = cleanShoppingIngredientText(ingredientText, cleanFallback).trim();
 
   // Exact pattern for real units of measure only (never food words like butter, milk, oil)
-  const unitPattern = '(?:g|gr|grammi|grammo|kg|chili|chilo|chilogrammi|ml|millilitri|cl|dl|l|litri|litro|tazzin[oaei]?|tazz[oaei]?|cucchiai[oaei]?|cucchiain[oaei]?|pizzic[oaei]?|spicchi[oaei]?|fogli[oaei]?|fogliolin[oaei]?|rotol[oaei]?|panett[oaei]?|confezion[oaei]?|barattol[oaei]?|vasett[oaei]?|scatolett[oaei]?|lattin[oaei]?|bustin[oaei]?|fett[oaei]?|ciuff[oaei]?|ramett[oaei]?)';
+  const unitPattern = '(?:g|gr|grammi|grammo|kg|chili|chilo|chilogrammi|ml|millilitri|cl|dl|l|litri|litro|tazzin[oaei]?|tazz[oaei]?|cucchiain[oaei]?|cucchiai[oaei]?|pizzic[oaei]?|spicchi[oaei]?|fogli[oaei]?|fogliolin[oaei]?|rotol[oaei]?|panett[oaei]?|confezion[oaei]?|barattol[oaei]?|vasett[oaei]?|scatolett[oaei]?|lattin[oaei]?|bustin[oaei]?|fett[oaei]?|ciuff[oaei]?|ramett[oaei]?)';
 
   // 1. If we have a valid numeric amount
   if (amount !== null && amount !== undefined && amount > 0) {
-    let qtyStr = '';
-    if (amount === 0.5) {
-      qtyStr = '½';
-    } else if (amount === 0.25) {
-      qtyStr = '¼';
-    } else if (amount === 0.75) {
-      qtyStr = '¾';
-    } else if (amount === 1.5) {
-      qtyStr = '1 e ½';
-    } else if (amount % 1 === 0) {
-      qtyStr = amount.toString();
-    } else {
-      qtyStr = amount.toFixed(1).replace('.0', '');
-    }
+    const qtyStr = formatAmount(amount);
 
-    const unitStr = (unit || '').trim();
+    const unitStr = unitWordForAmount(unit, amount);
     let qtyFull = unitStr ? `${qtyStr} ${unitStr}` : qtyStr;
     if (unitStr === 'spicchio' && amount > 1) {
       qtyFull = amount === 1.5 ? '1 spicchio e ½' : `${qtyStr} spicchi`;
@@ -227,7 +238,17 @@ export function splitShoppingItemDisplay(
     };
   }
 
-  // 3. Fallback: name only
+  // 3. "q.b. name" (quanto basta, no quantity): "q.b." on the right, the name on the left
+  const qbMatch = (ingredientText || rawText).trim().match(/^q\.?\s*b\.?\s+(.+)$/i);
+  if (qbMatch) {
+    const qbName = cleanShoppingIngredientText(qbMatch[1].trim(), cleanFallback);
+    return {
+      displayName: qbName.charAt(0).toUpperCase() + qbName.slice(1),
+      displayQuantity: 'q.b.',
+    };
+  }
+
+  // 4. Fallback: name only
   const finalName = cleanShoppingIngredientText(rawText || cleanFallback);
   return {
     displayName: finalName.charAt(0).toUpperCase() + finalName.slice(1),
@@ -276,8 +297,15 @@ export function parseIngredientText(text: string): { amount: number | null; unit
 
   const amount = parseQuantity(match[1]);
   const amountValue = Number.isFinite(amount) ? amount : null;
-  const word = match[2] || '';
-  const rest = match[3].replace(/^di\s+|^d['’]/i, '').trim();
+  let word = match[2] || '';
+  let afterWord = match[3];
+  // "1/4 di cucchiaino": the "di" sits between quantity and unit, so the unit is the next word
+  if (word.toLowerCase() === 'di') {
+    const next = afterWord.match(/^(\S+)?\s*(.*)$/);
+    word = next?.[1] || '';
+    afterWord = next?.[2] || '';
+  }
+  const rest = afterWord.replace(/^di\s+|^d['’]/i, '').trim();
 
   if (KNOWN_UNITS.has(word.toLowerCase().replace(/\.$/, ''))) {
     return { amount: amountValue, unit: word.replace(/\.$/, ''), ingredient: rest || trimmed };

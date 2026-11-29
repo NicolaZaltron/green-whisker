@@ -19,6 +19,7 @@ import { RecipeServingsStep } from './RecipeServingsStep';
 import { cardRadius, elevation, radius, space, text, icon } from '../../theme/tokens';
 import { CircleButton } from '../ui/CircleButton';
 import { Card } from '../ui/Card';
+import { MAX_SERVINGS, MIN_SERVINGS } from '../../constants/servings';
 
 // Planned entry with data already resolved (recipe, ingredient, ready meal)
 export interface DayMealItem {
@@ -54,7 +55,7 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
 }: {
   item: DayMealItem;
   color: string;
-  onView?: (recipe: RecipeSummary) => void;
+  onView?: (recipe: RecipeSummary, servings: number) => void;
   onDelete: (entryId: string) => void;
   // Planner only: without this function the card is not editable (e.g. in the picker)
   onUpdate?: (entryId: string, input: MealPlanDetailInput) => void;
@@ -67,8 +68,8 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
 
   const handleDelete = useCallback(() => onDelete(entryId), [onDelete, entryId]);
   const handleView = useCallback(() => {
-    if (recipe && onView) onView(recipe);
-  }, [onView, recipe]);
+    if (recipe && onView) onView(recipe, entry.servings);
+  }, [onView, recipe, entry.servings]);
 
   // In-place edit, with the same step used when adding
   const [editing, setEditing] = useState(false);
@@ -80,7 +81,7 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
     setEditing(open => !open);
   }, [entry.servings, entry.recipe_source]);
   const changeEditServings = useCallback((delta: number) => {
-    setEditServings(current => Math.min(24, Math.max(1, current + delta)));
+    setEditServings(current => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, current + delta)));
   }, []);
   const handleCancelEdit = useCallback(() => setEditing(false), []);
   const handleSaveEdit = useCallback(() => {

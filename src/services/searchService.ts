@@ -1,11 +1,13 @@
 import Fuse from 'fuse.js';
 import { RecipeSummary } from '../types/recipe';
+import { isAllOption } from '../constants/filters';
 
 export interface AdvancedFilterOptions {
   maxMinutes?: number | null; // e.g. 20, 35, 50
   difficolta?: 'Facile' | 'Media' | 'Difficile' | null;
   tag?: string | null; // e.g. 'Senza Glutine', 'Al forno', 'Senza cottura'
   sottocategoria?: string | null;
+  mealSlot?: 'pranzo_cena' | 'colazione' | 'spuntino' | null;
 }
 
 function createFuse(recipes: RecipeSummary[]): Fuse<RecipeSummary> {
@@ -141,7 +143,7 @@ export function searchRecipes(
   }
 
   // 2. Category Filter (Macro)
-  if (categoryFilter && categoryFilter !== 'Tutte') {
+  if (categoryFilter && !isAllOption(categoryFilter)) {
     list = list.filter(r => r.category === categoryFilter || r.macro_category === categoryFilter);
   }
 
@@ -160,7 +162,7 @@ export function searchRecipes(
     }
   } else if (filters && typeof filters === 'object') {
     // 4. Advanced Filters
-    if (filters.sottocategoria && filters.sottocategoria !== 'Tutte') {
+    if (filters.sottocategoria && !isAllOption(filters.sottocategoria)) {
       list = list.filter(r => r.subcategory === filters.sottocategoria);
     }
     if (filters.maxMinutes) {
@@ -172,6 +174,21 @@ export function searchRecipes(
     if (filters.tag) {
       const lower = filters.tag.toLowerCase();
       list = list.filter(r => r.tags.some(t => t.toLowerCase().includes(lower)));
+    }
+    if (filters.mealSlot) {
+      const slot = filters.mealSlot;
+      list = list.filter(r => {
+        const raw = r.recommended_slot;
+        // Normalise EN aliases to their IT canonical key
+        const canonical =
+          raw === 'breakfast' ? 'colazione' :
+          raw === 'snack' ? 'spuntino' :
+          raw === 'lunch_dinner' ? 'pranzo_cena' :
+          raw ?? null;
+        // Recipes without a slot are treated as pranzo_cena (matches isRecipeForSlot behaviour)
+        const effective = canonical ?? 'pranzo_cena';
+        return effective === slot;
+      });
     }
   }
 

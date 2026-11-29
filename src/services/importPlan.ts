@@ -46,7 +46,8 @@ export async function buildImportWrite(
     if (!choice) continue;
     if (choice.kind === 'existing') {
       choiceIds.set(item.key, choice.ingredientId);
-      ingredients.aliases.push({ key: item.key, ingredientId: choice.ingredientId });
+      // The alias is saved only when the recipe keeps the original name: a renamed row already matches the database name
+      if (choice.rename === false) ingredients.aliases.push({ key: item.key, ingredientId: choice.ingredientId });
     } else {
       const id = userIngredientId(item.name, taken);
       ingredients.created.push({ id, name: item.name });

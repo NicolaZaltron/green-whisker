@@ -24,7 +24,7 @@ export interface ConfirmDialogProps {
   /** Optional content between the text and the actions. */
   children?: React.ReactNode;
   /** Optional second action under the confirm one (same variant unless set). */
-  extraAction?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' };
+  extraAction?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost' };
 }
 
 // Confirmation: title, text, actions. Built on CenterDialog (tap outside or back cancels)

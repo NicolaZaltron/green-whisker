@@ -4,10 +4,10 @@ import {
   Text,
   View,
   TouchableOpacity,
-  FlatList,
   ScrollView,
   Platform
 } from 'react-native';
+import { TabFlatList } from './TabScrollViews';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { RecipeSummary } from '../types/recipe';
@@ -26,12 +26,14 @@ import { addShoppingItems } from '../db/database';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
 import { AppTextField } from './ui/AppTextField';
+import { CircleButton } from './ui/CircleButton';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
 import { Toast } from './ui/Toast';
 import { Pill } from './ui/Pill';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Card } from './ui/Card';
+import { ALL_OPTION } from '../constants/filters';
 import { SectionLabel } from './ui/SectionLabel';
 import { cardRadius, radius, space, text, icon } from '../theme/tokens';
 
@@ -48,7 +50,9 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [inputText, setInputText] = useState('');
   const [assumeStaples, setAssumeStaples] = useState(true);
-  const [activeFilter, setActiveFilter] = useState<'all' | 'ready' | 'almost'>('all');
+  // The smart pantry banner can be closed; the rest of the page moves up into the freed space
+  const [bannerOpen, setBannerOpen] = useState(true);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'ready' | 'almost'>(ALL_OPTION);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   // Suggestion vocabulary: app ingredient names plus common ones
@@ -185,15 +189,20 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   const listHeaderElement = (
     <View style={styles.headerContainer}>
       {/* Header Info */}
-      <View style={styles.headerBox}>
-        <View style={styles.headerTitleRow}>
-          <MaterialCommunityIcons name="fridge-outline" size={icon.lg} color={colors.primaryText} style={{ marginRight: space.sm }} />
-          <Text style={styles.headerTitle}>{t('pantry.title')}</Text>
+      {bannerOpen && (
+        <View style={styles.headerBox}>
+          <View style={styles.bannerClose}>
+            <CircleButton variant="plain" icon="close" onPress={() => setBannerOpen(false)} accessibilityLabel={t('common.close')} />
+          </View>
+          <View style={styles.headerTitleRow}>
+            <MaterialCommunityIcons name="fridge-outline" size={icon.lg} color={colors.primaryText} style={{ marginRight: space.sm }} />
+            <Text style={styles.headerTitle}>{t('pantry.title')}</Text>
+          </View>
+          <Text style={styles.headerSubtitle}>
+            {t('pantry.subtitle')}
+          </Text>
         </View>
-        <Text style={styles.headerSubtitle}>
-          {t('pantry.subtitle')}
-        </Text>
-      </View>
+      )}
 
       {/* Input Box with Autocomplete */}
       <Card elevation={1} padding="xxl" style={styles.inputCard}>
@@ -317,7 +326,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
             <SegmentedControl
               accessibilityLabel={t('pantry.filtersLabel')}
               options={[
-                { key: 'all', label: t('pantry.filterAll', { count: allResults.length }) },
+                { key: ALL_OPTION, label: t('pantry.filterAll', { count: allResults.length }) },
                 { key: 'ready', label: t('pantry.filterReady', { count: readyCount }) },
                 { key: 'almost', label: t('pantry.filterAlmost', { count: almostCount + readyCount }) },
               ]}
@@ -346,7 +355,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
       {/* Feedback Toast Notification */}
       {feedbackToast && <Toast position="top" message={feedbackToast} />}
 
-      <FlatList
+      <TabFlatList
         key={`pantry-grid-${numColumns}`}
         data={filteredResults}
         keyExtractor={item => item.recipe.id}
@@ -373,12 +382,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: space.huge,
-    paddingBottom: 40,
   },
   headerContainer: {
     paddingBottom: space.xs,
   },
   headerBox: {
+    position: 'relative',
     backgroundColor: colors.primarySoft,
     borderRadius: cardRadius,
     padding: space.xxl,
@@ -395,6 +404,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontSize: text.title,
     fontWeight: '700',
     color: colors.text,
+  },
+  // Close button in the top-right corner of the banner
+  bannerClose: {
+    position: 'absolute',
+    top: space.sm,
+    right: space.sm,
+    zIndex: 1,
   },
   headerSubtitle: {
     fontSize: text.caption,

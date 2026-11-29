@@ -4,6 +4,7 @@ import { SHOPPING_UNITS } from '../constants/shoppingUnits';
 import { loadAISettings } from './settingsService';
 import { ingredientItemFromText } from '../utils/servingsScaler';
 import { matchCatalogName } from '../utils/catalogNameMatch';
+import { isExpiringImageUrl } from '../utils/imageUrl';
 import { buildRecipeRequestPayload, namesAndAliasesFromSeed } from './recipePayload';
 import SEED_INGREDIENTS from '../data/ingredients.seed.json';
 import i18n from '../i18n';
@@ -199,7 +200,7 @@ async function fetchPageImage(url: string): Promise<string> {
     };
 
     const image = findImage('og:image') || findImage('twitter:image');
-    return /^https?:\/\//i.test(image) ? image : '';
+    return /^https?:\/\//i.test(image) && !isExpiringImageUrl(image) ? image : '';
   } catch {
     return '';
   }
@@ -210,7 +211,7 @@ function pickMarkdownImage(markdown: string): string {
   const imageRegex = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s)"'<>]+\.(?:jpe?g|png|webp)(?=[?#\s)"'<>]|$))/gi;
   for (const match of markdown.matchAll(imageRegex)) {
     const url = match[1] ?? match[2];
-    if (url && !isExcludedImageUrl(url)) return url;
+    if (url && !isExcludedImageUrl(url) && !isExpiringImageUrl(url)) return url;
   }
   return '';
 }
@@ -475,6 +476,44 @@ export function seedCatalogNames(): {id?: string; name: string; aliases?: readon
   return seedNamesCache;
 }
 
+// Stable error codes for the import: the message is translated, the code stays on error.code
+export type RecipeImportErrorCode = 'source_page_not_found' | 'source_page_unavailable' | 'ai_invalid_recipe';
+
+function importError(code: RecipeImportErrorCode): Error {
+  const keys = {
+    source_page_not_found: 'recipeImporter.source_page_not_found',
+    source_page_unavailable: 'recipeImporter.source_page_unavailable',
+    ai_invalid_recipe: 'recipeImporter.invalid_recipe',
+  } as const;
+  return Object.assign(new Error(i18n.t(keys[code])), { code });
+}
+
+// Source page HTTP status: 404 and 410 mean the page is gone, others are temporary or blocked
+function sourcePageStatusError(status: number): Error {
+  return importError(status === 404 || status === 410 ? 'source_page_not_found' : 'source_page_unavailable');
+}
+
+// Error pages can still come back with HTTP 200 through the reader: checked on the title only
+const SOURCE_NOT_FOUND_TITLE = /\b(404|410)\b|not found|non trovat[oa]/i;
+
+// Words that mark an error text returned as a recipe (case-insensitive)
+// Bare numbers (404, 500) are checked on the title only: instructions often contain quantities like "500 g"
+const ERROR_OUTPUT_TITLE = /\b(errore|error|not found|non trovat[oa]|impossibile|404|500)\b/i;
+const ERROR_OUTPUT_TEXT = /\b(errore|error|not found|non trovat[oa]|impossibile)\b/i;
+
+/** True when the model output looks like an error message instead of a recipe */
+export function isLikelyErrorOutput(recipe: Recipe): boolean {
+  const title = (recipe.title || '').trim();
+  if (!title || ERROR_OUTPUT_TITLE.test(title)) return true;
+
+  const hasIngredients = recipe.ingredients.length > 0 || (recipe.detailed_ingredients?.length ?? 0) > 0;
+  if (!hasIngredients) return true;
+
+  const instructions = (recipe.instructions ?? []).join(' ').trim();
+  if (!instructions) return true;
+  return ERROR_OUTPUT_TEXT.test(instructions);
+}
+
 export async function parseRecipeWithAI(input: ParseRecipeInput): Promise<Recipe> {
   // Images and adaptations require the complex model
   const hasImages = (input.images?.length ?? 0) > 0 || !!input.imageBase64;
@@ -493,19 +532,30 @@ export async function parseRecipeWithAI(input: ParseRecipeInput): Promise<Recipe
   const pageImagePromise = targetUrl ? fetchPageImage(targetUrl) : Promise.resolve('');
 
   if (targetUrl) {
+    let markdown = '';
+    let failedStatus: number | null = null;
     try {
       const jinaRes = await fetchWithNetworkRetry(`https://r.jina.ai/${targetUrl}`, {
         headers: { 'Accept': 'text/plain' }
       }, 12000);
       if (jinaRes.ok) {
-        const markdown = await jinaRes.text();
-        if (markdown && markdown.length > 50) {
-          effectiveInput.text = `Recipe Source URL: ${targetUrl}\n\nWebpage Content:\n${markdown}`;
-          markdownImage = pickMarkdownImage(markdown);
-        }
+        markdown = await jinaRes.text();
+      } else {
+        failedStatus = jinaRes.status;
       }
     } catch {
       // Gracefully fall back to passing the raw URL if reader times out or fails
+    }
+
+    // The source page is not readable: never ask the model to invent a recipe
+    if (failedStatus !== null) throw sourcePageStatusError(failedStatus);
+
+    if (markdown && markdown.length > 50) {
+      const pageTitle = markdown.match(/^Title:\s*(.*)$/m)?.[1] ?? '';
+      if (SOURCE_NOT_FOUND_TITLE.test(pageTitle)) throw importError('source_page_not_found');
+
+      effectiveInput.text = `Recipe Source URL: ${targetUrl}\n\nWebpage Content:\n${markdown}`;
+      markdownImage = pickMarkdownImage(markdown);
     }
   }
 
@@ -529,12 +579,16 @@ export async function parseRecipeWithAI(input: ParseRecipeInput): Promise<Recipe
       recipe = await parseWithGemini(effectiveInput, config);
   }
 
+  if (isLikelyErrorOutput(recipe)) throw importError('ai_invalid_recipe');
+
   if (targetUrl) {
     // The model's image is kept only if valid; otherwise the page's one is used
     const modelImage = (recipe.image || '').trim();
-    if (!modelImage || isExcludedImageUrl(modelImage)) {
+    if (!modelImage || isExcludedImageUrl(modelImage) || isExpiringImageUrl(modelImage)) {
       recipe = { ...recipe, image: chosenImage };
     }
+  } else if (recipe.image && isExpiringImageUrl(recipe.image)) {
+    recipe = { ...recipe, image: '' };
   }
 
   return recipe;
@@ -543,19 +597,31 @@ export async function parseRecipeWithAI(input: ParseRecipeInput): Promise<Recipe
 // Alias for backwards compatibility
 export const parseRecipeWithGemini = parseRecipeWithAI;
 
+// Stable error code for Gemini overload, mapped to a translated message in the UI
+export const AI_HIGH_DEMAND_CODE = 'ai_high_demand';
+
+// Overload: HTTP 503/429 or the "high demand" text (case-insensitive)
+const isAiHighDemandError = (status: number | undefined, text: string) =>
+  status === 503 || status === 429 || /high demand/i.test(text);
+
+// Gemini fallbacks in case of error, best first: hydrogen > flash > flash-lite, higher version first within a type
+const GEMINI_FALLBACK_MODELS = [
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
+
 async function parseWithGemini(input: ParseRecipeInput, config: AIConfig): Promise<Recipe> {
-  // Chosen model, then alternatives in case of error (without repeating the one already tried)
-  const candidateModels = Array.from(new Set([
-    config.model,
-    'gemini-3.1-flash-lite',
-    'gemini-flash-latest'
-  ]));
+  // Chosen model, then the fallbacks in ranking order (without repeating the one already tried)
+  const candidateModels = Array.from(new Set([config.model, ...GEMINI_FALLBACK_MODELS]));
 
   // The product list must never be sent to Gemini: it is only for the local check after the response.
   // The payload contains only systemInstruction, contents and generationConfig (no catalogNames).
   const payload = buildRecipeRequestPayload(input, RECIPE_RESPONSE_SCHEMA, buildRecipePrompt(input.diet));
 
   let lastErrorMsg = '';
+  let lastErrorIsHighDemand = false;
 
   for (const model of candidateModels) {
     try {
@@ -574,6 +640,7 @@ async function parseWithGemini(input: ParseRecipeInput, config: AIConfig): Promi
             lastErrorMsg = errJson.error.message;
           }
         } catch {}
+        lastErrorIsHighDemand = isAiHighDemandError(response.status, errorText);
         continue;
       }
 
@@ -588,9 +655,13 @@ async function parseWithGemini(input: ParseRecipeInput, config: AIConfig): Promi
         throw new Error(i18n.t('errors.networkUnavailable'));
       }
       lastErrorMsg = e.message;
+      lastErrorIsHighDemand = isAiHighDemandError(undefined, e.message ?? '');
     }
   }
 
+  if (lastErrorIsHighDemand) {
+    throw new Error(AI_HIGH_DEMAND_CODE);
+  }
   throw new Error(lastErrorMsg || i18n.t('errors.geminiExtractFailed'));
 }
 

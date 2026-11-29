@@ -19,10 +19,12 @@ import {
 import type { SimpleSlot } from '../types/recipe';
 import { formatTagLabel, unitLabel } from '../constants/simpleTags';
 import { SHOPPING_UNITS } from '../constants/shoppingUnits';
+import { ALL_OPTION } from '../constants/filters';
 import { ALL_SIMPLE_SLOTS } from '../utils/simpleSlots';
 import { deleteIngredient, listIngredients, saveIngredient } from '../db/ingredientsDb';
 import { deleteReadyMeal, listReadyMeals, saveReadyMeal } from '../db/readyMealsDb';
 import { AppTextField } from './ui/AppTextField';
+import { SearchBar } from './ui/SearchBar';
 import { CircleButton } from './ui/CircleButton';
 import { Select } from './ui/Select';
 import { OutOfHomeList } from './OutOfHomeList';
@@ -173,7 +175,6 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
   const [readyMeals, setReadyMeals] = useState<ReadyMeal[]>([]);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<IngredientType | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<ReadyMealCategory | null>(null);
   const [readyTagFilter, setReadyTagFilter] = useState<string | null>(null);
 
   // Editor: null = list, 'new' = new item, otherwise existing item
@@ -316,11 +317,10 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
     const q = query.trim().toLowerCase();
     return readyMeals.filter(
       item =>
-        (categoryFilter === null || item.category === categoryFilter) &&
         (readyTagFilter === null || (item.tags as string[]).includes(readyTagFilter)) &&
         (q === '' || item.name.toLowerCase().includes(q)),
     );
-  }, [readyMeals, query, categoryFilter, readyTagFilter]);
+  }, [readyMeals, query, readyTagFilter]);
 
   const resetEditors = () => {
     setIngEditing(null);
@@ -340,7 +340,6 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
     setTab(next);
     setQuery('');
     setTypeFilter(null);
-    setCategoryFilter(null);
     setError('');
   };
 
@@ -497,14 +496,12 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
 
   const searchField = (
     <View style={styles.searchFieldRow}>
-      <AppTextField
-        variant="search"
+      <SearchBar
         size="M"
         style={styles.searchFieldInput}
         value={query}
         onChangeText={setQuery}
         placeholder={t('ingredients.search')}
-        autoCorrect={false}
       />
     </View>
   );
@@ -549,10 +546,16 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
       {error !== '' && <InlineNotice tone="danger" text={error} />}
       <View style={styles.footerRow}>
         {!isNew && (
-          <Button label={t('common.delete')} onPress={() => setPendingDelete(true)} size="M" variant="danger" />
+          <View style={styles.footerBtn}>
+            <Button label={t('common.delete')} onPress={() => setPendingDelete(true)} size="L" variant="danger" />
+          </View>
         )}
-        <Button label={t('common.cancel')} onPress={backToList} size="M" variant="secondary" />
-        <View style={styles.footerBtn}><Button label={t('common.save')} onPress={onSave} size="M" variant="primary" disabled={saving} /></View>
+        <View style={styles.footerBtn}>
+          <Button label={t('common.save')} onPress={onSave} size="L" variant="primary" disabled={saving} />
+        </View>
+        <View style={styles.footerBtn}>
+          <Button label={t('common.cancel')} onPress={backToList} size="L" variant="ghost" />
+        </View>
       </View>
     </View>
   );
@@ -742,10 +745,9 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
               <View key="ingredient-filters" style={styles.filterRow}>
                 <SegmentedControl
                   accessibilityLabel={t('ingredients.typeLabel')}
-                  options={[{ key: 'all', label: t('ingredients.all') }, ...INGREDIENT_TYPES.map(type => ({ key: type, label: t(`ingredients.type.${type}`) }))]}
-                  pinnedKey="all"
-                  value={typeFilter ?? 'all'}
-                  onChange={key => setTypeFilter(key === 'all' ? null : (key as IngredientType))}
+                  options={[{ key: ALL_OPTION, label: t('ingredients.all') }, ...INGREDIENT_TYPES.map(type => ({ key: type, label: t(`ingredients.type.${type}`) }))]}
+                  value={typeFilter ?? ALL_OPTION}
+                  onChange={key => setTypeFilter(key === ALL_OPTION ? null : (key as IngredientType))}
                 />
               </View>
             </View>
@@ -753,8 +755,8 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
           renderItem={({ item }) => <IngredientListRow item={item} onOpen={openIngredient} />}
         />
         <View style={styles.footer}>
-          <Button label={t('ingredients.newIngredient')} onPress={() => openIngredient('new')} size="M" variant="primary" />
-          <Button label={t('ingredients.transfer')} onPress={() => setTransferOpen(true)} size="M" variant="secondary" />
+          <Button label={t('ingredients.newIngredient')} onPress={() => openIngredient('new')} size="L" variant="primary" />
+          <Button label={t('ingredients.transferProductsLabel')} onPress={() => setTransferOpen(true)} size="L" variant="primary" />
         </View>
         {transferModal}
       </SheetModal>
@@ -775,10 +777,16 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
           {outError !== '' && <InlineNotice tone="danger" text={outError} />}
           <View style={styles.footerRow}>
             {!isNew && (
-              <Button label={t('common.delete')} onPress={() => setOutConfirmDelete(true)} size="M" variant="danger" />
+              <View style={styles.footerBtn}>
+                <Button label={t('common.delete')} onPress={() => setOutConfirmDelete(true)} size="L" variant="danger" />
+              </View>
             )}
-            <Button label={t('common.cancel')} onPress={resetEditors} size="M" variant="secondary" />
-            <View style={styles.footerBtn}><Button label={t('common.save')} onPress={saveOutOfHome} size="M" variant="primary" /></View>
+            <View style={styles.footerBtn}>
+              <Button label={t('common.save')} onPress={saveOutOfHome} size="L" variant="primary" />
+            </View>
+            <View style={styles.footerBtn}>
+              <Button label={t('common.cancel')} onPress={resetEditors} size="L" variant="ghost" />
+            </View>
           </View>
         </View>
         <ConfirmDialog
@@ -807,8 +815,8 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
           <OutOfHomeList entries={visibleOutEntries} onOpen={openOutOfHome} />
         </View>
         <View style={styles.footer}>
-          <Button label={t('ingredients.newOutOfHome')} onPress={() => openOutOfHome('new')} size="M" variant="primary" />
-          <Button label={t('ingredients.transfer')} onPress={() => setTransferOpen(true)} size="M" variant="secondary" />
+          <Button label={t('ingredients.newOutOfHome')} onPress={() => openOutOfHome('new')} size="L" variant="primary" />
+          <Button label={t('ingredients.transferOutOfHomeLabel')} onPress={() => setTransferOpen(true)} size="L" variant="primary" />
         </View>
         {transferModal}
       </SheetModal>
@@ -830,25 +838,16 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
           <View style={styles.stickyHeader}>
             {searchField}
             <View key="ready-filters" style={styles.filterRow}>
-              <SegmentedControl
-                accessibilityLabel={t('ingredients.categoryLabel')}
-                options={[{ key: 'all', label: t('ingredients.all') }, ...READY_MEAL_CATEGORIES.map(category => ({ key: category, label: t(`ingredients.category.${category}`) }))]}
-                value={categoryFilter ?? 'all'}
-                onChange={key => setCategoryFilter(key === 'all' ? null : (key as ReadyMealCategory))}
-              />
               {readyTags.length > 0 && (
-                <View style={styles.filterGap}>
-                  <SegmentedControl
-                    accessibilityLabel={t('ingredients.tags')}
-                    options={[
-                      { key: 'all', label: t('explore.allCategories') },
-                      ...readyTags.map(tag => ({ key: tag, label: formatTagLabel(tag, t) })),
-                    ]}
-                    pinnedKey="all"
-                    value={readyTagFilter ?? 'all'}
-                    onChange={key => setReadyTagFilter(key === 'all' || readyTagFilter === key ? null : key)}
-                  />
-                </View>
+                <SegmentedControl
+                  accessibilityLabel={t('ingredients.tags')}
+                  options={[
+                    { key: ALL_OPTION, label: t('explore.allCategories') },
+                    ...readyTags.map(tag => ({ key: tag, label: formatTagLabel(tag, t) })),
+                  ]}
+                  value={readyTagFilter ?? ALL_OPTION}
+                  onChange={key => setReadyTagFilter(key === ALL_OPTION || readyTagFilter === key ? null : key)}
+                />
               )}
             </View>
           </View>
@@ -856,8 +855,8 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
         renderItem={({ item }) => <ReadyListRow item={item} onOpen={openReady} />}
       />
       <View style={styles.footer}>
-        <Button label={t('ingredients.newReady')} onPress={() => openReady('new')} size="M" variant="primary" />
-        <Button label={t('ingredients.transfer')} onPress={() => setTransferOpen(true)} size="M" variant="secondary" />
+        <Button label={t('ingredients.newReady')} onPress={() => openReady('new')} size="L" variant="primary" />
+        <Button label={t('ingredients.transferReadyLabel')} onPress={() => setTransferOpen(true)} size="L" variant="primary" />
       </View>
       {transferModal}
     </SheetModal>
@@ -920,6 +919,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  footerBtn: { flex: 1 },
+  // Buttons stacked full width: Save on top, Cancel below, as in the other modals
+  footerRow: { flexDirection: 'column', gap: space.md },
+  footerBtn: { width: '100%' },
 });

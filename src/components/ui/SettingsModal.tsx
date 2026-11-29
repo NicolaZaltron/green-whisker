@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
-import { icon, space } from '../../theme/tokens';
+import { icon, space, text } from '../../theme/tokens';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { saveLanguage } from '../../services/preferencesService';
 import { clearAISettings } from '../../services/settingsService';
@@ -21,8 +21,11 @@ import { type IconName } from './CircleButton';
 import { Divider } from './Divider';
 import { ListRow } from './ListRow';
 import { ModalHeader } from './ModalHeader';
+import { SectionLabel } from './SectionLabel';
 import { SectionTitle } from './SectionTitle';
 import { SegmentedControl } from './SegmentedControl';
+import { HIDEABLE_TABS } from '../../utils/visibleTabs';
+import { Toggle } from './Toggle';
 
 type Panel = 'recipeBook' | 'ingredients' | null;
 
@@ -36,7 +39,7 @@ interface SettingsModalProps {
 export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsModalProps) {
   const { t, i18n } = useTranslation();
   const { mode: themeMode, setMode: setThemeMode, colors } = useTheme();
-  const { segmentedBackground, setSegmentedBackground } = useUiPreferences();
+  const { segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, visibleTabs, setTabVisible, reloadPins } = useUiPreferences();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isEnglish = i18n.language?.startsWith('en');
   const notifyChanged = () => onRecipesChanged?.();
@@ -99,26 +102,48 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
           </View>
 
           <View style={styles.section}>
-            <SectionTitle title={t('menu.theme')} /*subtitle={t('menu.themeDesc')}*/ />
-            <SegmentedControl
-              accessibilityLabel={t('menu.theme')}
-              options={(['light', 'dark', 'system'] as const).map(option => ({ key: option, label: t(`menu.theme_${option}`) }))}
-              value={themeMode}
-              onChange={key => setThemeMode(key as typeof themeMode)}
-            />
-          </View>
-
-          <View style={styles.section}>
             <SectionTitle title={t('menu.uiSection')} subtitle={t('menu.uiDesc')} />
-            <SegmentedControl
-              accessibilityLabel={t('menu.uiSection')}
-              options={[
-                { key: 'on', label: t('menu.segmentedWithBackground') },
-                { key: 'off', label: t('menu.segmentedWithoutBackground') },
-              ]}
-              value={segmentedBackground ? 'on' : 'off'}
-              onChange={key => setSegmentedBackground(key === 'on')}
-            />
+            <View style={styles.group}>
+              <SectionLabel text={t('menu.theme')} />
+              <SegmentedControl
+                accessibilityLabel={t('menu.theme')}
+                options={(['light', 'dark', 'system'] as const).map(option => ({ key: option, label: t(`menu.theme_${option}`) }))}
+                value={themeMode}
+                onChange={key => setThemeMode(key as typeof themeMode)}
+              />
+            </View>
+            <View style={styles.subGroup}>
+              <SectionLabel text={t('menu.segmentedBackgroundLabel')} />
+              <SegmentedControl
+                accessibilityLabel={t('menu.segmentedBackgroundLabel')}
+                options={[
+                  { key: 'on', label: t('menu.segmentedWithBackground') },
+                  { key: 'off', label: t('menu.segmentedWithoutBackground') },
+                ]}
+                value={segmentedBackground ? 'on' : 'off'}
+                onChange={key => setSegmentedBackground(key === 'on')}
+              />
+            </View>
+            <View style={styles.subGroup}>
+              <SectionLabel text={t('menu.pinAllOption')} />
+              <View style={styles.pinAllRow}>
+                <Text style={styles.pinAllDesc}>{t('menu.pinAllDesc')}</Text>
+                <Toggle accessibilityLabel={t('menu.pinAllOption')} value={pinAllOption} onValueChange={setPinAllOption} />
+              </View>
+            </View>
+            <View style={styles.subGroup}>
+              <SectionLabel text={t('menu.visibleTabs')} />
+              <Text style={styles.pinAllDesc}>{t('menu.visibleTabsDesc')}</Text>
+              {HIDEABLE_TABS.map(tab => (
+                <Toggle
+                  key={tab}
+                  label={t(`tabs.${tab}`)}
+                  accessibilityLabel={t(`tabs.${tab}`)}
+                  value={visibleTabs[tab]}
+                  onValueChange={value => setTabVisible(tab, value)}
+                />
+              ))}
+            </View>
           </View>
 
           <View style={styles.section}>
@@ -138,7 +163,7 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
           <Divider marginVertical="lg" />
           <View style={styles.section}>
             <SectionTitle title={t('menu.dangerSection')} subtitle={t('menu.dangerDesc')} />
-            <Button variant="danger" size="M" icon="trash-outline" label={t('menu.resetData')} onPress={() => setResetState('confirm')} />
+            <Button variant="danger" size="L" icon="trash-outline" label={t('menu.resetData')} onPress={() => setResetState('confirm')} />
           </View>
         </ScrollView>
 
@@ -200,6 +225,7 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
             if (!data) return;
             try {
               const summary = await restoreBackup(data);
+              reloadPins();
               setBackupNotice(t('transfer.restored', {
                 recipes: summary.recipes,
                 ingredients: summary.ingredients,
@@ -224,6 +250,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.huge, paddingBottom: space.huge },
   section: { marginBottom: space.xxxl },
+  // Vertical space between the theme and the selector background groups in the same section
+  group: { gap: space.md },
+  pinAllRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  pinAllDesc: { flex: 1, fontSize: text.caption, color: colors.textSecondary, lineHeight: 18 },
+  subGroup: { marginTop: space.xxl, gap: space.md },
   list: { gap: space.md },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

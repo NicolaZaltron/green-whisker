@@ -1,18 +1,16 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useDeferredValue } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
-  Keyboard,
   Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetModal } from '../../components/SheetModal';
 import { Ionicons } from '@expo/vector-icons';
 import { Recipe, RecipeSummary, RecipeOrigin } from '../../types/recipe';
-import { RecipeCard } from '../../components/RecipeCard';
-import { TabFlatList } from '../../components/TabScrollViews';
+import { RecipeList } from '../../components/RecipeList';
 import { RecipeModal } from '../../components/RecipeModal';
 import { PantryView } from '../../components/PantryView';
 import { MagicRecipeImporterModal, ReviewRequest } from '../../components/MagicRecipeImporterModal';
@@ -25,19 +23,20 @@ import { useResponsiveDimensions } from '../../hooks/useResponsiveDimensions';
 import { useDebounce } from '../../hooks/useDebounce';
 import { searchRecipes, AdvancedFilterOptions } from '../../services/searchService';
 import { DEFAULT_RECIPE_SORT, sortRecipes, type RecipeSort } from '../../utils/recipeSort';
-import { MACRO_CATEGORIES, RECIPE_TAXONOMY, MacroCategory } from '../../constants/categories';
 import { useFavorites } from '../../context/FavoritesContext';
 import { useTranslation } from 'react-i18next';
 import { useShareIntent } from 'expo-share-intent';
+import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { Spinner } from '../../components/ui/Spinner';
 import { elevation, radius, space, text, icon } from '../../theme/tokens';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { FilterControl } from '../../components/ui/FilterControl';
+import { ALL_OPTION, createFilterDefs, isAllOption, type FilterDef } from '../../constants/filters';
 
 // Options of the advanced filters (value null = no filter)
 const MAX_TIME_OPTIONS = [{ value: null }, { value: 20 }, { value: 35 }, { value: 50 }] as const;
@@ -60,8 +59,6 @@ const FEATURE_OPTIONS = [
   { value: 'Senza cottura', labelKey: 'explore.advanced.noCooking' },
 ] as const;
 
-const CATEGORIES = ['Tutte', ...MACRO_CATEGORIES];
-
 const ORIGIN_OPTIONS: { labelKey: string; value: RecipeOrigin }[] = [
   { labelKey: 'explore.advanced.originOptions.ai', value: 'ai' },
   { labelKey: 'explore.advanced.originOptions.file', value: 'file' },
@@ -81,8 +78,9 @@ export default function ExploreScreen() {
   const { isFavorite, toggleFavorite } = useFavorites();
   const [viewMode, setViewMode] = useState<'catalog' | 'pantry'>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Tutte');
-  const [selectedSubCategory, setSelectedSubCategory] = useState('Tutte');
+  const { pinnedFilters, setPinned } = useUiPreferences();
+  const [selectedCategory, setSelectedCategory] = useState(ALL_OPTION);
+  const [selectedSubCategory, setSelectedSubCategory] = useState(ALL_OPTION);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeSummary | null>(null);
   const [showMagicImporter, setShowMagicImporter] = useState(false);
   // Link received from Android sharing, passed to the importer
@@ -93,8 +91,10 @@ export default function ExploreScreen() {
   // Variant being generated: the button in the card shows the spinner
   const [variantError, setVariantError] = useState<string | null>(null);
   const [generating, setGenerating] = useState<{ baseId: string; diet: VariantDiet } | null>(null);
-  const [dietFilter, setDietFilter] = useState<DietFilter>('all');
-  const [originFilter, setOriginFilter] = useState<'all' | RecipeOrigin>('all');
+  const [dietFilter, setDietFilter] = useState<DietFilter>(ALL_OPTION);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [originFilter, setOriginFilter] = useState<'all' | RecipeOrigin>(ALL_OPTION);
+  const [mealSlotFilter, setMealSlotFilter] = useState<'all' | 'pranzo_cena' | 'colazione' | 'spuntino'>(ALL_OPTION);
   // The catalog is shared with the other screens: its version changes on every modification
   const catalogVersion = useCatalogVersion();
 
@@ -153,13 +153,15 @@ export default function ExploreScreen() {
     if (filters.maxMinutes) count++;
     if (filters.difficolta) count++;
     if (filters.tag) count++;
-    if (filters.sottocategoria && filters.sottocategoria !== 'Tutte') count++;
-    if (selectedCategory !== 'Tutte') count++;
-    if (selectedSubCategory !== 'Tutte') count++;
-    if (dietFilter !== 'all') count++;
-    if (originFilter !== 'all') count++;
+    if (filters.sottocategoria && !isAllOption(filters.sottocategoria)) count++;
+    if (selectedCategory !== ALL_OPTION) count++;
+    if (selectedSubCategory !== ALL_OPTION) count++;
+    if (dietFilter !== ALL_OPTION) count++;
+    if (originFilter !== ALL_OPTION) count++;
+    if (mealSlotFilter !== ALL_OPTION) count++;
+    if (favoritesOnly) count++;
     return count;
-  }, [filters, selectedCategory, selectedSubCategory, dietFilter, originFilter]);
+  }, [filters, selectedCategory, selectedSubCategory, dietFilter, originFilter, mealSlotFilter, favoritesOnly]);
 
   const handleResetFilters = () => {
     setFilters({
@@ -168,27 +170,58 @@ export default function ExploreScreen() {
       tag: null,
       sottocategoria: null,
     });
-    setSelectedCategory('Tutte');
-    setSelectedSubCategory('Tutte');
-    setDietFilter('all');
-    setOriginFilter('all');
+    setSelectedCategory(ALL_OPTION);
+    setSelectedSubCategory(ALL_OPTION);
+    setDietFilter(ALL_OPTION);
+    setOriginFilter(ALL_OPTION);
+    setMealSlotFilter(ALL_OPTION);
+    setFavoritesOnly(false);
   };
 
   const handleSelectCategory = (cat: string) => {
     setSelectedCategory(cat);
-    setSelectedSubCategory('Tutte');
+    setSelectedSubCategory(ALL_OPTION);
   };
 
-  // With "all" macro categories selected, every subcategory is offered (they are unique across macros)
-  const currentSubcategories = useMemo(() => {
-    if (selectedCategory === 'Tutte') {
-      return ['Tutte', ...MACRO_CATEGORIES.flatMap(macro => RECIPE_TAXONOMY[macro])];
-    }
-    if (!RECIPE_TAXONOMY[selectedCategory as MacroCategory]) {
-      return [];
-    }
-    return ['Tutte', ...RECIPE_TAXONOMY[selectedCategory as MacroCategory]];
-  }, [selectedCategory]);
+  // Single filter config: modal sections and pinned home bars come from it
+  const filterDefs = useMemo(() => createFilterDefs({
+    selectedCategory,
+    selectedSubCategory,
+    dietFilter,
+    mealSlotFilter,
+    favoritesFilter: favoritesOnly ? 'favorites' : ALL_OPTION,
+    maxMinutesFilter: filters.maxMinutes === null ? ALL_OPTION : String(filters.maxMinutes),
+    difficultyFilter: filters.difficolta ? String(filters.difficolta) : ALL_OPTION,
+    originFilter,
+    originOptions: availableOrigins.map(opt => ({ key: opt.value, label: t(opt.labelKey) })),
+    featuresFilter: filters.tag ? String(filters.tag) : ALL_OPTION,
+    onSelectCategory: handleSelectCategory,
+    onSelectSubCategory: setSelectedSubCategory,
+    onSelectDiet: key => setDietFilter(key as DietFilter),
+    onSelectMealSlot: key => setMealSlotFilter(key as typeof mealSlotFilter),
+    onSelectFavorites: key => setFavoritesOnly(key === 'favorites'),
+    onSelectMaxMinutes: key => setFilters(prev => ({ ...prev, maxMinutes: MAX_TIME_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value ?? null })),
+    onSelectDifficulty: key => setFilters(prev => ({ ...prev, difficolta: DIFFICULTY_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value as any })),
+    onSelectOrigin: key => setOriginFilter(key as typeof originFilter),
+    onSelectFeatures: key => setFilters(prev => ({ ...prev, tag: FEATURE_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value ?? null })),
+  }, t), [selectedCategory, selectedSubCategory, dietFilter, mealSlotFilter, favoritesOnly, filters.maxMinutes, filters.difficolta, originFilter, availableOrigins, filters.tag, t]);
+  const filterDef = (id: string) => filterDefs.find(def => def.id === id)!;
+
+  const renderFilter = (def: FilterDef, mode: 'section' | 'bar') => (
+    <FilterControl
+      mode={mode}
+      title={t(def.titleKey)}
+      icon={def.icon}
+      options={def.options}
+      value={def.value}
+      onChange={def.onChange}
+      accessibilityLabel={t(mode === 'bar' ? def.barLabelKey : def.titleKey)}
+      pinKey={def.pinnable ? def.id : undefined}
+      pinned={!!pinnedFilters[def.id]}
+      onTogglePin={def.pinnable ? id => setPinned(id, !pinnedFilters[id]) : undefined}
+      pinAccessibilityLabel={def.pinLabelKey && def.unpinLabelKey ? t(pinnedFilters[def.id] ? def.unpinLabelKey : def.pinLabelKey) : undefined}
+    />
+  );
 
   // Debounced search query for butter-smooth typing on mobile
   const debouncedQuery = useDebounce(searchQuery, 150);
@@ -197,16 +230,22 @@ export default function ExploreScreen() {
   const filteredRecipes = useMemo(() => {
     const combinedFilters: AdvancedFilterOptions = {
       ...filters,
-      sottocategoria: selectedSubCategory !== 'Tutte' ? selectedSubCategory : (filters.sottocategoria || null)
+      sottocategoria: selectedSubCategory !== ALL_OPTION ? selectedSubCategory : (filters.sottocategoria || null),
+      mealSlot: mealSlotFilter !== ALL_OPTION ? mealSlotFilter as AdvancedFilterOptions['mealSlot'] : null,
     };
     const matched = searchRecipes(debouncedQuery, selectedCategory, combinedFilters)
-      .filter(r => originFilter === 'all' || (r.origin ?? 'file') === originFilter)
-      .filter(r => matchesDiet(r, variantsByBase.get(r.id) ?? [], dietFilter));
+      .filter(r => originFilter === ALL_OPTION || (r.origin ?? 'file') === originFilter)
+      .filter(r => matchesDiet(r, variantsByBase.get(r.id) ?? [], dietFilter))
+      .filter(r => !favoritesOnly || isFavorite(r.id));
     // While searching the results keep the relevance order; otherwise the chosen order applies
     return debouncedQuery.trim() ? matched : sortRecipes(matched, recipeSort);
   // catalogVersion: the catalog is updated in place, the dependency forces recomputation
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, selectedCategory, selectedSubCategory, filters, dietFilter, originFilter, catalogVersion, variantsByBase, recipeSort]);
+  }, [debouncedQuery, selectedCategory, selectedSubCategory, filters, dietFilter, originFilter, mealSlotFilter, catalogVersion, variantsByBase, recipeSort, favoritesOnly, isFavorite]);
+
+  // The list follows the filters with lower priority, so touches on selectors stay responsive
+  const deferredRecipes = useDeferredValue(filteredRecipes);
+  const listLoading = deferredRecipes !== filteredRecipes;
 
   // Responsive column count calculation
   const numColumns = useMemo(() => {
@@ -215,7 +254,6 @@ export default function ExploreScreen() {
     return 1;
   }, [width]);
 
-  // Memoized renderItem to prevent full list re-renders when parent state updates
   // Variant diets per recipe: stable arrays, so memoized cards do not re-render
   const variantDietsById = useMemo(() => {
     const map = new Map<string, VariantDiet[]>();
@@ -223,20 +261,7 @@ export default function ExploreScreen() {
     return map;
   }, [variantsByBase]);
 
-  const renderRecipeItem = useCallback(
-    ({ item }: { item: RecipeSummary }) => (
-      <View style={numColumns > 1 ? styles.gridItem : styles.fullWidthItem}>
-        <RecipeCard
-          recipe={item}
-          variantDiets={variantDietsById.get(item.id)}
-          isFavorite={isFavorite(item.id)}
-          onToggleFavorite={toggleFavorite}
-          onPress={() => setSelectedRecipe(item)}
-        />
-      </View>
-    ),
-    [numColumns, isFavorite, toggleFavorite, variantDietsById, styles]
-  );
+  const handleSelectRecipe = useCallback((recipe: RecipeSummary) => setSelectedRecipe(recipe), []);
 
   // Review of a generated variant: the form is the importer's. Confirming or discarding
   // moves on to `next`, i.e. the next variant or the original's card.
@@ -385,29 +410,12 @@ export default function ExploreScreen() {
 
         {viewMode === 'catalog' ? (
           <>
-            {/* Level 1: Macro-Categories Bar */}
-            <View style={styles.categoriesSection}>
-              <SegmentedControl
-                accessibilityLabel={t('explore.categoriesLabel')}
-                options={CATEGORIES.map(cat => ({ key: cat, label: cat === 'Tutte' ? t('explore.allCategories') : t('categories.' + cat, { defaultValue: cat }) }))}
-                pinnedKey="Tutte"
-                value={selectedCategory}
-                onChange={handleSelectCategory}
-              />
-            </View>
-
-            {/* Level 2: Subcategories Bar (shown when a Macro Category is active) */}
-            {currentSubcategories.length > 0 && (
-              <View style={styles.subcategoriesSection}>
-                <SegmentedControl
-                  accessibilityLabel={t('explore.subcategoriesLabel')}
-                  options={currentSubcategories.map(sub => ({ key: sub, label: sub === 'Tutte' ? t('explore.allCategories') : t('categories.' + sub, { defaultValue: sub }) }))}
-                  pinnedKey="Tutte"
-                  value={selectedSubCategory}
-                  onChange={setSelectedSubCategory}
-                />
+            {/* Pinned filter bars: category, subcategory, diet */}
+            {filterDefs.filter(def => def.pinnable && pinnedFilters[def.id] && def.options.length > 0).map(def => (
+              <View key={def.id} style={styles.subcategoriesSection}>
+                {renderFilter(def, 'bar')}
               </View>
-            )}
+            ))}
 
             {/* Results Counter */}
             <View style={styles.counterRow}>
@@ -417,27 +425,16 @@ export default function ExploreScreen() {
             </View>
 
             {/* Recipes Grid */}
-            <TabFlatList
-              key={`grid-cols-${numColumns}`}
-              data={filteredRecipes}
-              keyExtractor={item => item.id}
+            <RecipeList
+              recipes={deferredRecipes}
+              loading={listLoading}
               numColumns={numColumns}
-              columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
-              contentContainerStyle={styles.listContent}
-              keyboardShouldPersistTaps="handled"
-              onScrollBeginDrag={Keyboard.dismiss}
-              initialNumToRender={8}
-              maxToRenderPerBatch={10}
-              windowSize={7}
-              removeClippedSubviews={true}
-              renderItem={renderRecipeItem}
-              ListEmptyComponent={
-                <EmptyState
-                  icon="search-outline"
-                  title={catalogRecipes.length === 0 ? t('explore.emptyCatalogTitle') : t('explore.noRecipesTitle')}
-                  subtitle={catalogRecipes.length === 0 ? t('explore.emptyCatalogSub') : t('explore.noRecipesSub')}
-                />
-              }
+              variantDietsById={variantDietsById}
+              isFavorite={isFavorite}
+              onToggleFavorite={toggleFavorite}
+              onSelect={handleSelectRecipe}
+              emptyTitle={catalogRecipes.length === 0 ? t('explore.emptyCatalogTitle') : t('explore.noRecipesTitle')}
+              emptySubtitle={catalogRecipes.length === 0 ? t('explore.emptyCatalogSub') : t('explore.noRecipesSub')}
             />
           </>
         ) : (
@@ -510,81 +507,33 @@ export default function ExploreScreen() {
                   />
                 </View>
 
+                {/* Favorites only */}
+                <View style={styles.sheetSection}>{renderFilter(filterDef('favorites'), 'section')}</View>
+
+                {/* Category and subcategory: same values as the bar above */}
+                {['category', 'subcategory'].map(id => filterDef(id).options.length > 0 && (
+                  <View key={id} style={styles.sheetSection}>{renderFilter(filterDef(id), 'section')}</View>
+                ))}
+
                 {/* Max Time */}
-                <View style={styles.sheetSection}>
-                  <View style={styles.sectionLabelRow}>
-                    <Ionicons name="time-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
-                    <Text style={styles.sheetSectionTitle}>{t('explore.advanced.maxTime')}</Text>
-                  </View>
-                  <SegmentedControl
-                    accessibilityLabel={t('explore.advanced.maxTime')}
-                    options={MAX_TIME_OPTIONS.map(opt => ({ key: String(opt.value), label: opt.value === null ? t('explore.advanced.any') : t('explore.advanced.under', { n: opt.value }) }))}
-                    value={String(filters.maxMinutes)}
-                    onChange={key => setFilters(prev => ({ ...prev, maxMinutes: MAX_TIME_OPTIONS.find(o => String(o.value) === key)?.value ?? null }))}
-                  />
-                </View>
+                <View style={styles.sheetSection}>{renderFilter(filterDef('time'), 'section')}</View>
 
                 {/* Difficulty */}
-                <View style={styles.sheetSection}>
-                  <View style={styles.sectionLabelRow}>
-                    <Ionicons name="speedometer-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
-                    <Text style={styles.sheetSectionTitle}>{t('explore.advanced.difficulty')}</Text>
-                  </View>
-                  <SegmentedControl
-                    accessibilityLabel={t('explore.advanced.difficulty')}
-                    options={DIFFICULTY_OPTIONS.map(opt => ({ key: String(opt.value), label: t(opt.labelKey) }))}
-                    value={String(filters.difficolta)}
-                    onChange={key => setFilters(prev => ({ ...prev, difficolta: DIFFICULTY_OPTIONS.find(o => String(o.value) === key)?.value as any }))}
-                  />
-                </View>
+                <View style={styles.sheetSection}>{renderFilter(filterDef('difficulty'), 'section')}</View>
 
                 {/* Diet: includes recipes that have a compatible variant */}
-                <View style={styles.sheetSection}>
-                  <View style={styles.sectionLabelRow}>
-                    <Ionicons name="nutrition-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
-                    <Text style={styles.sheetSectionTitle}>{t('explore.advanced.diet')}</Text>
-                  </View>
-                  <SegmentedControl
-                    accessibilityLabel={t('explore.advanced.diet')}
-                    options={[
-                      { key: 'all', label: t('explore.advanced.all') },
-                      { key: 'vegetarian', label: t('explore.advanced.dietOptions.vegetarian') },
-                      { key: 'vegan', label: t('explore.advanced.dietOptions.vegan') },
-                    ]}
-                    value={dietFilter}
-                    onChange={key => setDietFilter(key as typeof dietFilter)}
-                  />
-                </View>
+                <View style={styles.sheetSection}>{renderFilter(filterDef('diet'), 'section')}</View>
+
+                {/* Meal Slot: colazione, pranzo/cena, spuntino */}
+                <View style={styles.sheetSection}>{renderFilter(filterDef('mealSlot'), 'section')}</View>
 
                 {/* Origin: only if the catalog contains recipes from more than one origin */}
-                {availableOrigins.length > 1 && (
-                  <View style={styles.sheetSection}>
-                    <View style={styles.sectionLabelRow}>
-                      <Ionicons name="library-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
-                      <Text style={styles.sheetSectionTitle}>{t('explore.advanced.origin')}</Text>
-                    </View>
-                    <SegmentedControl
-                      accessibilityLabel={t('explore.advanced.origin')}
-                      options={[{ labelKey: 'explore.advanced.all', value: 'all' as const }, ...availableOrigins].map(opt => ({ key: opt.value, label: t(opt.labelKey) }))}
-                      value={originFilter}
-                      onChange={key => setOriginFilter(key as typeof originFilter)}
-                    />
-                  </View>
+                {availableOrigins.length > 1 && filterDefs.some(def => def.id === 'origin') && (
+                  <View style={styles.sheetSection}>{renderFilter(filterDef('origin'), 'section')}</View>
                 )}
 
                 {/* Features */}
-                <View style={styles.sheetSection}>
-                  <View style={styles.sectionLabelRow}>
-                    <Ionicons name="leaf-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
-                    <Text style={styles.sheetSectionTitle}>{t('explore.advanced.features')}</Text>
-                  </View>
-                  <SegmentedControl
-                    accessibilityLabel={t('explore.advanced.features')}
-                    options={FEATURE_OPTIONS.map(opt => ({ key: String(opt.value), label: t(opt.labelKey) }))}
-                    value={String(filters.tag)}
-                    onChange={key => setFilters(prev => ({ ...prev, tag: FEATURE_OPTIONS.find(o => String(o.value) === key)?.value ?? null }))}
-                  />
-                </View>
+                <View style={styles.sheetSection}>{renderFilter(filterDef('features'), 'section')}</View>
               </ScrollView>
 
               {/* Sheet Footer */}
@@ -707,13 +656,9 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
   sheetApply: {
     marginLeft: 'auto',
   },
-  categoriesSection: {
-    marginBottom: space.lg,
-    paddingHorizontal: space.huge,
-    gap: space.md,
-  },
+  // Vertical rhythm of the pinned filter bars
   subcategoriesSection: {
-    marginBottom: space.none,
+    marginBottom: space.lg,
     paddingHorizontal: space.huge,
   },
   counterRow: {
@@ -724,19 +669,6 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     fontSize: text.caption,
     fontWeight: '600',
     color: colors.textMuted,
-  },
-  listContent: {
-    paddingHorizontal: space.xxxl,
-    paddingBottom: 24,
-  },
-  columnWrapper: {
-    gap: space.xxxl,
-  },
-  gridItem: {
-    flex: 1,
-  },
-  fullWidthItem: {
-    width: '100%',
   },
   // Filter Bottom Sheet Styles
   filterBody: { flex: 1, paddingHorizontal: space.huge, paddingTop: space.xxxl, paddingBottom: space.xxxl },

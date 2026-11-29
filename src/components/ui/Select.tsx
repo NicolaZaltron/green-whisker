@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
+import { SheetModal } from '../SheetModal';
+import { ModalHeader } from './ModalHeader';
 import { icon, radius, size as sizes, space, text } from '../../theme/tokens';
 
 export interface SelectOption {
@@ -21,6 +24,10 @@ export interface SelectProps {
   /** Token size, same heights as AppTextField (M 40, L 52) */
   size?: 'M' | 'L';
   disabled?: boolean;
+  /** Open the options in a bottom sheet with its own scrollable list instead of inline */
+  sheet?: boolean;
+  /** Title of the sheet header; no header when missing */
+  sheetTitle?: string;
 }
 
 // Max height of the open list, then it scrolls
@@ -50,6 +57,7 @@ function createStyles(colors: Palette) {
       backgroundColor: colors.surface,
       overflow: 'hidden',
     },
+    sheetList: { flexShrink: 1 },
     option: {
       minHeight: sizes.touchMin,
       justifyContent: 'center',
@@ -73,9 +81,12 @@ export function Select({
   accessibilityLabel,
   size = 'M',
   disabled = false,
+  sheet = false,
+  sheetTitle,
 }: SelectProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   const selected = options.find(opt => opt.value === value);
@@ -88,6 +99,24 @@ export function Select({
     onChange(next);
     setOpen(false);
   };
+
+  const renderOptions = () =>
+    options.map(opt => {
+      const active = opt.value === value;
+      return (
+        <TouchableOpacity
+          key={opt.value}
+          style={[styles.option, active && styles.optionActive]}
+          onPress={() => handleSelect(opt.value)}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={opt.label}
+          accessibilityState={{ selected: active }}
+        >
+          <Text style={[styles.optionText, active && styles.optionTextActive]}>{opt.label}</Text>
+        </TouchableOpacity>
+      );
+    });
 
   return (
     <View>
@@ -105,25 +134,21 @@ export function Select({
         </Text>
         <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={icon.xs} color={colors.textMuted} />
       </TouchableOpacity>
-      {isOpen && (
-        <ScrollView style={styles.list} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-          {options.map(opt => {
-            const active = opt.value === value;
-            return (
-              <TouchableOpacity
-                key={opt.value}
-                style={[styles.option, active && styles.optionActive]}
-                onPress={() => handleSelect(opt.value)}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={opt.label}
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.optionText, active && styles.optionTextActive]}>{opt.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+      {sheet ? (
+        <SheetModal visible={isOpen} onClose={() => setOpen(false)}>
+          {sheetTitle ? (
+            <ModalHeader title={sheetTitle} onClose={() => setOpen(false)} closeLabel={t('common.close')} />
+          ) : null}
+          <ScrollView style={styles.sheetList} keyboardShouldPersistTaps="handled">
+            {renderOptions()}
+          </ScrollView>
+        </SheetModal>
+      ) : (
+        isOpen && (
+          <ScrollView style={styles.list} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {renderOptions()}
+          </ScrollView>
+        )
       )}
     </View>
   );

@@ -1,5 +1,6 @@
 import { Recipe, RecipeDiet, RecipeOrigin, RecipeSummary } from '../types/recipe';
 import { classifyDiet } from '../utils/dietClassifier';
+import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
 
 // Module without React Native dependencies: can also be tested from Node (see scripts/test_catalog.js)
 
@@ -13,7 +14,7 @@ const DIET_RANK: Record<RecipeDiet, number> = { omnivore: 0, vegetarian: 1, vega
 
 /**
  * Why a recipe of an imported file cannot be used, or null if it can. Structural problems reject the recipe;
- * junk inside its lists is removed by cleanRecipe instead. Servings are required (1 to 24): the app does not guess them.
+ * junk inside its lists is removed by cleanRecipe instead. Servings are required (MIN_SERVINGS to MAX_SERVINGS): the app does not guess them.
  */
 export function invalidReason(value: unknown): string | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 'not_object';
@@ -25,7 +26,7 @@ export function invalidReason(value: unknown): string | null {
     if (!Array.isArray(r[field])) return `${field}_missing`;
   }
   if (typeof r.times !== 'object' || r.times === null) return 'times_missing';
-  if (!Number.isInteger(r.servings) || (r.servings as number) < 1 || (r.servings as number) > 24) return 'servings_invalid';
+  if (!Number.isInteger(r.servings) || (r.servings as number) < MIN_SERVINGS || (r.servings as number) > MAX_SERVINGS) return 'servings_invalid';
   if (r.variant_of !== undefined && typeof r.variant_of !== 'string') return 'variant_of_invalid';
   if (r.detailed_ingredients !== undefined) {
     if (!Array.isArray(r.detailed_ingredients)) return 'detailed_ingredients_invalid';

@@ -38,6 +38,8 @@ import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { cardRadius, display, radius, space, text, icon } from '../../theme/tokens';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { ALL_OPTION } from '../../constants/filters';
+import { MAX_SERVINGS, MIN_SERVINGS } from '../../constants/servings';
 
 export interface MealPickerModalProps {
   visible: boolean;
@@ -489,7 +491,7 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
   }, [pending, eatServings]);
 
   const changeRecipeServings = useCallback((delta: number) => {
-    setRecipeServings(current => Math.min(24, Math.max(1, current + delta)));
+    setRecipeServings(current => Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, current + delta)));
   }, []);
 
   const handleSelectOutOfHome = useCallback((label: string) => {
@@ -634,10 +636,10 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
               accessibilityLabel={t('mealPicker.filtersLabel')}
               options={[
                 { key: 'slot', label: t(tab === 'recipes' ? 'mealPicker.suggestedRecipesForMeal' : 'mealPicker.suggestedReadyForMeal') },
-                { key: 'all', label: t(tab === 'recipes' ? 'mealPicker.allRecipes' : 'mealPicker.allReady') },
+                { key: ALL_OPTION, label: t(tab === 'recipes' ? 'mealPicker.allRecipes' : 'mealPicker.allReady') },
               ]}
-              value={(tab === 'recipes' ? showAllRecipes : showAllReady) ? 'all' : 'slot'}
-              onChange={key => (tab === 'recipes' ? setShowAllRecipes : setShowAllReady)(key === 'all')}
+              value={(tab === 'recipes' ? showAllRecipes : showAllReady) ? ALL_OPTION : 'slot'}
+              onChange={key => (tab === 'recipes' ? setShowAllRecipes : setShowAllReady)(key === ALL_OPTION)}
             />
           </View>
         )}
@@ -646,9 +648,9 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
           <View style={styles.pickerTagRow}>
             <SegmentedControl
               accessibilityLabel={t('mealPicker.all')}
-              options={([null, ...tagOptions] as TagFilter[]).map(tag => ({ key: tag ?? 'all', label: tag === null ? t('mealPicker.all') : formatTagLabel(tag, t) }))}
-              value={tagFilter ?? 'all'}
-              onChange={key => setTagFilter(key === 'all' ? null : (key as TagFilter))}
+              options={([null, ...tagOptions] as TagFilter[]).map(tag => ({ key: tag ?? ALL_OPTION, label: tag === null ? t('mealPicker.all') : formatTagLabel(tag, t) }))}
+              value={tagFilter ?? ALL_OPTION}
+              onChange={key => setTagFilter(key === ALL_OPTION ? null : (key as TagFilter))}
             />
           </View>
         )}

@@ -7,7 +7,8 @@ import { icon as iconSize, radius, size as sizes, space, text } from '../../them
 
 export interface PillProps {
   label: string;
-  size?: 'S' | 'M';
+  /** L matches the height of the text fields (size.field.M) */
+  size?: 'S' | 'M' | 'L';
   variant?: 'neutral' | 'primary' | 'accent';
   /** Optional leading icon */
   icon?: React.ComponentProps<typeof Ionicons>['name'];
@@ -42,7 +43,7 @@ export function Pill({
     : { neutral: colors.textSecondary, primary: colors.primaryText, accent: colors.accent }[variant];
   const style = [
     styles.base,
-    { height: sizes.pill[size] },
+    { height: size === 'L' ? sizes.field.M : sizes.pill[size] },
     styles[variant],
     onPress && !selected && styles.chip,
     selected && styles.selected,
@@ -51,8 +52,8 @@ export function Pill({
   ];
   const content = (
     <>
-      {icon ? <Ionicons name={icon} size={size === 'M' ? iconSize.sm : iconSize.xs} color={textColor} /> : null}
-      <Text style={[styles.text, size === 'M' && styles.textM, { color: textColor }]} numberOfLines={1}>
+      {icon ? <Ionicons name={icon} size={size === 'S' ? iconSize.xs : iconSize.sm} color={textColor} /> : null}
+      <Text style={[styles.text, size !== 'S' && styles.textM, { color: textColor }]} numberOfLines={1}>
         {label}
       </Text>
     </>

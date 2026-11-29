@@ -1,16 +1,22 @@
-import React, { useMemo } from 'react';
-import { Tabs } from 'expo-router';
+import React, { useEffect, useMemo } from 'react';
+import { Tabs, router, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
+import { useUiPreferences } from '../../context/UiPreferencesContext';
+import { HIDEABLE_TABS, type HideableTab } from '../../utils/visibleTabs';
 import type { Palette } from '../../theme/palette';
 import { elevation, icon, space, text } from '../../theme/tokens';
 
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
 // Floating navigation bar in Material You style
 const BAR_HEIGHT = 64;
+// Height of the green pill of the active tab
+const ACTIVE_PILL_HEIGHT = 52;
 const BAR_SIDE_MARGIN = 16; // side margin of the bar
 // Height of the fade above the bar: content gradually fades to white
 const FADE_TOP = 10;
@@ -19,25 +25,19 @@ const MAX_CONTENT_WIDTH = 1200;
 
 // Content of each tab: icon on top, name below. The active tab has a green pill.
 function tabContent(
-  name: React.ComponentProps<typeof Ionicons>['name'],
+  name: IconName,
   color: string,
   focused: boolean,
   title: string,
   colors: Palette,
   styles: ReturnType<typeof makeStyles>,
 ) {
-  if (!focused) {
-    return (
-      <View style={styles.inactive}>
-        <Ionicons name={name} color={color} size={icon.xl} />
-        <Text style={[styles.inactiveText, { color }]} numberOfLines={1}>{title}</Text>
-      </View>
-    );
-  }
+  // The active pill is drawn by TabButton, so the content only changes color and weight
+  const tint = focused ? colors.primaryText : color;
   return (
-    <View style={styles.pill}>
-      <Ionicons name={name} color={colors.primaryText} size={icon.lg} />
-      <Text style={styles.pillText} numberOfLines={1}>{title}</Text>
+    <View style={styles.inactive}>
+      <Ionicons name={name} color={tint} size={focused ? icon.lg : icon.xl} />
+      <Text style={[styles.inactiveText, { color: tint }, focused && styles.activeText]} numberOfLines={1}>{title}</Text>
     </View>
   );
 }
@@ -48,23 +48,25 @@ function TabButton({
   children,
   onPress,
   onLongPress,
-  accessibilityState,
+  'aria-selected': selected,
 }: {
   children: React.ReactNode;
   onPress?: (event: any) => void;
   onLongPress?: (event: any) => void;
-  accessibilityState?: object;
+  'aria-selected'?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityState={accessibilityState}
+      accessibilityState={{ selected }}
       onPress={onPress}
       onLongPress={onLongPress}
       style={styles.tabButton}
     >
+      {/* Behind the content: spans the whole tab, so its width follows the number of visible tabs */}
+      {selected ? <View style={styles.activePill} /> : null}
       {children}
     </Pressable>
   );
@@ -87,13 +89,32 @@ function TabBarBackground({ fadeHeight }: { fadeHeight: number }) {
   );
 }
 
+// Tabs that can be hidden, in bar order (after "Explore")
+const TABS: { name: HideableTab; icon: IconName; iconActive: IconName }[] = [
+  { name: 'favorites', icon: 'heart-outline', iconActive: 'heart' },
+  { name: 'shopping', icon: 'cart-outline', iconActive: 'cart' },
+  { name: 'planner', icon: 'calendar-outline', iconActive: 'calendar' },
+  { name: 'nutrition', icon: 'nutrition-outline', iconActive: 'nutrition' },
+];
+
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { visibleTabs } = useUiPreferences();
+  const pathname = usePathname();
   const sideInset = Math.max((width - MAX_CONTENT_WIDTH) / 2, 0);
+  // Explicit width of each tab: the bar's inner width shared by the visible tabs (Explore included)
+  const visibleCount = 1 + HIDEABLE_TABS.filter(tab => visibleTabs[tab]).length;
+  const tabWidth = (Math.min(width, MAX_CONTENT_WIDTH) - BAR_SIDE_MARGIN * 2) / visibleCount;
+
+  // A tab hidden while it is open sends the user back to Explore
+  useEffect(() => {
+    const hidden = HIDEABLE_TABS.some(tab => !visibleTabs[tab] && pathname === `/${tab}`);
+    if (hidden) router.replace('/');
+  }, [visibleTabs, pathname]);
 
   // Distance of the bar from the bottom: above the gesture bar or the system navigation bar
   const barBottom = Math.max(insets.bottom, 8) + 12;
@@ -126,11 +147,10 @@ export default function TabsLayout() {
           elevation: 0,
         },
         // Fixed and centered height: no vertical stretch of the items, on any screen
+        // Each slot has the same width; no alignItems here, so the tab button stretches to the full slot
         tabBarItemStyle: {
+          width: tabWidth,
           height: BAR_HEIGHT,
-          justifyContent: 'center',
-          alignItems: 'center',
-          alignSelf: 'center',
         },
       }}
     >
@@ -141,27 +161,18 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused }) => tabContent('leaf', color as string, focused, t('tabs.explore'), colors, styles),
         }}
       />
-      <Tabs.Screen
-        name="favorites"
-        options={{
-          title: t('tabs.favorites'),
-          tabBarIcon: ({ color, focused }) => tabContent(focused ? 'heart' : 'heart-outline', color as string, focused, t('tabs.favorites'), colors, styles),
-        }}
-      />
-      <Tabs.Screen
-        name="shopping"
-        options={{
-          title: t('tabs.shopping'),
-          tabBarIcon: ({ color, focused }) => tabContent(focused ? 'cart' : 'cart-outline', color as string, focused, t('tabs.shopping'), colors, styles),
-        }}
-      />
-      <Tabs.Screen
-        name="planner"
-        options={{
-          title: t('tabs.planner'),
-          tabBarIcon: ({ color, focused }) => tabContent(focused ? 'calendar' : 'calendar-outline', color as string, focused, t('tabs.planner'), colors, styles),
-        }}
-      />
+      {TABS.map(tab => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: t(`tabs.${tab.name}`),
+            // href null removes the button from the bar and keeps the order of the others
+            ...(visibleTabs[tab.name] ? {} : { href: null }),
+            tabBarIcon: ({ color, focused }) => tabContent(focused ? tab.iconActive : tab.icon, color as string, focused, t(`tabs.${tab.name}`), colors, styles),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
@@ -199,20 +210,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
-  pill: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 72,
-    height: 52,
-    paddingHorizontal: space.md,
+  activePill: {
+    position: 'absolute',
+    top: (BAR_HEIGHT - ACTIVE_PILL_HEIGHT) / 2,
+    // Same inset on the sides as above and below: the pill stays inside the bar
+    left: space.sm,
+    right: space.sm,
+    height: ACTIVE_PILL_HEIGHT,
     // Same radius as the bar: capsule shape
     borderRadius: BAR_HEIGHT / 2,
     backgroundColor: colors.primarySoft,
   },
-  pillText: {
-    fontSize: text.label,
+  activeText: {
     fontWeight: '700',
-    color: colors.primaryText,
   },
 });

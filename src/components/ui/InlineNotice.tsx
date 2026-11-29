@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -10,11 +10,16 @@ export interface InlineNoticeProps {
   text: string;
   /** Optional leading Ionicons icon */
   icon?: React.ComponentProps<typeof Ionicons>['name'];
+  /** Optional content under the message (e.g. a link) */
+  children?: React.ReactNode;
+  /** With onDismiss the banner shows a close button (X) */
+  onDismiss?: () => void;
+  dismissLabel?: string;
   testID?: string;
 }
 
 // Banner shown inside forms to report an error or a warning
-export function InlineNotice({ tone, text: message, icon: iconName, testID }: InlineNoticeProps) {
+export function InlineNotice({ tone, text: message, icon: iconName, children, onDismiss, dismissLabel, testID }: InlineNoticeProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const color = tone === 'danger' ? colors.danger : colors.cautionText;
@@ -26,7 +31,15 @@ export function InlineNotice({ tone, text: message, icon: iconName, testID }: In
       testID={testID}
     >
       {iconName ? <Ionicons name={iconName} size={icon.sm} color={color} /> : null}
-      <Text style={[styles.text, { color }]}>{message}</Text>
+      <View style={styles.body}>
+        <Text style={[styles.text, { color }]}>{message}</Text>
+        {children}
+      </View>
+      {onDismiss ? (
+        <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={dismissLabel} hitSlop={space.huge}>
+          <Ionicons name="close" size={icon.md} color={color} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -42,5 +55,6 @@ const makeStyles = (colors: Palette) =>
     },
     danger: { backgroundColor: colors.dangerSoft },
     caution: { backgroundColor: colors.cautionSoft },
-    text: { flex: 1, fontSize: text.caption, fontWeight: '600' },
+    body: { flex: 1, gap: space.sm },
+    text: { fontSize: text.caption, fontWeight: '600' },
   });

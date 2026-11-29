@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
+import { useTabBarClearance } from '../../hooks/useTabBarClearance';
 import type { Palette } from '../../theme/palette';
 import { cardRadius, elevation, space, text } from '../../theme/tokens';
 
@@ -15,8 +16,10 @@ export interface ToastProps {
 export function Toast({ message, position = 'bottom', testID }: ToastProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarClearance = useTabBarClearance();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const offset = (position === 'top' ? insets.top : insets.bottom) + space.huge;
+  // Bottom toasts sit above the navbar, which covers the screens (and is not part of them)
+  const offset = position === 'top' ? insets.top + space.huge : tabBarClearance;
 
   return (
     <View

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
+import { ALL_OPTION } from '../../constants/filters';
 import type { Palette } from '../../theme/palette';
 import { icon, radius, size as sizes, space, text } from '../../theme/tokens';
 
@@ -22,7 +23,7 @@ interface BaseProps {
   accessibilityLabel: string;
   size?: 'M' | 'L' | 'XL';
   disabled?: boolean;
-  /** Key of an option to keep fixed on the left, outside the scrolling capsule (e.g. a reset "all" option) */
+  /** Key of an option to keep fixed on the left, outside the scrolling capsule (overrides the automatic pin of the "all" option) */
   pinnedKey?: string;
   testID?: string;
 }
@@ -40,9 +41,11 @@ export type SegmentedControlProps = SingleProps | MultipleProps;
 
 // Capsule with a capsule indicator on the active option(s). Scrolls horizontally when options do not fit.
 export function SegmentedControl(props: SegmentedControlProps) {
-  const { options, accessibilityLabel, testID, disabled = false, size = 'M', pinnedKey } = props;
+  const { options, accessibilityLabel, testID, disabled = false, size = 'M' } = props;
   const { colors } = useTheme();
-  const { segmentedBackground: withBackground } = useUiPreferences();
+  const { segmentedBackground: withBackground, pinAllOption } = useUiPreferences();
+  // An explicit pinnedKey wins; otherwise the "all" option is pinned when the global setting is on
+  const pinnedKey = props.pinnedKey ?? (pinAllOption ? ALL_OPTION : undefined);
   const styles = useMemo(() => makeStyles(colors, size, withBackground), [colors, size, withBackground]);
   const isSelected = (key: string) => (props.multiple ? props.values.includes(key) : props.value === key);
   const toggle = (key: string) => {

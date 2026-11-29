@@ -60,15 +60,17 @@ export function TransferModal({ visible, kind, exportCount, onExport, onImport, 
         <Text style={styles.title}>{t(`transfer.${kind}.title`)}</Text>
         <Text style={styles.body}>{t(`transfer.${kind}.body`)}</Text>
 
-        <Button
-          label={t(`transfer.${kind}.export`, { count: exportCount ?? 0 })}
-          onPress={() => run(onExport)}
-          disabled={exportDisabled}
-          size="L"
-          variant="primary"
-        />
+        <View style={styles.firstAction}>
+          <Button
+            label={t(`transfer.${kind}.export`, { count: exportCount ?? 0 })}
+            onPress={() => run(onExport)}
+            disabled={exportDisabled}
+            size="L"
+            variant="primary"
+          />
+        </View>
 
-        <Button label={t(`transfer.${kind}.import`)} onPress={() => run(onImport)} disabled={busy} size="L" variant="secondary" />
+        <Button label={t(`transfer.${kind}.import`)} onPress={() => run(onImport)} disabled={busy} size="L" variant="primary" />
 
         {busy && <Spinner />}
         {notice && <Text style={styles.message}>{notice}</Text>}
@@ -78,14 +80,16 @@ export function TransferModal({ visible, kind, exportCount, onExport, onImport, 
           <Text style={styles.message}>{message.text}</Text>
         ))}
 
-        <Button label={t('common.close')} onPress={onClose} size="M" variant="ghost" />
+        <Button label={t('common.close')} onPress={onClose} size="L" variant="ghost" />
       </View>
     </SheetModal>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  box: { padding: space.xxxl + space.xs, gap: space.xl },
+  box: { paddingHorizontal: space.xxxl + space.xs, paddingTop: space.xxxl + space.xs, paddingBottom: space.md, gap: space.xl },
+  // Extra space above the first button, on top of the gap
+  firstAction: { marginTop: space.xxl },
   title: { fontSize: text.page, fontWeight: '700', color: colors.text },
   body: { fontSize: text.caption, color: colors.textSecondary, lineHeight: 18 },
   message: { fontSize: text.caption, color: colors.text, textAlign: 'center' },

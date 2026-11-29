@@ -1,4 +1,5 @@
 import { INGREDIENT_TYPES, NUTRIENTS, READY_MEAL_CATEGORIES } from '../types/catalog';
+import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
 
 // Schema version stored in PRAGMA user_version. Each version is a full rebuild: the data of older
 // versions is not migrated (the app is in alpha and the user accepted the reset). Version 2 splits the
@@ -129,7 +130,7 @@ ${NUTRIENT_COLUMNS}
     amount REAL,
     unit TEXT NOT NULL DEFAULT '',
     count INTEGER NOT NULL DEFAULT 1,
-    servings INTEGER NOT NULL DEFAULT 2 CHECK (servings BETWEEN 1 AND 24),
+    servings INTEGER NOT NULL DEFAULT 2 CHECK (servings BETWEEN ${MIN_SERVINGS} AND ${MAX_SERVINGS}),
     recipe_source TEXT CHECK (recipe_source IS NULL OR recipe_source IN ('prepare', 'ready')),
     notes TEXT,
     created_at INTEGER NOT NULL

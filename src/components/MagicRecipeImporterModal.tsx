@@ -1,5 +1,5 @@
 import { SheetModal } from './SheetModal';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
   Switch,
@@ -17,13 +17,25 @@ import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import { Recipe, RecipeDiet, SlotConsigliato } from '../types/recipe';
-import { parseRecipeWithAI } from '../services/aiService';
+import { AI_HIGH_DEMAND_CODE, parseRecipeWithAI } from '../services/aiService';
+import { isExpiringImageUrl } from '../utils/imageUrl';
 import { VariantDiet } from '../services/catalogFormat';
-import { ingredientItemFromText } from '../utils/servingsScaler';
 import { classifyDiet } from '../utils/dietClassifier';
 import { knownIngredients, saveCatalogRecipesWithLinks } from '../db/recipeIngredientsDb';
 import { buildImportWrite, findUnresolvedRecipeIngredients } from '../services/importPlan';
-import type { ImportChoice, KnownIngredient, UnresolvedIngredient } from '../utils/importResolution';
+import {
+  draftRowsFromRecipe,
+  draftRowsToItems,
+  ingredientRowStatuses,
+  newDraftRow,
+  renameDraftRows,
+  applyRenameChoices,
+  type ImportChoice,
+  type IngredientDraftRow,
+  type KnownIngredient,
+  type UnresolvedIngredient,
+} from '../utils/importResolution';
+import { IngredientPickerSheet } from './IngredientPickerSheet';
 import { UnresolvedIngredientsModal } from './UnresolvedIngredientsModal';
 import { refreshCatalog } from '../services/recipeCatalog';
 import { MACRO_CATEGORIES, RECIPE_TAXONOMY, MacroCategory } from '../constants/categories';
@@ -31,11 +43,17 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
 import { AppTextField } from './ui/AppTextField';
+import { Select } from './ui/Select';
+import { SHOPPING_UNITS } from '../constants/shoppingUnits';
+import { unitCount, unitLabel } from '../constants/simpleTags';
+import { parseQuantity } from '../utils/servingsScaler';
+import { QB_UNIT } from '../utils/importResolution';
 import { Button } from './ui/Button';
 import { CircleButton } from './ui/CircleButton';
 import { ModalHeader } from './ui/ModalHeader';
 import { SectionTitle } from './ui/SectionTitle';
 import { Pill } from './ui/Pill';
+import { useKeyboardReveal } from '../hooks/useKeyboardReveal';
 import { text, icon, cardRadius, elevation, radius, size as sizes, space } from '../theme/tokens';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Card } from './ui/Card';
@@ -50,6 +68,10 @@ export interface ReviewRequest {
   onDiscard: () => void;
   onRetry: (instructions: string) => Promise<void>;
 }
+
+// AI overload: the stable code from aiService, or the raw English text if it arrives without it
+const isAiHighDemand = (message?: string) =>
+  message === AI_HIGH_DEMAND_CODE || (!!message && /high demand/i.test(message));
 
 interface MagicRecipeImporterModalProps {
   visible: boolean;
@@ -124,7 +146,11 @@ export function MagicRecipeImporterModal({
   const [editDifficulty, setEditDifficulty] = useState<'Facile' | 'Media' | 'Difficile'>('Facile');
   const [editImageUrl, setEditImageUrl] = useState('');
   const [imageLoadError, setImageLoadError] = useState(false);
-  const [editIngredients, setEditIngredients] = useState('');
+  const [editIngredients, setEditIngredients] = useState<IngredientDraftRow[]>([]);
+  // Row to focus after "add ingredient"
+  const reviewScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const { onFieldFocus, onScroll: trackScrollY } = useKeyboardReveal(reviewScrollRef);
+  const [focusRowId, setFocusRowId] = useState<string | null>(null);
   const [editInstructions, setEditInstructions] = useState('');
   const [editTips, setEditTips] = useState('');
   const [editDiet, setEditDiet] = useState<RecipeDiet>('omnivore');
@@ -132,10 +158,47 @@ export function MagicRecipeImporterModal({
   const [retrying, setRetrying] = useState(false);
   // Save waiting for the user's choices on unknown ingredient names
   const [pendingIngredients, setPendingIngredients] = useState<{ recipe: Recipe; items: UnresolvedIngredient[]; known: KnownIngredient[] } | null>(null);
+  // Ingredient choices made in the ingredient list, keyed by normalized name
+  const [ingredientChoices, setIngredientChoices] = useState<Map<string, ImportChoice>>(new Map());
+  const [pickerRow, setPickerRow] = useState<{ key: string; name: string } | null>(null);
+  const [knownList, setKnownList] = useState<KnownIngredient[]>([]);
   // true if the user chose the diet manually: from then on it is no longer recomputed
   const [dietChosenByHand, setDietChosenByHand] = useState(false);
   // Ingredients replaced by the AI (vegetarian/vegan adaptation): for verification only, they are not saved
   const [substitutions, setSubstitutions] = useState<{ from: string; to: string }[]>([]);
+
+  // Known ingredients are loaded once, not on every render
+  useEffect(() => {
+    let alive = true;
+    knownIngredients().then(list => { if (alive) setKnownList(list); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const ingredientRows = useMemo(() => ingredientRowStatuses(editIngredients, knownList), [editIngredients, knownList]);
+
+  function updateIngredientRow(id: string, patch: Partial<IngredientDraftRow>) {
+    setEditIngredients(prev => prev.map(row => (row.id === id ? { ...row, ...patch } : row)));
+  }
+
+  function addIngredientRow() {
+    const row = newDraftRow();
+    setEditIngredients(prev => [...prev, row]);
+    setFocusRowId(row.id);
+    // The new row autofocuses: the keyboard listener scrolls it into view
+  }
+
+  function chooseIngredient(key: string, choice: ImportChoice) {
+    setIngredientChoices(prev => new Map(prev).set(key, choice));
+    setPickerRow(null);
+  }
+
+  function clearIngredientChoice(key: string) {
+    setIngredientChoices(prev => {
+      const next = new Map(prev);
+      next.delete(key);
+      return next;
+    });
+  }
 
   // No API: opens Google Images in the browser, the user copies the photo address and pastes it here
   function openGoogleImageSearch() {
@@ -143,10 +206,13 @@ export function MagicRecipeImporterModal({
     Linking.openURL(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`);
   }
 
+  // Expired links (Instagram/Facebook CDN) are never kept; local photo files are allowed
+  const isBlockedImage = (url: string) => !url.startsWith('file:') && isExpiringImageUrl(url);
+
   async function handlePasteImageUrl() {
     const text = (await Clipboard.getStringAsync()).trim();
     if (!text) return;
-    setEditImageUrl(text);
+    setEditImageUrl(isBlockedImage(text) ? '' : text);
     setImageLoadError(false);
   }
 
@@ -264,7 +330,11 @@ export function MagicRecipeImporterModal({
 
       loadRecipeIntoForm(recipe, activeTab === 'photo' && capturedPages[0] ? capturedPages[0].uri : '');
     } catch (e: any) {
-      setErrorMsg(e.message || t('recipeImporter.extractError'));
+      if (isAiHighDemand(e.message)) {
+        setErrorMsg(t('recipeImporter.aiHighDemand'));
+      } else {
+        setErrorMsg(e.message || t('recipeImporter.extractError'));
+      }
     } finally {
       setLoading(false);
     }
@@ -279,9 +349,13 @@ export function MagicRecipeImporterModal({
     setEditServings(String(recipe.servings));
     setEditTotalTime(String(recipe.times?.total_minutes || 30));
     setEditDifficulty(recipe.difficulty === 'hard' || recipe.difficulty === 'Difficile' ? 'Difficile' : recipe.difficulty === 'medium' || recipe.difficulty === 'Media' ? 'Media' : 'Facile');
-    setEditImageUrl(recipe.image || fallbackImage);
+    const image = recipe.image || fallbackImage;
+    setEditImageUrl(isBlockedImage(image) ? '' : image);
     setImageLoadError(false);
-    setEditIngredients((recipe.ingredients || []).join('\n'));
+    setEditIngredients(draftRowsFromRecipe(recipe));
+    setFocusRowId(null);
+    setIngredientChoices(new Map());
+    setPickerRow(null);
     setEditInstructions((recipe.instructions || []).join('\n'));
     setEditTips((recipe.tips || []).join('\n'));
     setEditDiet(recipe.diet_source === 'manual' && recipe.diet ? recipe.diet : classifyDiet(recipe));
@@ -298,12 +372,10 @@ export function MagicRecipeImporterModal({
       return;
     }
 
-    const ings = editIngredients
-      .split('\n')
-      .map(i => i.trim().replace(/^[-*•]\s*|^\d+[\.\)]\s*/, ''))
-      .filter(Boolean);
+    const items = draftRowsToItems(editIngredients);
+    const ings = items.map(item => item.text);
 
-    if (ings.length === 0) {
+    if (items.length === 0) {
       Alert.alert(t('recipeImporter.attentionTitle'), t('recipeImporter.ingredientRequired'));
       return;
     }
@@ -334,7 +406,7 @@ export function MagicRecipeImporterModal({
       servings: porz,
       servings_text: `${porz} porzioni`,
       difficulty: editDifficulty,
-      image: editImageUrl.trim(),
+      image: isBlockedImage(editImageUrl.trim()) ? '' : editImageUrl.trim(),
       times: {
         total_minutes: totTime,
         prep_time: `${Math.round(totTime * 0.4)} minuti`,
@@ -348,7 +420,7 @@ export function MagicRecipeImporterModal({
           ingredients: ings
         }
       ],
-      detailed_ingredients: ings.map(item => ingredientItemFromText(item)),
+      detailed_ingredients: items,
       instructions: steps,
       tips: tips,
       // Keeps the recipe tags, replacing the category one (e.g. after a category change)
@@ -369,16 +441,26 @@ export function MagicRecipeImporterModal({
       Alert.alert(t('recipeImporter.saveErrorTitle'), e.message);
       return;
     }
-    // Unknown ingredients: the user links or adds them first, in the modal
-    if (unresolved.length > 0) {
-      setPendingIngredients({ recipe: finalRecipe, items: unresolved, known: await knownIngredients() });
+    // Rows already chosen in the list are done; the modal stays as a safety net for the others
+    const missing = unresolved.filter(item => !ingredientChoices.has(item.key));
+    if (missing.length > 0) {
+      setPendingIngredients({ recipe: finalRecipe, items: missing, known: await knownIngredients() });
       return;
     }
-    await commitRecipe(finalRecipe, new Map());
+    await commitRecipe(finalRecipe, ingredientChoices);
   }
 
-  async function commitRecipe(finalRecipe: Recipe, choices: ReadonlyMap<string, ImportChoice>) {
+  async function commitRecipe(recipeToSave: Recipe, choices: ReadonlyMap<string, ImportChoice>) {
     try {
+      // Rename choices (picker or fallback modal) rewrite the recipe lines with the database name
+      const renamed = applyRenameChoices(recipeToSave.detailed_ingredients ?? [], choices, await knownIngredients());
+      const lines = renamed.map(item => item.text);
+      const finalRecipe: Recipe = {
+        ...recipeToSave,
+        detailed_ingredients: renamed,
+        ingredients: lines,
+        ingredients_by_section: [{ section: 'Principale', ingredients: lines }],
+      };
       if (review) {
         await review.onConfirm({ ...finalRecipe, origin: 'ai', modified: false }, choices);
         handleReset();
@@ -430,6 +512,8 @@ export function MagicRecipeImporterModal({
     setParsedRecipe(null);
     setInputText('');
     setCapturedPages([]);
+    setIngredientChoices(new Map());
+    setPickerRow(null);
     setEditImageUrl('');
     setImageLoadError(false);
     setErrorMsg(null);
@@ -683,49 +767,59 @@ export function MagicRecipeImporterModal({
           ) : (
             // REVIEW & EDIT PARSED RECIPE SCREEN
             <View style={styles.reviewContainer}>
-            <ScrollView style={styles.reviewScroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-              <View style={styles.successBanner}>
-                <Ionicons name="checkmark-circle" size={icon.lg} color={colors.primaryText} />
-                <Text style={styles.successBannerText}>{t('recipeImporter.extractSuccess')}</Text>
-              </View>
-
+            <ScrollView
+              ref={reviewScrollRef}
+              style={styles.reviewScroll}
+              contentContainerStyle={styles.scrollContent}
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16}
+              onScroll={e => trackScrollY(e.nativeEvent.contentOffset.y)}
+            >
               {/* Title */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>{t('recipeImporter.fields.title')}</Text>
                 <AppTextField
+                  onFocus={onFieldFocus}
                   size="M"
                   value={editTitle}
                   onChangeText={setEditTitle}
                 />
               </View>
 
-              {/* Category */}
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>{t('recipeImporter.fields.category')}</Text>
-                <SegmentedControl
-                  accessibilityLabel={t('recipeImporter.fields.category')}
-                  options={CATEGORIES.map(cat => ({ key: cat, label: t('categories.' + cat, { defaultValue: cat }) }))}
-                  value={editCategory}
-                  onChange={cat => {
-                    setEditCategory(cat);
-                    const firstSub = RECIPE_TAXONOMY[cat as MacroCategory]?.[0] || '';
-                    setEditSubCategory(firstSub);
-                  }}
-                />
-              </View>
-
-              {/* Subcategory */}
-              {RECIPE_TAXONOMY[editCategory as MacroCategory] && (
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>{t('recipeImporter.fields.subcategory')}</Text>
-                  <SegmentedControl
-                    accessibilityLabel={t('recipeImporter.fields.subcategory')}
-                    options={RECIPE_TAXONOMY[editCategory as MacroCategory].map(sub => ({ key: sub, label: t('categories.' + sub, { defaultValue: sub }) }))}
-                    value={editSubCategory}
-                    onChange={setEditSubCategory}
+              {/* Category and subcategory side by side, each as a dropdown sheet */}
+              <View style={styles.categoryRow}>
+                <View style={styles.categoryField}>
+                  <Text style={styles.fieldLabel}>{t('recipeImporter.fields.category')}</Text>
+                  <Select
+                    size="M"
+                    sheet
+                    sheetTitle={t('recipeImporter.fields.category')}
+                    accessibilityLabel={t('recipeImporter.fields.category')}
+                    options={CATEGORIES.map(cat => ({ value: cat, label: t('categories.' + cat, { defaultValue: cat }) }))}
+                    value={editCategory}
+                    onChange={cat => {
+                      setEditCategory(cat);
+                      const firstSub = RECIPE_TAXONOMY[cat as MacroCategory]?.[0] || '';
+                      setEditSubCategory(firstSub);
+                    }}
                   />
                 </View>
-              )}
+
+                {RECIPE_TAXONOMY[editCategory as MacroCategory] && (
+                  <View style={styles.categoryField}>
+                    <Text style={styles.fieldLabel}>{t('recipeImporter.fields.subcategory')}</Text>
+                    <Select
+                      size="M"
+                      sheet
+                      sheetTitle={t('recipeImporter.fields.subcategory')}
+                      accessibilityLabel={t('recipeImporter.fields.subcategory')}
+                      options={RECIPE_TAXONOMY[editCategory as MacroCategory].map(sub => ({ value: sub, label: t('categories.' + sub, { defaultValue: sub }) }))}
+                      value={editSubCategory}
+                      onChange={setEditSubCategory}
+                    />
+                  </View>
+                )}
+              </View>
 
               {/* Slot Planner */}
               <View style={styles.fieldGroup}>
@@ -762,6 +856,7 @@ export function MagicRecipeImporterModal({
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
                   <Text style={styles.fieldLabel}>{t('recipeImporter.fields.servings')}</Text>
                   <AppTextField
+                    onFocus={onFieldFocus}
                     size="M"
                     value={editServings}
                     onChangeText={setEditServings}
@@ -771,6 +866,7 @@ export function MagicRecipeImporterModal({
                 <View style={[styles.fieldGroup, { flex: 1, marginHorizontal: space.md }]}>
                   <Text style={styles.fieldLabel}>{t('recipeImporter.fields.time')}</Text>
                   <AppTextField
+                    onFocus={onFieldFocus}
                     size="M"
                     value={editTotalTime}
                     onChangeText={setEditTotalTime}
@@ -820,6 +916,7 @@ export function MagicRecipeImporterModal({
                   ) : null}
                 </View>
                 <AppTextField
+                  onFocus={onFieldFocus}
                   size="M"
                   placeholder="https://..."
                   value={editImageUrl}
@@ -871,11 +968,88 @@ export function MagicRecipeImporterModal({
               {/* Ingredients */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>{t('recipeImporter.fields.ingredients')}</Text>
-                <AppTextField
-                  style={{ minHeight: 140 }}
-                  multiline
-                  value={editIngredients}
-                  onChangeText={setEditIngredients}
+                <View style={styles.ingredientList}>
+                  {editIngredients.map((item, index) => {
+                    const row = ingredientRows[index];
+                    const chosen = !!row && ingredientChoices.has(row.key);
+                    const ok = !!row && (row.matched || chosen);
+                    const label = item.name.trim() || String(index + 1);
+                    return (
+                      <View key={item.id} style={styles.ingredientRow}>
+                        <View style={styles.ingredientLine}>
+                          <AppTextField
+                            onFocus={onFieldFocus}
+                            size="M"
+                            style={styles.ingredientNameField}
+                            value={item.name}
+                            onChangeText={name => updateIngredientRow(item.id, { name })}
+                            placeholder={t('recipeImporter.ingredientNamePlaceholder')}
+                            accessibilityLabel={t('recipeImporter.ingredientNameLabel')}
+                            autoFocus={focusRowId === item.id}
+                          />
+                          {row?.key ? (
+                            ok ? (
+                              <Pill
+                                size="L"
+                                variant="primary"
+                                icon="checkmark-circle"
+                                label={t('recipeImporter.ingredientStatusOk')}
+                                onPress={chosen ? () => clearIngredientChoice(row.key) : undefined}
+                                accessibilityLabel={chosen ? t('recipeImporter.ingredientChosenUndo', { name: row.name }) : t('recipeImporter.ingredientMatched')}
+                              />
+                            ) : (
+                              <Pill
+                                size="L"
+                                variant="accent"
+                                icon="warning-outline"
+                                label={t('recipeImporter.ingredientStatusReview')}
+                                onPress={() => setPickerRow({ key: row.key, name: row.name })}
+                                accessibilityLabel={t('recipeImporter.ingredientUnmatchedAction', { name: row.name })}
+                              />
+                            )
+                          ) : null}
+                        </View>
+                        <View style={styles.ingredientLine}>
+                          <AppTextField
+                            onFocus={onFieldFocus}
+                            size="M"
+                            style={styles.ingredientAmountField}
+                            value={item.amount}
+                            onChangeText={amount => updateIngredientRow(item.id, { amount })}
+                            placeholder={t('recipeImporter.ingredientAmountPlaceholder')}
+                            accessibilityLabel={t('recipeImporter.ingredientAmountLabel')}
+                            keyboardType="numbers-and-punctuation"
+                          />
+                          <View style={styles.ingredientUnitField}>
+                            <Select
+                              size="M"
+                              sheet
+                              sheetTitle={t('shopping.quantityUnit')}
+                              value={item.unit}
+                              options={['', QB_UNIT, ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unit === QB_UNIT ? QB_UNIT : (unitLabel(unit, t, unitCount(item.amount.trim() ? parseQuantity(item.amount) : null)) || t('shopping.unitNone')) }))}
+                              onChange={unit => updateIngredientRow(item.id, { unit })}
+                              accessibilityLabel={t('shopping.quantityUnit')}
+                            />
+                          </View>
+                          <CircleButton
+                            icon="trash-outline"
+                            size="S"
+                            variant="plain"
+                            onPress={() => setEditIngredients(prev => prev.filter(r => r.id !== item.id))}
+                            accessibilityLabel={t('recipeImporter.ingredientRemove', { name: label })}
+                          />
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+                <Button
+                  variant="secondary"
+                  size="M"
+                  icon="add"
+                  label={t('recipeImporter.addIngredient')}
+                  onPress={addIngredientRow}
+                  accessibilityLabel={t('recipeImporter.addIngredient')}
                 />
               </View>
 
@@ -883,6 +1057,7 @@ export function MagicRecipeImporterModal({
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>{t('recipeImporter.fields.instructions')}</Text>
                 <AppTextField
+                  onFocus={onFieldFocus}
                   style={{ minHeight: 140 }}
                   multiline
                   value={editInstructions}
@@ -894,6 +1069,7 @@ export function MagicRecipeImporterModal({
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>{t('recipeImporter.fields.tips')}</Text>
                 <AppTextField
+                  onFocus={onFieldFocus}
                   style={{ minHeight: 80 }}
                   multiline
                   value={editTips}
@@ -911,6 +1087,7 @@ export function MagicRecipeImporterModal({
                   <View style={styles.retrySection}>
                     <Text style={styles.fieldLabel}>{t('recipeImporter.retryInstructions')}</Text>
                     <AppTextField
+                      onFocus={onFieldFocus}
                       size="M"
                       placeholder={t('recipeImporter.retryPlaceholder')}
                       value={retryInstructions}
@@ -958,7 +1135,7 @@ export function MagicRecipeImporterModal({
                 <View style={styles.saveFill}>
                   <Button
                     variant="primary"
-                    size="L"
+                    size="M"
                     icon="checkmark-circle"
                     label={review ? t('recipeImporter.saveVariant') : wantedVariants.length > 0 && !editingRecipe ? t('recipeImporter.saveAndCheckVariants') : t('recipeImporter.saveToRecipeBook')}
                     onPress={handleSaveRecipe}
@@ -969,6 +1146,19 @@ export function MagicRecipeImporterModal({
           )}
         </KeyboardAvoidingView>
       </View>
+      <IngredientPickerSheet
+        visible={pickerRow !== null}
+        name={pickerRow?.name ?? ''}
+        candidates={knownList}
+        onLink={(item, rename) => {
+          if (!pickerRow) return;
+          chooseIngredient(pickerRow.key, { kind: 'existing', ingredientId: item.id, rename });
+          // The recipe takes the database name; the choice stays keyed by the old name
+          if (rename) setEditIngredients(prev => renameDraftRows(prev, pickerRow.key, item.name));
+        }}
+        onCreate={() => { if (pickerRow) chooseIngredient(pickerRow.key, { kind: 'new' }); }}
+        onClose={() => setPickerRow(null)}
+      />
       <UnresolvedIngredientsModal
         visible={pendingIngredients !== null}
         items={pendingIngredients?.items ?? []}
@@ -976,7 +1166,7 @@ export function MagicRecipeImporterModal({
         onConfirm={choices => {
           const pending = pendingIngredients;
           setPendingIngredients(null);
-          if (pending) void commitRecipe(pending.recipe, choices);
+          if (pending) void commitRecipe(pending.recipe, new Map([...ingredientChoices, ...choices]));
         }}
         onCancel={() => setPendingIngredients(null)}
       />
@@ -985,6 +1175,9 @@ export function MagicRecipeImporterModal({
 }
 
 const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
+  // Same bottom spacing as the other field groups, so the slot below keeps its distance
+  categoryRow: { flexDirection: 'row', gap: space.md, marginBottom: space.xxxl },
+  categoryField: { flex: 1 },
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -1185,27 +1378,31 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
   },
-  successBanner: {
+  fieldGroup: {
+    marginBottom: space.xxxl,
+  },
+  ingredientList: {
+    gap: space.md,
+    marginBottom: space.md,
+  },
+  ingredientRow: {
+    gap: space.md,
+    padding: space.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: cardRadius,
+  },
+  ingredientLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderStrong,
-    borderWidth: 1,
-    borderRadius: cardRadius,
-    padding: space.xxl,
-    gap: space.lg,
-    marginBottom: 18,
+    gap: space.md,
   },
-  successBannerText: {
+  ingredientNameField: {
     flex: 1,
-    fontSize: text.caption,
-    fontWeight: '600',
-    color: colors.text,
-    lineHeight: 18,
   },
-  fieldGroup: {
-    marginBottom: 15,
-  },
+  // Amount 40% / unit 60% of the row
+  ingredientAmountField: { flex: 2 },
+  ingredientUnitField: { flex: 3 },
   fieldLabel: {
     fontSize: text.caption,
     fontWeight: '700',
@@ -1222,7 +1419,7 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     paddingVertical: space.xl,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.background,
   },
   // Footer save button takes twice the width of the secondary action
   saveFill: { flex: 2 },

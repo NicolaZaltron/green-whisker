@@ -14,6 +14,11 @@ export function formatTagLabel(tag: string, t: TranslateFn): string {
 }
 
 /** Translated text for a unit (under "units"), pluralized according to `count`; empty string if there is no unit. The stored value stays unchanged. */
+// Singular for 1 and for the fractions shown as 1/4, 1/2, 3/4; plural for any other amount. No amount: singular.
+export function unitCount(amount: number | null | undefined): number {
+  return amount == null || [1, 0.25, 0.5, 0.75].includes(amount) ? 1 : 2;
+}
+
 export function unitLabel(unit: string, t: TranslateFn, count?: number): string {
   if (!unit) return '';
   return t(`units.${unit}`, { count: count ?? 1, defaultValue: unit });

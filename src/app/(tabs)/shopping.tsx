@@ -27,7 +27,7 @@ import {
 } from '../../db/database';
 import { listIngredients, getIngredientsCacheVersion } from '../../db/ingredientsDb';
 import { listReadyMeals } from '../../db/readyMealsDb';
-import { splitShoppingItemDisplay } from '../../utils/servingsScaler';
+import { formatAmount, splitShoppingItemDisplay } from '../../utils/servingsScaler';
 import { scheduleIdle } from '../../utils/idle';
 import {
   SHOPPING_DEPARTMENTS,
@@ -53,6 +53,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Toast } from '../../components/ui/Toast';
 import { SHOPPING_UNITS, toSelectableUnit } from '../../constants/shoppingUnits';
 import { unitLabel } from '../../constants/simpleTags';
+import { ALL_OPTION } from '../../constants/filters';
 import ShoppingPlanModal from '../../components/ShoppingPlanModal';
 import type { Palette } from '../../theme/palette';
 import { Pill } from '../../components/ui/Pill';
@@ -144,7 +145,7 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   // Quantity with the unit pluralized according to the item quantity; without a unit the computed text stays
   const itemQuantity = item.amount != null && item.unit
-    ? `${Number.isInteger(item.amount) ? item.amount : item.amount.toFixed(1).replace('.0', '')} ${unitLabel(item.unit, t, item.amount)}`
+    ? `${formatAmount(item.amount)} ${unitLabel(item.unit, t, item.amount)}`
     : displayQuantity;
 
   return (
@@ -201,7 +202,7 @@ export default function ShoppingScreen() {
   const [qtyUnitText, setQtyUnitText] = useState('');
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [newItemText, setNewItemText] = useState('');
-  const [selectedDeptFilter, setSelectedDeptFilter] = useState<ShoppingDepartment | 'ALL'>('ALL');
+  const [selectedDeptFilter, setSelectedDeptFilter] = useState<ShoppingDepartment | 'all'>(ALL_OPTION);
   const [manualDeptOverride, setManualDeptOverride] = useState<ShoppingDepartment | null>(null);
   const [showDeptPickerModal, setShowDeptPickerModal] = useState(false);
   // Action awaiting confirmation in the descriptive modal
@@ -366,7 +367,7 @@ export default function ShoppingScreen() {
 
   // Sections filtered by the selected pill
   const displayedSections = useMemo(() => {
-    if (selectedDeptFilter === 'ALL') {
+    if (selectedDeptFilter === ALL_OPTION) {
       return groupedSections;
     }
     return groupedSections.filter(s => s.department === selectedDeptFilter);
@@ -396,7 +397,7 @@ export default function ShoppingScreen() {
   const performClearAll = async () => {
     setItems([]);
     await clearAllShoppingItems();
-    setSelectedDeptFilter('ALL');
+    setSelectedDeptFilter(ALL_OPTION);
     showToast(t('shopping.clearedToast'));
   };
 
@@ -675,16 +676,15 @@ export default function ShoppingScreen() {
               <SegmentedControl
                 accessibilityLabel={t('shopping.departmentFilter')}
                 options={[
-                  { key: 'ALL', label: `${t('shopping.all')} (${items.length})` },
+                  { key: ALL_OPTION, label: `${t('shopping.all')} (${items.length})` },
                   ...groupedSections.map(sec => ({
                     key: sec.department,
                     icon: (DEPARTMENT_ICONS[sec.department] as any) || 'basket-outline',
                     label: `${t('shoppingDepartments.' + sec.department, { defaultValue: sec.department })} (${sec.total})`,
                   })),
                 ]}
-                pinnedKey="ALL"
                 value={selectedDeptFilter}
-                onChange={key => setSelectedDeptFilter(prev => (key !== 'ALL' && prev === key ? 'ALL' : (key as ShoppingDepartment | 'ALL')))}
+                onChange={key => setSelectedDeptFilter(prev => (key !== ALL_OPTION && prev === key ? ALL_OPTION : (key as ShoppingDepartment | 'all')))}
               />
             </View>
           )}
@@ -756,11 +756,11 @@ export default function ShoppingScreen() {
             <EmptyState
               icon="basket-outline"
               title={
-                selectedDeptFilter !== 'ALL'
+                selectedDeptFilter !== ALL_OPTION
                   ? t('shopping.emptyDeptTitle', { dept: t('shoppingDepartments.' + selectedDeptFilter, { defaultValue: selectedDeptFilter }) })
                   : t('shopping.emptyTitle')
               }
-              subtitle={selectedDeptFilter !== 'ALL' ? t('shopping.emptyDeptSub') : t('shopping.emptySub')}
+              subtitle={selectedDeptFilter !== ALL_OPTION ? t('shopping.emptyDeptSub') : t('shopping.emptySub')}
               actions={[
                 { label: t('shopping.browseRecipes'), onPress: () => router.push('/(tabs)'), icon: 'restaurant-outline', size: 'XL' },
                 { label: t('shopping.syncWeekPlan'), onPress: () => setShowPlanModal(true), icon: 'calendar-outline', variant: 'secondary', size: 'XL' },
@@ -845,7 +845,7 @@ export default function ShoppingScreen() {
           </View>
         </View>
       </CenterDialog>
-      <CenterDialog visible={quantityTarget !== null} onClose={() => setQuantityTarget(null)}>
+      <CenterDialog visible={quantityTarget !== null} onClose={() => setQuantityTarget(null)} position="top">
         <View style={styles.confirmSheet}>
           <Text style={styles.qtyProductName}>
             {quantityTarget?.mode === 'add' ? quantityTarget.name : quantityTarget?.mode === 'edit' ? quantityTarget.item.name : ''}
