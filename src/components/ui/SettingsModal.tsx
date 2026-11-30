@@ -27,6 +27,7 @@ import { SegmentedControl } from './SegmentedControl';
 import { HIDEABLE_TABS } from '../../utils/visibleTabs';
 import { RECIPE_CARD_SIZES, type RecipeCardSize } from '../../utils/recipeCardSize';
 import { Toggle } from './Toggle';
+import { rescheduleAllReminders } from '../../services/notificationsService';
 
 type Panel = 'recipeBook' | 'ingredients' | null;
 
@@ -98,6 +99,7 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
               onChange={lng => {
                 i18n.changeLanguage(lng);
                 saveLanguage(lng as 'it' | 'en').catch(e => console.warn('Impossibile salvare la lingua', e));
+                rescheduleAllReminders().catch(() => {});
               }}
             />
           </View>

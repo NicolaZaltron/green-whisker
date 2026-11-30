@@ -14,10 +14,8 @@ export const VEGPLATE_RULES: readonly VegplateRule[] = [
   { id: 'fruit', icon: 'nutrition-outline', items: 4 },
   { id: 'grains', icon: 'restaurant-outline', items: 2 },
   { id: 'nuts', icon: 'ellipse-outline', items: 2 },
-  // TODO(notifiche): promemoria integratori (omega-3, B12)
   { id: 'fats', icon: 'water-outline', items: 4, supplement: true },
   { id: 'calcium', icon: 'cube-outline', items: 2 },
-  // TODO(notifiche): promemoria integratori (omega-3, B12)
   { id: 'b12', icon: 'medkit-outline', items: 2, supplement: true },
 ];
 

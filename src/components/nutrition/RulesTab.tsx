@@ -6,13 +6,18 @@ import { TabScrollView } from '../TabScrollViews';
 import { Card } from '../ui/Card';
 import { SectionTitle } from '../ui/SectionTitle';
 import { CircleButton } from '../ui/CircleButton';
+import { Button } from '../ui/Button';
 import { useTheme } from '../../context/ThemeContext';
 import { VEGPLATE_RULES, VEGPLATE_SOURCE_URL, type VegplateRule } from '../../constants/vegplateRules';
 import type { Palette } from '../../theme/palette';
 import { icon, space, text } from '../../theme/tokens';
 
+export interface RulesTabProps {
+  onOpenReminderPreset?: (preset: 'b12' | 'omega3') => void;
+}
+
 // Golden rules of the VegPlate method (read only), with a link to the source
-export function RulesTab() {
+export function RulesTab({ onOpenReminderPreset }: RulesTabProps = {}) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { t } = useTranslation();
@@ -32,7 +37,12 @@ export function RulesTab() {
         />
       </View>
       {VEGPLATE_RULES.map(rule => (
-        <RuleCard key={rule.id} rule={rule} styles={styles} />
+        <RuleCard
+          key={rule.id}
+          rule={rule}
+          styles={styles}
+          onOpenReminderPreset={onOpenReminderPreset}
+        />
       ))}
     </TabScrollView>
   );
@@ -41,15 +51,18 @@ export function RulesTab() {
 interface RuleCardProps {
   rule: VegplateRule;
   styles: ReturnType<typeof makeStyles>;
+  onOpenReminderPreset?: (preset: 'b12' | 'omega3') => void;
 }
 
 // One rule: icon, title, description and its items (numbered keys in i18n)
-function RuleCard({ rule, styles }: RuleCardProps) {
+function RuleCard({ rule, styles, onOpenReminderPreset }: RuleCardProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const base = `nutrition.rules.${rule.id}`;
   const items = Array.from({ length: rule.items }, (_, i) => t(`${base}.item${i + 1}`));
   const animalNote = t(`${base}.animalNote`, { defaultValue: '' });
+  const presetKey: 'b12' | 'omega3' | null =
+    rule.id === 'b12' ? 'b12' : rule.id === 'fats' ? 'omega3' : null;
 
   return (
     <Card padding="xxl" style={styles.card}>
@@ -67,6 +80,17 @@ function RuleCard({ rule, styles }: RuleCardProps) {
         ))}
       </View>
       {animalNote ? <Text style={styles.note}>{animalNote}</Text> : null}
+      {rule.supplement && presetKey && onOpenReminderPreset ? (
+        <View style={styles.reminderAction}>
+          <Button
+            variant="ghost"
+            size="S"
+            icon="notifications-outline"
+            label={t('nutrition.reminders.setReminder')}
+            onPress={() => onOpenReminderPreset(presetKey)}
+          />
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -85,4 +109,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   bullet: { fontSize: text.body, color: colors.primaryText, fontWeight: '700' },
   itemText: { flex: 1, fontSize: text.body, color: colors.text, lineHeight: 20 },
   note: { fontSize: text.caption, color: colors.textMuted, fontStyle: 'italic' },
+  reminderAction: {
+    alignSelf: 'flex-start',
+    marginTop: space.xs,
+  },
 });

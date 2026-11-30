@@ -92,6 +92,44 @@
         "item2": "1000 mcg sublingual twice a week, or 50 mcg per day"
       }
     },
+    "reminders": {
+      "title": "Supplement Reminders",
+      "subtitle": "Set local notifications to stay on track with supplements",
+      "openA11y": "Open supplement reminders",
+      "empty": "No active reminders. Add one or use a preset.",
+      "add": "New reminder",
+      "edit": "Edit reminder",
+      "nameLabel": "Supplement name",
+      "namePlaceholder": "E.g. Vitamin B12, Omega-3, Lactase",
+      "daysLabel": "Days",
+      "timesLabel": "Times",
+      "addTime": "Add time",
+      "removeTime": "Remove time",
+      "presetB12": "Vitamin B12 Preset",
+      "presetOmega3": "Omega-3 Preset",
+      "setReminder": "Set reminder",
+      "delete": "Delete reminder",
+      "deleteConfirm": "Are you sure you want to delete this reminder?",
+      "permissionDenied": "Notifications are disabled. To receive reminders, enable notifications in system settings.",
+      "openSettings": "Open settings",
+      "channelName": "Supplement reminders",
+      "channelDesc": "Notifications for taking supplements",
+      "notificationTitle": "Supplement reminder",
+      "frequency": {
+        "daily": "Every day",
+        "twiceWeekly": "Twice a week (Mon, Thu)",
+        "custom": "{{count}} days a week"
+      },
+      "weekdays": {
+        "1": "Sun",
+        "2": "Mon",
+        "3": "Tue",
+        "4": "Wed",
+        "5": "Thu",
+        "6": "Fri",
+        "7": "Sat"
+      }
+    },
     "search": {
       "title": "Search an ingredient",
       "placeholder": "E.g. apple, beans, tofu",

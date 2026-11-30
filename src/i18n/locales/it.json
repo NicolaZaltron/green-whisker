@@ -92,6 +92,44 @@
         "item2": "1000 mcg sublinguali due volte a settimana, oppure 50 mcg al giorno"
       }
     },
+    "reminders": {
+      "title": "Promemoria Integratori",
+      "subtitle": "Imposta notifiche locali per non dimenticare gli integratori",
+      "openA11y": "Apri promemoria integratori",
+      "empty": "Nessun promemoria attivo. Aggiungine uno o usa un preset.",
+      "add": "Nuovo promemoria",
+      "edit": "Modifica promemoria",
+      "nameLabel": "Nome integratore",
+      "namePlaceholder": "Es. Vitamina B12, Omega-3, Lattasi",
+      "daysLabel": "Giorni di assunzione",
+      "timesLabel": "Orari",
+      "addTime": "Aggiungi orario",
+      "removeTime": "Rimuovi orario",
+      "presetB12": "Preset Vitamina B12",
+      "presetOmega3": "Preset Omega-3",
+      "setReminder": "Imposta promemoria",
+      "delete": "Elimina promemoria",
+      "deleteConfirm": "Sei sicuro di voler eliminare questo promemoria?",
+      "permissionDenied": "Le notifiche sono disattivate. Per ricevere i promemoria, abilita le notifiche nelle impostazioni di sistema.",
+      "openSettings": "Apri impostazioni",
+      "channelName": "Promemoria integratori",
+      "channelDesc": "Notifiche per l'assunzione di integratori",
+      "notificationTitle": "Promemoria integratori",
+      "frequency": {
+        "daily": "Ogni giorno",
+        "twiceWeekly": "Due volte a settimana (Lun, Gio)",
+        "custom": "{{count}} giorni a settimana"
+      },
+      "weekdays": {
+        "1": "Dom",
+        "2": "Lun",
+        "3": "Mar",
+        "4": "Mer",
+        "5": "Gio",
+        "6": "Ven",
+        "7": "Sab"
+      }
+    },
     "search": {
       "title": "Cerca un ingrediente",
       "placeholder": "Es. mela, fagioli, tofu",

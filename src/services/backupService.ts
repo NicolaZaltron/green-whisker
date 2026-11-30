@@ -18,6 +18,7 @@ import { normalizeVisibleTabs, type VisibleTabs } from '../utils/visibleTabs';
 import { loadLanguage, loadPinAllOption, loadPinnedFilters, loadThemeMode, loadVisibleTabs, saveLanguage, savePinAllOption, savePinnedFilters, saveThemeMode, saveVisibleTabs, type ThemeMode } from './preferencesService';
 import { pinnedFromBackupSettings } from '../utils/pinnedFilters';
 import { pickJsonText, shareJsonFile } from './jsonFiles';
+import { rescheduleAllReminders } from './notificationsService';
 
 export const BACKUP_FORMAT = 'green-whisker/backup';
 export const BACKUP_VERSION = 1;
@@ -158,6 +159,7 @@ export async function restoreBackup(data: BackupData): Promise<RestoreSummary> {
   await savePinAllOption(data.settings.pinAllOption ?? true);
   await saveVisibleTabs(normalizeVisibleTabs(data.settings.visibleTabs));
   await refreshCatalog();
+  await rescheduleAllReminders().catch(e => console.warn('Reschedule dopo backup fallito:', e));
 
   return {
     recipes: recipesResult.imported + recipesResult.updated,

@@ -3,10 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { CircleButton } from '../../components/ui/CircleButton';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { PlanTab } from '../../components/nutrition/PlanTab';
 import { RulesTab } from '../../components/nutrition/RulesTab';
 import { IngredientSearchTab } from '../../components/nutrition/IngredientSearchTab';
+import { RemindersModal } from '../../components/nutrition/RemindersModal';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { space } from '../../theme/tokens';
@@ -21,11 +23,33 @@ export default function NutritionScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { t } = useTranslation();
   const [tab, setTab] = useState<NutritionTab>('rules');
+  const [showReminders, setShowReminders] = useState(false);
+  const [reminderPreset, setReminderPreset] = useState<'b12' | 'omega3' | null>(null);
+
+  const handleOpenPreset = (preset: 'b12' | 'omega3') => {
+    setReminderPreset(preset);
+    setShowReminders(true);
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.mainWrapper}>
-        <ScreenHeader title={t('nutrition.title')} subtitle={t('nutrition.subtitle')} />
+        <ScreenHeader
+          title={t('nutrition.title')}
+          subtitle={t('nutrition.subtitle')}
+          actions={
+            <CircleButton
+              size="M"
+              variant="plain"
+              icon="notifications-outline"
+              onPress={() => {
+                setReminderPreset(null);
+                setShowReminders(true);
+              }}
+              accessibilityLabel={t('nutrition.reminders.openA11y')}
+            />
+          }
+        />
         <View style={styles.selector}>
           <SegmentedControl
             options={[
@@ -40,8 +64,17 @@ export default function NutritionScreen() {
           />
         </View>
         {tab === 'plan' && <PlanTab />}
-        {tab === 'rules' && <RulesTab />}
+        {tab === 'rules' && <RulesTab onOpenReminderPreset={handleOpenPreset} />}
         {tab === 'search' && <IngredientSearchTab />}
+
+        <RemindersModal
+          visible={showReminders}
+          initialPreset={reminderPreset}
+          onClose={() => {
+            setShowReminders(false);
+            setReminderPreset(null);
+          }}
+        />
       </View>
     </SafeAreaView>
   );
