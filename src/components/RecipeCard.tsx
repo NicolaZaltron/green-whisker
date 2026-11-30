@@ -11,6 +11,7 @@ import type { Palette } from '../theme/palette';
 import { Pill } from './ui/Pill';
 import { FavoriteButton } from './ui/FavoriteButton';
 import { capitalize } from '../utils/text';
+import { DEFAULT_RECIPE_CARD_SIZE, RECIPE_CARD_IMAGE_HEIGHT, type RecipeCardSize } from '../utils/recipeCardSize';
 import { text, icon, cardRadius, radius, elevation, space } from '../theme/tokens';
 
 
@@ -30,6 +31,8 @@ interface RecipeCardProps {
   onFavoriteChange?: (isFav: boolean) => void;
   pantryMatch?: PantryMatchInfo;
   onAddMissingToShopping?: (missing: string[], recipeTitle: string) => void;
+  // Home only: the picture area shrinks, the small card has no picture
+  size?: RecipeCardSize;
 }
 
 // Pure memoized component to prevent unnecessary list re-renders
@@ -42,9 +45,10 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
   onFavoriteChange,
   pantryMatch,
   onAddMissingToShopping,
+  size = DEFAULT_RECIPE_CARD_SIZE,
 }) => {
-  const { colors, isDark } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const imageSource = useMemo(() => ({ uri: recipe.image }), [recipe.image]);
   const { t } = useTranslation();
   // Synchronous O(1) favorite status lookup without mount query cascades
@@ -63,7 +67,7 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
     }
   };
 
-  const hasImage = !!recipe.image;
+  const hasImage = !!recipe.image && size !== 'small';
   const inlineStyle = styles.inline;
 
   const categoryBadge = (
@@ -104,7 +108,7 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
       {hasImage ? (
-        <View style={styles.imageWrapper}>
+        <View style={[styles.imageWrapper, { height: RECIPE_CARD_IMAGE_HEIGHT[size] }]}>
           <Image
             source={imageSource}
             style={[styles.image, { backgroundColor: colors.surfaceMuted }]}
@@ -199,7 +203,7 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
   );
 });
 
-const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   // Badges placed in the flow (no image): they replace the absolute positions of the picture area
   inline: { position: 'relative', top: 0, left: 0, right: 0, bottom: 0 },
   compactTop: {
@@ -224,7 +228,6 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
   },
   imageWrapper: {
     width: '100%',
-    height: 160,
     backgroundColor: colors.surfaceMuted,
     position: 'relative',
   },

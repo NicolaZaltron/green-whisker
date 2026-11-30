@@ -17,7 +17,6 @@ import type { RecipeSummary, RecipeSource } from '../../types/recipe';
 import { INGREDIENT_TAGS, type Ingredient, type ReadyMeal } from '../../types/catalog';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
-import { AppTextField } from '../../components/ui/AppTextField';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { Spinner } from '../ui/Spinner';
 import { formatTagLabel, unitLabel } from '../../constants/simpleTags';
@@ -26,16 +25,17 @@ import { OUT_OF_HOME_OPTIONS } from '../../constants/outOfHome';
 import { listOutOfHomeOptions } from '../../services/outOfHomeService';
 import { isRecipeForSlot } from '../../utils/recipeSlots';
 import { rankPickerMatches } from '../../utils/pickerRanking';
-import { SHOPPING_UNITS, toSelectableUnit } from '../../constants/shoppingUnits';
+import { toSelectableUnit } from '../../constants/shoppingUnits';
 import { getSortedPickerRecipes, uniquePickerRecipes } from '../../services/pickerRecipes';
 import { SLOT_COLORS, type MealSlot } from '../../services/plannerService';
 import { PlannedItemCard, plannedItemLabel, type DayMealItem } from './PlannedItemCards';
 import { RecipeServingsStep } from './RecipeServingsStep';
+import { FoodQuantityStep } from './FoodQuantityStep';
+import { parseAmountInput, parseCountInput } from '../../utils/quantities';
 import { ingredientDisplayName } from '../../utils/ingredientNames';
 import { ModalHeader } from '../ui/ModalHeader';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
-import { Select } from '../ui/Select';
 import { cardRadius, display, radius, space, text, icon } from '../../theme/tokens';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { ALL_OPTION } from '../../constants/filters';
@@ -58,6 +58,10 @@ export interface MealPickerModalProps {
   onSelectIngredient: (ingredient: Ingredient, amount: number | null, unit: string) => void;
   onSelectReadyMeal: (meal: ReadyMeal, count: number) => void;
   onSelectOutOfHome: (label: string) => void;
+  // Quick add when a search has no results: creates the item from its name and returns it
+  onQuickAddProduct: (name: string) => Promise<Ingredient>;
+  onQuickAddReadyMeal: (name: string) => Promise<ReadyMeal>;
+  onQuickAddRecipe: (name: string) => Promise<RecipeSummary>;
   onDeletePlanned?: (entryId: string) => void;
   onClose: () => void;
 }
@@ -239,6 +243,9 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
   onSelectIngredient,
   onSelectReadyMeal,
   onSelectOutOfHome,
+  onQuickAddProduct,
+  onQuickAddReadyMeal,
+  onQuickAddRecipe,
   onDeletePlanned,
   onClose,
 }) => {
@@ -261,6 +268,9 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
   // Ready tab: same behavior; by default only those intended for the slot
   const [showAllReady, setShowAllReady] = useState(false);
   const [pending, setPending] = useState<PendingItem | null>(null);
+  // Search without results: the name to add, and the wait while the item is created
+  const [quickName, setQuickName] = useState<string | null>(null);
+  const [quickBusy, setQuickBusy] = useState(false);
   const [amountText, setAmountText] = useState('');
   const [unitText, setUnitText] = useState('');
   const [countText, setCountText] = useState('1');
@@ -318,6 +328,7 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
     setTagFilter(null);
     setShowAllRecipes(false);
     setPending(null);
+    setQuickName(null);
     setAmountText('');
     setUnitText('');
     setCountText('1');
@@ -342,7 +353,42 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
     setTab(next);
     setTagFilter(null);
     setPending(null);
+    setQuickName(null);
   };
+
+  // Quick add: the item is created with the name typed, then the same step as an existing item opens.
+  // A ready meal or a recipe is added at once with the defaults (1 unit, planner servings).
+  // One busy flag and one error path for the three kinds of quick add
+  const runQuickAdd = async (kind: string, add: () => Promise<void>) => {
+    setQuickBusy(true);
+    try {
+      await add();
+    } catch (e) {
+      console.error(`quick add ${kind} error`, e);
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+
+  const handleQuickProduct = (name: string) => runQuickAdd('product', async () => {
+    const ingredient = await onQuickAddProduct(name);
+    setQuickName(null);
+    handleStartIngredient(ingredient);
+  });
+
+  const handleQuickReady = (name: string) => runQuickAdd('ready meal', async () => {
+    const meal = await onQuickAddReadyMeal(name);
+    setQuickName(null);
+    handleStartReady(meal);
+  });
+
+  // A recipe is added at once, with the planner servings: it has no quantity step
+  const handleQuickRecipe = (name: string) => runQuickAdd('recipe', async () => {
+    const recipe = await onQuickAddRecipe(name);
+    setQuickName(null);
+    finishAdd(recipe.title);
+    onSelectRecipe(recipe, eatServings, 'prepare');
+  });
 
   // Recipes: without duplicates, sorted (favorites first) and filtered by search.
   // Does not depend on tab/slot: the most expensive computation is not repeated on every tab change
@@ -529,19 +575,14 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
       return;
     }
     if (pending.kind === 'ingredient') {
-      const parsed = parseFloat(amountText.replace(',', '.'));
-      const amount = amountText.trim() === '' || Number.isNaN(parsed) ? null : parsed;
-      const unit = unitText.trim();
       const ingredient = pending.ingredient;
       finishAdd(ingredientDisplayName(ingredient, t));
-      onSelectIngredient(ingredient, amount, unit);
+      onSelectIngredient(ingredient, parseAmountInput(amountText), unitText.trim());
       return;
     }
-    const parsedCount = Math.floor(Number(countText.replace(',', '.')));
-    const count = Number.isFinite(parsedCount) && parsedCount >= 1 ? parsedCount : 1;
     const meal = pending.meal;
     finishAdd(meal.name);
-    onSelectReadyMeal(meal, count);
+    onSelectReadyMeal(meal, parseCountInput(countText));
   }, [pending, recipeServings, recipeSource, amountText, unitText, countText, finishAdd, onSelectRecipe, onSelectIngredient, onSelectReadyMeal, t]);
 
   const renderRow = useCallback(({ item: row }: ListRenderItemInfo<PickerRow>) => {
@@ -574,6 +615,20 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
     if (row.kind === 'out') return <PickerOutRow label={row.label} onSelect={handleSelectOutOfHome} />;
     return <PickerReadyRow meal={row.meal} onStart={handleStartReady} />;
   }, [t, favoriteIds, expandedRecipeId, recipeServings, recipeSource, handleStartRecipe, handleChangeRecipeSource, handleCancelPending, handleConfirmPending, changeRecipeServings, handleStartIngredient, handleStartReady, handleSelectOutOfHome]);
+
+  // Offered as a new item when no recipe, product or ready meal has exactly this name, even if the search has
+  // results: a personal term ("pastasciutta") must be usable without choosing one of the similar items
+  const typedName = query.trim();
+  const addableName = useMemo(() => {
+    if (!typedName) return null;
+    const target = typedName.toLowerCase();
+    const sameName = (name: string) => name.trim().toLowerCase() === target;
+    const exists =
+      allRecipes.some(r => sameName(r.title)) ||
+      ingredients.some(i => sameName(i.name) || sameName(ingredientDisplayName(i, t))) ||
+      readyMeals.some(m => sameName(m.name));
+    return exists ? null : typedName;
+  }, [typedName, allRecipes, ingredients, readyMeals, t]);
 
   const pendingName = pending && pending.kind !== 'recipe'
     ? pending.kind === 'ingredient'
@@ -612,26 +667,23 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
           </View>
         )}
 
-        {/* Tabs: Recipes / Ingredients / Ready / Out of home */}
-        <View style={styles.pickerFilterRow}>
+        {/* Controls: tabs, search and filters share one container, so the gaps between them are the same */}
+        <View style={styles.pickerControls}>
           <SegmentedControl
             accessibilityLabel={t('mealPicker.filtersLabel')}
             options={TABS.map(item => ({ key: item, label: t(`mealPicker.${item}`) }))}
             value={tab}
             onChange={key => handleTabChange(key as typeof tab)}
           />
-        </View>
 
-        <SearchBar
-          size="M"
-          style={styles.pickerSearch}
-          placeholder={t('mealPicker.search')}
-          value={query}
-          onChangeText={setQuery}
-        />
+          <SearchBar
+            size="M"
+            placeholder={t('mealPicker.search')}
+            value={query}
+            onChangeText={setQuery}
+          />
 
-        {(tab === 'recipes' || tab === 'ready') && (
-          <View style={styles.pickerFilterRow}>
+          {(tab === 'recipes' || tab === 'ready') && (
             <SegmentedControl
               accessibilityLabel={t('mealPicker.filtersLabel')}
               options={[
@@ -641,75 +693,90 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
               value={(tab === 'recipes' ? showAllRecipes : showAllReady) ? ALL_OPTION : 'slot'}
               onChange={key => (tab === 'recipes' ? setShowAllRecipes : setShowAllReady)(key === ALL_OPTION)}
             />
-          </View>
-        )}
+          )}
 
-        {tab !== 'recipes' && tagOptions.length > 0 && (
-          <View style={styles.pickerTagRow}>
+          {tab !== 'recipes' && tagOptions.length > 0 && (
             <SegmentedControl
               accessibilityLabel={t('mealPicker.all')}
               options={([null, ...tagOptions] as TagFilter[]).map(tag => ({ key: tag ?? ALL_OPTION, label: tag === null ? t('mealPicker.all') : formatTagLabel(tag, t) }))}
               value={tagFilter ?? ALL_OPTION}
               onChange={key => setTagFilter(key === ALL_OPTION ? null : (key as TagFilter))}
             />
+          )}
+        </View>
+
+        {quickName !== null && !pending && (
+          <View style={styles.pickerCardWrap}>
+            <Card padding="xl" style={styles.quickCard}>
+              <Text style={styles.pickerStepTitle} numberOfLines={3}>
+                {t('mealPicker.quickAdd.question', { name: quickName })}
+              </Text>
+              <View style={styles.quickChoices}>
+                <Button size="M" variant="primary" label={t('mealPicker.quickAdd.product')} disabled={quickBusy} onPress={() => handleQuickProduct(quickName)} />
+                <Button size="M" variant="secondary" label={t('mealPicker.quickAdd.ready')} disabled={quickBusy} onPress={() => handleQuickReady(quickName)} />
+                <Button size="M" variant="secondary" label={t('mealPicker.quickAdd.recipe')} disabled={quickBusy} onPress={() => handleQuickRecipe(quickName)} />
+              </View>
+              <View style={styles.quickFooter}>
+                <Button size="M" variant="ghost" label={t('mealPicker.cancel')} onPress={() => setQuickName(null)} />
+              </View>
+            </Card>
           </View>
         )}
 
         {pending && pending.kind !== 'recipe' && (
-          <Card padding="xl" style={styles.pickerStep}>
-            <Text style={styles.pickerStepTitle} numberOfLines={2}>{pendingName}</Text>
-            <View style={styles.pickerStepInputs}>
-              {pending.kind === 'ingredient' ? (
-                <>
-                  <AppTextField
-                    style={styles.pickerStepInputAmount}
-                    size="M"
-                    value={amountText}
-                    onChangeText={setAmountText}
-                    keyboardType="decimal-pad"
-                    placeholder={t('mealPicker.count')}
-                  />
-                  <View style={styles.pickerStepInputUnit}>
-                    <Select
-                      key={pending.ingredient.id}
-                      value={unitText}
-                      options={['', ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unitLabel(unit, t) || t('shopping.unitNone') }))}
-                      onChange={setUnitText}
-                      accessibilityLabel={t('shopping.quantityUnit')}
-                      size="M"
-                    />
-                  </View>
-                </>
-              ) : (
-                <AppTextField
-                  style={styles.pickerStepInputAmount}
-                  size="M"
-                  value={countText}
-                  onChangeText={setCountText}
-                  keyboardType="number-pad"
-                  placeholder={t('mealPicker.count')}
-                />
-              )}
-            </View>
-            <View style={styles.pickerStepButtons}>
-              <Button size="M" variant="secondary" label={t('mealPicker.cancel')} onPress={handleCancelPending} />
-              <Button size="M" variant="primary" label={t('mealPicker.add')} onPress={handleConfirmPending} />
-            </View>
-          </Card>
+          <View style={styles.pickerCardWrap}>
+          <FoodQuantityStep
+            title={pendingName}
+            kind={pending.kind}
+            ingredientId={pending.kind === 'ingredient' ? pending.ingredient.id : undefined}
+            amountText={amountText}
+            onChangeAmount={setAmountText}
+            unitText={unitText}
+            onChangeUnit={setUnitText}
+            countText={countText}
+            onChangeCount={setCountText}
+            onCancel={handleCancelPending}
+            onConfirm={handleConfirmPending}
+            confirmLabel={t('mealPicker.add')}
+          />
+          </View>
         )}
 
         {listReady ? (
           <FlatList
             data={rows}
             keyExtractor={keyExtractor}
-            contentContainerStyle={{ padding: space.xxxl }}
+            // No top padding: the first card sits under the controls, at the same gap as the other controls
+            contentContainerStyle={{ paddingHorizontal: space.xxxl, paddingBottom: space.xxxl }}
             keyboardShouldPersistTaps="handled"
             initialNumToRender={12}
             maxToRenderPerBatch={12}
             windowSize={5}
             removeClippedSubviews
+            ListFooterComponent={addableName && rows.length > 0 ? (
+              <View style={styles.quickFooterAdd}>
+                <Button
+                  size="M"
+                  variant="secondary"
+                  icon="add"
+                  label={t('mealPicker.quickAdd.action', { query: addableName })}
+                  onPress={() => setQuickName(addableName)}
+                />
+              </View>
+            ) : undefined}
             ListEmptyComponent={
-              <Text style={styles.pickerEmpty}>{t('mealPicker.empty')}</Text>
+              <View style={styles.quickEmpty}>
+                <Text style={styles.pickerEmpty}>{t('mealPicker.empty')}</Text>
+                {query.trim() !== '' && (
+                  <Button
+                    size="M"
+                    variant="secondary"
+                    icon="add"
+                    label={t('mealPicker.quickAdd.action', { query: query.trim() })}
+                    onPress={() => setQuickName(query.trim())}
+                  />
+                )}
+              </View>
             }
             renderItem={renderRow}
           />
@@ -756,10 +823,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     backgroundColor: colors.background,
   },
   // Rows with a SegmentedControl: it scrolls horizontally, tabs do not wrap
-  pickerFilterRow: {
+  // Controls under the planned bar: one gap for all of them, and for the list below
+  pickerControls: {
     paddingHorizontal: space.xxxl,
-    paddingTop: space.lg,
-    paddingBottom: 2,
+    paddingTop: space.md,
+    paddingBottom: space.md,
+    gap: space.md,
   },
   pickerPlanned: {
     paddingTop: space.lg,
@@ -814,40 +883,36 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     gap: space.md,
     marginTop: space.xl,
   },
-  pickerSearch: {
-    marginTop: space.lg,
-    marginHorizontal: space.xxxl,
-    marginVertical: space.xl,
-  },
-  pickerTagRow: {
-    paddingHorizontal: space.xxxl,
-    paddingVertical: space.md,
-  },
-  pickerStep: {
+  // Cards under the filters (quick add, quantity step): same margins, so they line up with the list
+  pickerCardWrap: {
     marginHorizontal: space.xxxl,
     marginBottom: space.md,
+  },
+  quickCard: {
     borderColor: colors.borderStrong,
     gap: space.lg,
+  },
+  // Products, ready meals and recipes stacked, full width
+  quickChoices: {
+    gap: space.md,
+  },
+  quickFooter: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  quickFooterAdd: {
+    alignItems: 'center',
+    paddingTop: space.md,
+  },
+  quickEmpty: {
+    alignItems: 'center',
+    gap: space.lg,
+    paddingTop: space.xl,
   },
   pickerStepTitle: {
     fontSize: text.body,
     fontWeight: '700',
     color: colors.text,
-  },
-  pickerStepInputs: {
-    flexDirection: 'row',
-    gap: space.md,
-  },
-  pickerStepInputAmount: {
-    flex: 1,
-  },
-  pickerStepInputUnit: {
-    flex: 1,
-  },
-  pickerStepButtons: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: space.md,
   },
   pickerItem: {
     flexDirection: 'row',
@@ -908,7 +973,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontSize: text.body,
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 24,
   },
   pickerLoading: {
     flex: 1,

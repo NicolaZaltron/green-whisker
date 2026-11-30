@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { parseVisibleTabs, type VisibleTabs } from '../utils/visibleTabs';
 import { legacyPinnedFilters, parsePinnedFilters, type PinnedFilters } from '../utils/pinnedFilters';
+import { DEFAULT_RECIPE_CARD_SIZE, parseRecipeCardSize, type RecipeCardSize } from '../utils/recipeCardSize';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -146,4 +147,26 @@ export async function saveVisibleTabs(value: VisibleTabs): Promise<void> {
     return;
   }
   await SecureStore.setItemAsync(VISIBLE_TABS_KEY, json);
+}
+
+const RECIPE_CARD_SIZE_KEY = 'gw_recipe_card_size';
+
+// Size of the recipe cards in the home (default: large)
+export async function loadRecipeCardSize(): Promise<RecipeCardSize> {
+  try {
+    const raw = Platform.OS === 'web'
+      ? window.localStorage.getItem(RECIPE_CARD_SIZE_KEY)
+      : await SecureStore.getItemAsync(RECIPE_CARD_SIZE_KEY);
+    return parseRecipeCardSize(raw);
+  } catch {
+    return DEFAULT_RECIPE_CARD_SIZE;
+  }
+}
+
+export async function saveRecipeCardSize(size: RecipeCardSize): Promise<void> {
+  if (Platform.OS === 'web') {
+    window.localStorage.setItem(RECIPE_CARD_SIZE_KEY, size);
+    return;
+  }
+  await SecureStore.setItemAsync(RECIPE_CARD_SIZE_KEY, size);
 }

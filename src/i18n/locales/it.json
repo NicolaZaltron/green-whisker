@@ -33,9 +33,7 @@
     },
     "rules": {
       "title": "Metodo VegPlate: regole d'oro",
-      "subtitle": "Porzioni giornaliere per una dieta vegetale, in base al fabbisogno calorico.",
-      "disclaimer": "Riassunto del metodo VegPlate. Non sostituisce il parere di un medico o di un nutrizionista.",
-      "sourceLabel": "Fonte: vegplate.info",
+      "subtitle": "Porzioni giornaliere per una dieta vegetale, in base al fabbisogno calorico. Non sostituisce il parere di un medico o di un nutrizionista.",
       "sourceA11y": "Apri la fonte vegplate.info nel browser",
       "protein": {
         "title": "3 porzioni al giorno di cibi proteici",
@@ -285,6 +283,15 @@
       "ready": "Già pronta"
     },
     "saveEdit": "Salva",
+    "copiedToast": "Copiato in {{count}} giorni.",
+    "copyEntry": {
+      "title": "Pianifica su altri giorni",
+      "removedToast": "Rimosso da {{count}} giorni.",
+      "meal": "Pasto: {{slot}}",
+      "days": "Giorni della settimana",
+      "cancel": "Annulla",
+      "confirm": "Conferma"
+    },
     "sideRemovedToast": "Contorno rimosso.",
     "weekClearedToast": "Piano settimana cancellato.",
     "slots": {
@@ -558,6 +565,10 @@
     "settings": "Impostazioni",
     "uiSection": "Interfaccia",
     "segmentedBackgroundLabel": "Sfondo dei selettori",
+    "recipeCardSizeLabel": "Altezza card ricette",
+    "recipeCardSize_small": "Piccola",
+    "recipeCardSize_medium": "Media",
+    "recipeCardSize_large": "Grande",
     "segmentedWithBackground": "Con sfondo",
     "segmentedWithoutBackground": "Senza sfondo",
     "pinAllOption": "Fissa 'Tutte' a sinistra nei selettori di ricerca",
@@ -992,6 +1003,13 @@
     "cancel": "Annulla",
     "add": "Aggiungi",
     "count": "Quantità",
+    "quickAdd": {
+      "action": "Aggiungi «{{query}}»",
+      "question": "Che cos'è «{{name}}»?",
+      "product": "Prodotto",
+      "ready": "Piatto pronto",
+      "recipe": "Ricetta"
+    },
     "recipeSourceQuestion": "Vuoi prepararla o mangiare porzioni già pronte?",
     "recipeSource": {
       "prepare": "Preparo",
@@ -1151,6 +1169,8 @@
       "spelt_flour_other": "Farina di farro",
       "dry_yeast_one": "Lievito di birra secco",
       "dry_yeast_other": "Lievito di birra secco",
+      "cooked_chickpeas_one": "Ceci cotti scolati",
+      "cooked_chickpeas_other": "Ceci cotti scolati",
       "chickpea_one": "Cece",
       "chickpea_other": "Ceci",
       "basil_one": "Basilico",

@@ -1,0 +1,134 @@
+import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '../../context/ThemeContext';
+import type { Palette } from '../../theme/palette';
+import { Card } from '../ui/Card';
+import { AppTextField } from '../ui/AppTextField';
+import { Select } from '../ui/Select';
+import { Button } from '../ui/Button';
+import { space, text } from '../../theme/tokens';
+import { unitLabel } from '../../constants/simpleTags';
+import { SHOPPING_UNITS } from '../../constants/shoppingUnits';
+
+export interface FoodQuantityStepProps {
+  // Name of the item: omitted when the step sits under its own row, which already shows it
+  title?: string;
+  kind: 'ingredient' | 'ready';
+  // Ingredient only: its id keys the unit select, so each product starts from its own unit
+  ingredientId?: string;
+  amountText: string;
+  onChangeAmount: (value: string) => void;
+  unitText: string;
+  onChangeUnit: (value: string) => void;
+  // Ready meal only
+  countText: string;
+  onChangeCount: (value: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+  confirmLabel: string;
+  // Opened under a planned row: it continues the row's card, without its own top border
+  attached?: boolean;
+}
+
+/**
+ * Quantity step of a product (amount and unit) or of a ready meal (number of units).
+ * Shared by the meal picker (when adding) and the planner cards (when editing the dose).
+ */
+export function FoodQuantityStep({
+  title,
+  kind,
+  ingredientId,
+  amountText,
+  onChangeAmount,
+  unitText,
+  onChangeUnit,
+  countText,
+  onChangeCount,
+  onCancel,
+  onConfirm,
+  confirmLabel,
+  attached = false,
+}: FoodQuantityStepProps) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
+  return (
+    <Card padding="xl" style={attached ? styles.attached : styles.step}>
+      {title ? <Text style={styles.title} numberOfLines={2}>{title}</Text> : null}
+      <View style={styles.inputs}>
+        {kind === 'ingredient' ? (
+          <>
+            <AppTextField
+              style={styles.amount}
+              size="M"
+              value={amountText}
+              onChangeText={onChangeAmount}
+              keyboardType="decimal-pad"
+              placeholder={t('mealPicker.count')}
+            />
+            <View style={styles.unit}>
+              <Select
+                key={ingredientId}
+                value={unitText}
+                options={['', ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unitLabel(unit, t) || t('shopping.unitNone') }))}
+                onChange={onChangeUnit}
+                accessibilityLabel={t('shopping.quantityUnit')}
+                size="M"
+              />
+            </View>
+          </>
+        ) : (
+          <AppTextField
+            style={styles.amount}
+            size="M"
+            value={countText}
+            onChangeText={onChangeCount}
+            keyboardType="number-pad"
+            placeholder={t('mealPicker.count')}
+          />
+        )}
+      </View>
+      <View style={styles.buttons}>
+        <Button size="M" variant="secondary" label={t('mealPicker.cancel')} onPress={onCancel} />
+        <Button size="M" variant="primary" label={confirmLabel} onPress={onConfirm} />
+      </View>
+    </Card>
+  );
+}
+
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  step: {
+    borderColor: colors.borderStrong,
+    gap: space.lg,
+  },
+  // Same look as the servings step of a recipe under its row
+  attached: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+    marginBottom: 0,
+    gap: space.lg,
+  },
+  title: {
+    fontSize: text.body,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  inputs: {
+    flexDirection: 'row',
+    gap: space.md,
+  },
+  amount: {
+    flex: 1,
+  },
+  unit: {
+    flex: 1,
+  },
+  buttons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: space.md,
+  },
+});

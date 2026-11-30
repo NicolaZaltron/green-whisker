@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
@@ -44,8 +44,11 @@ const makeStyles = (colors: Palette) =>
       borderRadius: cardRadius,
       paddingVertical: space.xxl,
       paddingHorizontal: space.huge,
-      backgroundColor: colors.text,
+      // Surface of the theme (as the cards), not inverted: a light banner on the dark theme is too bright
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
       ...elevation(3, colors),
     },
-    text: { color: colors.background, fontSize: text.body, fontWeight: '600', textAlign: 'center' },
+    text: { color: colors.text, fontSize: text.body, fontWeight: '600', textAlign: 'center' },
   });

@@ -3,6 +3,7 @@ import { View, Keyboard, StyleSheet } from 'react-native';
 import { RecipeSummary } from '../types/recipe';
 import { VariantDiet } from '../services/catalogFormat';
 import { RecipeCard } from './RecipeCard';
+import { useUiPreferences } from '../context/UiPreferencesContext';
 import { TabFlatList } from './TabScrollViews';
 import { EmptyState } from './ui/EmptyState';
 import { Spinner } from './ui/Spinner';
@@ -35,6 +36,7 @@ export const RecipeList = React.memo(function RecipeList({
   emptyTitle,
   emptySubtitle,
 }: RecipeListProps) {
+  const { recipeCardSize } = useUiPreferences();
   const renderItem = useCallback(
     ({ item }: { item: RecipeSummary }) => (
       <View style={numColumns > 1 ? styles.gridItem : styles.fullWidthItem}>
@@ -44,10 +46,11 @@ export const RecipeList = React.memo(function RecipeList({
           isFavorite={isFavorite(item.id)}
           onToggleFavorite={onToggleFavorite}
           onPress={() => onSelect(item)}
+          size={recipeCardSize}
         />
       </View>
     ),
-    [numColumns, isFavorite, onToggleFavorite, variantDietsById, onSelect]
+    [numColumns, isFavorite, onToggleFavorite, variantDietsById, onSelect, recipeCardSize]
   );
 
   return (

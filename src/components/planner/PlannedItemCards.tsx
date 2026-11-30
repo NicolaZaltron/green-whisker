@@ -5,6 +5,7 @@ import {
   View,
   TouchableOpacity,
 } from 'react-native';
+import { FoodQuantityStep } from './FoodQuantityStep';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +14,7 @@ import type { Palette } from '../../theme/palette';
 import type { RecipeSummary, MealPlanEntry, RecipeSource } from '../../types/recipe';
 import type { Ingredient, ReadyMeal } from '../../types/catalog';
 import type { MealPlanDetailInput } from '../../db/database';
-import { unitLabel } from '../../constants/simpleTags';
+import { parseAmountInput, parseCountInput, plannedQuantityText } from '../../utils/quantities';
 import { ingredientDisplayName } from '../../utils/ingredientNames';
 import { RecipeServingsStep } from './RecipeServingsStep';
 import { cardRadius, elevation, radius, space, text, icon } from '../../theme/tokens';
@@ -52,6 +53,7 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
   onView,
   onDelete,
   onUpdate,
+  onCopy,
 }: {
   item: DayMealItem;
   color: string;
@@ -59,17 +61,42 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
   onDelete: (entryId: string) => void;
   // Planner only: without this function the card is not editable (e.g. in the picker)
   onUpdate?: (entryId: string, input: MealPlanDetailInput) => void;
+  // Planner only: long press copies the entry to other days
+  onCopy?: (entryId: string) => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const { entry, recipe, ready } = item;
+  const { entry, recipe, ready, ingredient } = item;
   const entryId = entry.id;
 
   const handleDelete = useCallback(() => onDelete(entryId), [onDelete, entryId]);
+  const handleCopy = useCallback(() => onCopy?.(entryId), [onCopy, entryId]);
   const handleView = useCallback(() => {
     if (recipe && onView) onView(recipe, entry.servings);
   }, [onView, recipe, entry.servings]);
+
+  // Products and ready meals: the dose (amount and unit, or number of units) is edited in place
+  const [editingFood, setEditingFood] = useState(false);
+  const [foodAmount, setFoodAmount] = useState('');
+  const [foodUnit, setFoodUnit] = useState('');
+  const [foodCount, setFoodCount] = useState('1');
+  const handleToggleFoodEdit = useCallback(() => {
+    setFoodAmount(entry.amount != null ? String(entry.amount) : '');
+    setFoodUnit(entry.unit ?? '');
+    setFoodCount(String(entry.count ?? 1));
+    setEditingFood(open => !open);
+  }, [entry.amount, entry.unit, entry.count]);
+  const handleCancelFoodEdit = useCallback(() => setEditingFood(false), []);
+  const handleSaveFoodEdit = useCallback(() => {
+    if (!onUpdate) return;
+    if (entry.kind === 'ingredient' && entry.ingredient_id) {
+      onUpdate(entryId, { kind: 'ingredient', ingredientId: entry.ingredient_id, amount: parseAmountInput(foodAmount), unit: foodUnit.trim() });
+    } else if (entry.kind === 'ready' && entry.ready_meal_id) {
+      onUpdate(entryId, { kind: 'ready', readyMealId: entry.ready_meal_id, count: parseCountInput(foodCount) });
+    }
+    setEditingFood(false);
+  }, [onUpdate, entryId, entry.kind, entry.ingredient_id, entry.ready_meal_id, foodAmount, foodUnit, foodCount]);
 
   // In-place edit, with the same step used when adding
   const [editing, setEditing] = useState(false);
@@ -91,14 +118,14 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
   }, [recipe, onUpdate, entryId, editServings, editSource]);
 
   if (!recipe) {
+    const foodName = plannedItemLabel(item, t);
+    const isIngredient = entry.kind === 'ingredient' && !!ingredient;
+    const isReady = entry.kind === 'ready' && !!ready;
+    const editable = !!onUpdate && (isIngredient || isReady);
     return (
       <FoodRow
-        name={plannedItemLabel(item, t)}
-        meta={
-          entry.kind === 'ready'
-            ? `${entry.count ?? 1} ×`
-            : entry.amount != null ? `${entry.amount} ${unitLabel(entry.unit ?? '', t, entry.amount ?? 1)}`.trim() : ''
-        }
+        name={foodName}
+        meta={plannedQuantityText(entry, t)}
         category={
           ready
             ? t('readyMeals.categories.' + ready.category, { defaultValue: ready.category })
@@ -106,6 +133,25 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
         }
         categoryColor={color}
         onDelete={handleDelete}
+        onEdit={editable ? handleToggleFoodEdit : undefined}
+        onCopy={onCopy ? handleCopy : undefined}
+        editing={editingFood}
+        editStep={editingFood && foodName !== null && editable ? (
+          <FoodQuantityStep
+            kind={isIngredient ? 'ingredient' : 'ready'}
+            ingredientId={entry.ingredient_id}
+            amountText={foodAmount}
+            onChangeAmount={setFoodAmount}
+            unitText={foodUnit}
+            onChangeUnit={setFoodUnit}
+            countText={foodCount}
+            onChangeCount={setFoodCount}
+            onCancel={handleCancelFoodEdit}
+            onConfirm={handleSaveFoodEdit}
+            confirmLabel={t('planner.saveEdit')}
+            attached
+          />
+        ) : null}
       />
     );
   }
@@ -124,6 +170,7 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
       placeholderColor={colors.textMuted}
       onView={onView ? handleView : undefined}
       onEdit={onUpdate ? handleToggleEdit : undefined}
+      onLongPress={onCopy ? handleCopy : undefined}
       onDelete={handleDelete}
       editing={editing}
       editStep={editing ? (
@@ -135,43 +182,63 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
           onCancel={handleCancelEdit}
           onConfirm={handleSaveEdit}
           confirmLabel={t('planner.saveEdit')}
+          attached
         />
       ) : null}
     />
   );
 });
 
-// Row of a planned ingredient or ready meal
+// Row of a planned ingredient or ready meal: tap edits the dose (step below), long press copies the entry
 export function FoodRow({
   name,
   meta,
   category,
   categoryColor,
   onDelete,
+  onEdit,
+  onCopy,
+  editing = false,
+  editStep = null,
 }: {
   name: string | null;
   meta: string;
   category: string;
   categoryColor: string;
   onDelete: () => void;
+  onEdit?: () => void;
+  onCopy?: () => void;
+  editing?: boolean;
+  editStep?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
-    <Card elevation={1} padding="xl" style={styles.foodCard}>
-      <View style={styles.mealInfo}>
-        {category !== '' && <Text style={[styles.mealCategory, { color: categoryColor }]}>{category}</Text>}
-        <Text style={styles.mealTitle} numberOfLines={2}>
-          {name ?? t('simpleItems.missing')}
-        </Text>
-        {name !== null && meta !== '' && <Text style={styles.mealMetaText}>{meta}</Text>}
-      </View>
-      <View style={styles.mealActions}>
-        <CircleButton icon="trash-outline" size="S" onPress={onDelete} accessibilityLabel={t('common.delete')} />
-      </View>
-    </Card>
+    // While editing, the row and its step are one box with one border: no seam between them
+    <View style={editing && styles.editBox}>
+      <TouchableOpacity
+        onPress={onEdit}
+        onLongPress={onCopy}
+        disabled={!onEdit && !onCopy}
+        activeOpacity={0.7}
+      >
+        <Card elevation={editing ? undefined : 1} padding="xl" style={[styles.foodCard, editing && styles.foodCardEditing]}>
+          <View style={styles.mealInfo}>
+            {category !== '' && <Text style={[styles.mealCategory, { color: categoryColor }]}>{category}</Text>}
+            <Text style={styles.mealTitle} numberOfLines={2}>
+              {name ?? t('simpleItems.missing')}
+            </Text>
+            {name !== null && meta !== '' && <Text style={styles.mealMetaText}>{meta}</Text>}
+          </View>
+          <View style={styles.mealActions}>
+            <CircleButton icon="trash-outline" size="S" onPress={onDelete} accessibilityLabel={t('common.delete')} />
+          </View>
+        </Card>
+      </TouchableOpacity>
+      {editStep}
+    </View>
   );
 }
 
@@ -185,6 +252,7 @@ export function MealRow({
   placeholderColor,
   onView,
   onEdit,
+  onLongPress,
   onDelete,
   editing,
   editStep,
@@ -197,6 +265,7 @@ export function MealRow({
   placeholderColor: string;
   onView?: () => void;
   onEdit?: () => void;
+  onLongPress?: () => void;
   onDelete: () => void;
   editing: boolean;
   editStep: React.ReactNode;
@@ -208,11 +277,12 @@ export function MealRow({
   const imageSource = useMemo(() => ({ uri: recipe.image }), [recipe.image]);
 
   return (
-    <View>
+    <View style={editing && styles.editBox}>
       <TouchableOpacity
         style={[styles.mealCard, editing && styles.mealCardEditing]}
         onPress={onEdit}
-        disabled={!onEdit}
+        onLongPress={onLongPress}
+        disabled={!onEdit && !onLongPress}
         activeOpacity={0.7}
       >
         {recipe.image ? (
@@ -272,6 +342,19 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     ...elevation(1, colors),
   },
   foodCard: { flexDirection: 'row', alignItems: 'center' },
+  // Attached to the step below it, as the recipe card while editing
+  editBox: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: cardRadius,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  foodCardEditing: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+  },
   mealImage: { width: 64, height: 64, borderRadius: radius.md, marginRight: space.xl },
   mealImagePlaceholder: { backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   mealInfo: { flex: 1 },
@@ -281,12 +364,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   mealMetaText: { fontSize: text.label, color: colors.textMuted, fontWeight: '500' },
   mealMetaDivider: { fontSize: text.label, color: colors.textMuted, marginHorizontal: space.xs },
   mealCardEditing: {
-    marginBottom: 0,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    borderBottomWidth: 0,
-    borderColor: colors.borderStrong,
-    // No shadow on the bottom edge: attached to the step below it must not leave a gray line
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
     shadowOpacity: 0,
     elevation: 0,
   },

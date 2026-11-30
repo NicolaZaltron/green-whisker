@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { TabScrollView } from '../TabScrollViews';
@@ -24,7 +25,17 @@ import {
   type NutritionSources,
 } from '../../utils/nutritionSummary';
 import type { Palette } from '../../theme/palette';
-import { space, text } from '../../theme/tokens';
+import { icon, space, text } from '../../theme/tokens';
+
+// Warning shown next to every row with partial data: the explanation is given once, in the legend at the top
+function PartialIcon({ styles, label }: { styles: ReturnType<typeof makeStyles>; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.partialIcon} accessibilityRole="image" accessibilityLabel={label}>
+      <Ionicons name="warning-outline" size={icon.sm} color={colors.cautionText} />
+    </View>
+  );
+}
 
 const MACRO_LABELS = [
   { key: 'kcal', label: 'nutrition.kcal' },
@@ -61,7 +72,7 @@ interface EntryRow {
   nutrition: EntryNutrition;
 }
 
-// Weekly nutrition summary (plan tab)
+// Weekly nutrition summary (plan tab). Each day is an accordion: collapsed it shows its totals, expanded its meals
 export function PlanTab() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -69,6 +80,18 @@ export function PlanTab() {
   const catalogVersion = useCatalogVersion();
   const [entries, setEntries] = useState<MealPlanEntry[]>([]);
   const [sources, setSources] = useState<NutritionSources | null>(null);
+  // Dates of the expanded days: all collapsed by default
+  const [expandedDates, setExpandedDates] = useState<ReadonlySet<string>>(() => new Set());
+
+  const toggleDay = useCallback((date: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedDates(current => {
+      const next = new Set(current);
+      if (next.has(date)) next.delete(date);
+      else next.add(date);
+      return next;
+    });
+  }, []);
 
   const days = useMemo<WeekDayInfo[]>(
     () => getWeekDays(0, i18n.language.startsWith('en') ? 'en' : 'it').days,
@@ -128,53 +151,79 @@ export function PlanTab() {
 
   const hasMeals = entries.length > 0;
 
+  // Legend shown once when some row has partial data: the row itself only carries the warning icon
+  const anyPartial = dayData.some(({ summary, rows }) =>
+    summary.incomplete > 0 || rows.some(r => r.nutrition.status === 'partial'));
+
   return (
     <TabScrollView contentContainerStyle={styles.content}>
       {sources && !hasMeals ? (
         <EmptyState icon="nutrition-outline" title={t('nutrition.emptyTitle')} subtitle={t('nutrition.emptySub')} />
       ) : (
-        dayData.map(({ day, summary, rows }) => (
-          <Card key={day.dateString} padding="xxl" style={styles.dayCard}>
-            <Text
-              style={styles.dayTitle}
-              accessibilityRole="header"
-              accessibilityLabel={t('nutrition.dayA11y', { day: `${day.dayName} ${day.dayNumber}`, kcal: round(summary.total.kcal) })}
-            >
-              {`${day.dayName} ${day.dayNumber} ${day.monthName}`}
-            </Text>
-            {rows.length === 0 ? (
-              <Text style={styles.muted}>{t('nutrition.noMeals')}</Text>
-            ) : (
-              <>
-                <MacroRow macros={summary.total} caption={t('nutrition.total')} styles={styles} />
-                {summary.incomplete > 0 ? (
-                  <Text style={styles.muted}>{t('nutrition.dayIncomplete', { count: summary.incomplete })}</Text>
-                ) : null}
-                {rows.map(({ entry, name, nutrition }) => (
-                  <View key={entry.id} style={styles.entry}>
-                    <Divider />
-                    <Text style={styles.entryName} numberOfLines={2}>{name}</Text>
-                    {nutrition.status === 'missing' ? (
-                      <Text style={styles.muted}>{t('nutrition.unavailable')}</Text>
-                    ) : (
-                      <>
-                        {entry.kind === 'recipe' ? (
-                          <MacroRow macros={nutrition.perServing} caption={t('nutrition.perServing')} styles={styles} />
-                        ) : null}
-                        {entry.kind === 'recipe' && (entry.servings ?? 1) > 1 ? (
-                          <MacroRow macros={nutrition.total} caption={t('nutrition.total')} styles={styles} />
-                        ) : entry.kind !== 'recipe' ? (
-                          <MacroRow macros={nutrition.total} caption={t('nutrition.total')} styles={styles} />
-                        ) : null}
-                        {nutrition.status === 'partial' ? <Text style={styles.muted}>{t('nutrition.partial')}</Text> : null}
-                      </>
-                    )}
+        <>
+          {anyPartial ? (
+            <View style={styles.legend}>
+              <Ionicons name="warning-outline" size={icon.sm} color={colors.cautionText} />
+              <Text style={styles.legendText}>{t('nutrition.partial')}</Text>
+            </View>
+          ) : null}
+          {dayData.map(({ day, summary, rows }) => {
+            const hasRows = rows.length > 0;
+            const expanded = hasRows && expandedDates.has(day.dateString);
+            return (
+              <Card key={day.dateString} padding="xxl" style={styles.dayCard}>
+                <Pressable
+                  onPress={hasRows ? () => toggleDay(day.dateString) : undefined}
+                  disabled={!hasRows}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded, disabled: !hasRows }}
+                  accessibilityLabel={t('nutrition.dayA11y', { day: `${day.dayName} ${day.dayNumber}`, kcal: round(summary.total.kcal) })}
+                  style={styles.dayHeader}
+                >
+                  <View style={styles.dayTitleRow}>
+                    <Text style={styles.dayTitle}>{`${day.dayName} ${day.dayNumber} ${day.monthName}`}</Text>
+                    {summary.incomplete > 0 ? (
+                      <PartialIcon styles={styles} label={t('nutrition.dayIncomplete', { count: summary.incomplete })} />
+                    ) : null}
+                    {hasRows ? (
+                      <Ionicons
+                        name={expanded ? 'chevron-up' : 'chevron-down'}
+                        size={icon.sm}
+                        color={colors.textMuted}
+                        style={styles.chevron}
+                      />
+                    ) : null}
                   </View>
-                ))}
-              </>
-            )}
-          </Card>
-        ))
+                  {hasRows ? (
+                    <MacroRow macros={summary.total} caption={t('nutrition.total')} styles={styles} />
+                  ) : (
+                    <Text style={styles.muted}>{t('nutrition.noMeals')}</Text>
+                  )}
+                </Pressable>
+
+                {expanded ? (
+                  rows.map(({ entry, name, nutrition }) => (
+                    <View key={entry.id} style={styles.entry}>
+                      <Divider />
+                      <View style={styles.entryNameRow}>
+                        <Text style={styles.entryName} numberOfLines={2}>{name}</Text>
+                        {nutrition.status === 'partial' ? (
+                          <PartialIcon styles={styles} label={t('nutrition.partial')} />
+                        ) : null}
+                      </View>
+                      {nutrition.status === 'missing' ? (
+                        <Text style={styles.muted}>{t('nutrition.unavailable')}</Text>
+                      ) : (
+                        // One row per entry: macros per portion (for products and ready meals it is the eaten amount)
+                        <MacroRow macros={nutrition.perServing} caption={t('nutrition.perServing')} styles={styles} />
+                      )}
+                    </View>
+                  ))
+                ) : null}
+              </Card>
+            );
+          })}
+        </>
       )}
     </TabScrollView>
   );
@@ -191,9 +240,16 @@ function entryName(entry: MealPlanEntry, sources: NutritionSources): string {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   content: { paddingHorizontal: space.xxxl, gap: space.xl },
   dayCard: { gap: space.md },
-  dayTitle: { fontSize: text.heading, fontWeight: '700', color: colors.text },
+  dayHeader: { gap: space.md },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  legendText: { flex: 1, fontSize: text.caption, color: colors.textSecondary },
+  dayTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  dayTitle: { flexShrink: 1, fontSize: text.heading, fontWeight: '700', color: colors.text },
+  chevron: { marginLeft: 'auto' },
   entry: { gap: space.sm },
-  entryName: { fontSize: text.body, fontWeight: '600', color: colors.text },
+  entryNameRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  entryName: { flex: 1, fontSize: text.body, fontWeight: '600', color: colors.text },
+  partialIcon: { flexShrink: 0 },
   caption: { fontSize: text.label, color: colors.textMuted, marginBottom: space.xs },
   macroRow: { flexDirection: 'row', gap: space.md },
   macroCell: { flex: 1 },

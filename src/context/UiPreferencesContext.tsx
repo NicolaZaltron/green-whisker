@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { loadPinAllOption, loadPinnedFilters, loadSegmentedBackground, loadVisibleTabs, savePinAllOption, savePinnedFilters, saveSegmentedBackground, saveVisibleTabs } from '../services/preferencesService';
+import { loadPinAllOption, loadPinnedFilters, loadRecipeCardSize, loadSegmentedBackground, loadVisibleTabs, savePinAllOption, savePinnedFilters, saveRecipeCardSize, saveSegmentedBackground, saveVisibleTabs } from '../services/preferencesService';
+import { DEFAULT_RECIPE_CARD_SIZE, type RecipeCardSize } from '../utils/recipeCardSize';
 import type { PinnedFilters } from '../utils/pinnedFilters';
 import { DEFAULT_VISIBLE_TABS, type HideableTab, type VisibleTabs } from '../utils/visibleTabs';
 
@@ -15,6 +16,9 @@ interface UiPreferencesValue {
   /** Tabs shown in the navigation bar ("Explore" is always visible) */
   visibleTabs: VisibleTabs;
   setTabVisible: (tab: HideableTab, value: boolean) => void;
+  /** Size of the recipe cards in the home */
+  recipeCardSize: RecipeCardSize;
+  setRecipeCardSize: (size: RecipeCardSize) => void;
   /** Re-reads the pins and the visible tabs from storage (after a backup restore) */
   reloadPins: () => void;
 }
@@ -29,6 +33,8 @@ const DEFAULT_VALUE: UiPreferencesValue = {
   setPinned: () => {},
   visibleTabs: DEFAULT_VISIBLE_TABS,
   setTabVisible: () => {},
+  recipeCardSize: DEFAULT_RECIPE_CARD_SIZE,
+  setRecipeCardSize: () => {},
   reloadPins: () => {},
 };
 
@@ -39,6 +45,7 @@ export function UiPreferencesProvider({ children }: { children: React.ReactNode 
   const [pinAllOption, setPinAllState] = useState(true);
   const [pinnedFilters, setPinnedFilters] = useState<PinnedFilters>({});
   const [visibleTabs, setVisibleTabs] = useState<VisibleTabs>(DEFAULT_VISIBLE_TABS);
+  const [recipeCardSize, setRecipeCardSizeState] = useState<RecipeCardSize>(DEFAULT_RECIPE_CARD_SIZE);
 
   const reloadPins = useCallback(() => {
     loadPinnedFilters().then(setPinnedFilters);
@@ -48,6 +55,7 @@ export function UiPreferencesProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     loadSegmentedBackground().then(setState);
+    loadRecipeCardSize().then(setRecipeCardSizeState);
     reloadPins();
   }, [reloadPins]);
 
@@ -69,6 +77,11 @@ export function UiPreferencesProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
+  const setRecipeCardSize = useCallback((next: RecipeCardSize) => {
+    setRecipeCardSizeState(next);
+    saveRecipeCardSize(next).catch(e => console.warn('Impossibile salvare la preferenza UI', e));
+  }, []);
+
   const setTabVisible = useCallback((tab: HideableTab, next: boolean) => {
     setVisibleTabs(prev => {
       const updated = { ...prev, [tab]: next };
@@ -78,8 +91,8 @@ export function UiPreferencesProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const value = useMemo(
-    () => ({ segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, pinnedFilters, setPinned, visibleTabs, setTabVisible, reloadPins }),
-    [segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, pinnedFilters, setPinned, visibleTabs, setTabVisible, reloadPins],
+    () => ({ segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, pinnedFilters, setPinned, visibleTabs, setTabVisible, recipeCardSize, setRecipeCardSize, reloadPins }),
+    [segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, pinnedFilters, setPinned, visibleTabs, setTabVisible, recipeCardSize, setRecipeCardSize, reloadPins],
   );
   return <UiPreferencesContext.Provider value={value}>{children}</UiPreferencesContext.Provider>;
 }

@@ -34,8 +34,6 @@
     "rules": {
       "title": "VegPlate method: golden rules",
       "subtitle": "Daily servings for a plant-based diet, based on energy needs.",
-      "disclaimer": "Summary of the VegPlate method. It does not replace advice from a doctor or dietitian.",
-      "sourceLabel": "Source: vegplate.info",
       "sourceA11y": "Open the vegplate.info source in the browser",
       "protein": {
         "title": "3 daily servings of protein-rich foods",
@@ -285,6 +283,15 @@
       "ready": "Already ready"
     },
     "saveEdit": "Save",
+    "copiedToast": "Copied to {{count}} days.",
+    "copyEntry": {
+      "title": "Plan on other days",
+      "removedToast": "Removed from {{count}} days.",
+      "meal": "Meal: {{slot}}",
+      "days": "Days of the week",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
     "sideRemovedToast": "Side dish removed.",
     "weekClearedToast": "Weekly plan cleared.",
     "slots": {
@@ -558,6 +565,10 @@
     "settings": "Settings",
     "uiSection": "Interface",
     "segmentedBackgroundLabel": "Selector background",
+    "recipeCardSizeLabel": "Recipe card height",
+    "recipeCardSize_small": "Small",
+    "recipeCardSize_medium": "Medium",
+    "recipeCardSize_large": "Large",
     "segmentedWithBackground": "With background",
     "segmentedWithoutBackground": "Without background",
     "pinAllOption": "Pin 'All' to the left",
@@ -992,6 +1003,13 @@
     "cancel": "Cancel",
     "add": "Add",
     "count": "Quantity",
+    "quickAdd": {
+      "action": "Add «{{query}}»",
+      "question": "What is «{{name}}»?",
+      "product": "Product",
+      "ready": "Ready meal",
+      "recipe": "Recipe"
+    },
     "recipeSourceQuestion": "Do you want to prepare it or eat portions already ready?",
     "recipeSource": {
       "prepare": "Prepare",
@@ -1151,6 +1169,8 @@
       "spelt_flour_other": "Spelt flour",
       "dry_yeast_one": "Dry yeast",
       "dry_yeast_other": "Dry yeast",
+      "cooked_chickpeas_one": "Drained cooked chickpeas",
+      "cooked_chickpeas_other": "Drained cooked chickpeas",
       "chickpea_one": "Chickpea",
       "chickpea_other": "Chickpeas",
       "basil_one": "Basil",

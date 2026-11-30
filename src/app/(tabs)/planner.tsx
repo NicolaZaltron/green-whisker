@@ -28,6 +28,7 @@ import type { Ingredient, ReadyMeal } from '../../types/catalog';
 import {
   getMealPlans,
   saveMealPlanEntryDetailed,
+  saveMealPlanEntriesBulk,
   updateMealPlanEntryDetailed,
   deleteMealPlanEntry,
   deleteMealPlanForDates,
@@ -35,6 +36,8 @@ import {
 } from '../../db/database';
 import { listIngredients } from '../../db/ingredientsDb';
 import { listReadyMeals } from '../../db/readyMealsDb';
+import { buildEntryCopies, type EntryTarget } from '../../utils/plannerCopy';
+import { createQuickProduct, createQuickReadyMeal, createQuickRecipe } from '../../services/quickAddService';
 import {
   getPlannerDays,
   checkAndAutoGeneratePlan,
@@ -51,6 +54,7 @@ import { PlannerRegenModal } from '../../components/planner/PlannerRegenModal';
 import { PlannerDeleteModal } from '../../components/planner/PlannerDeleteModal';
 import { PlannerPreferencesModal } from '../../components/planner/PlannerPreferencesModal';
 import MealPickerModal from '../../components/planner/MealPickerModal';
+import { CopyEntryModal } from '../../components/planner/CopyEntryModal';
 import { type DayMealItem, PlannedItemCard, isVisiblePlannedItem } from '../../components/planner/PlannedItemCards';
 import { catalogRecipes, catalogVariants, getRecipeById } from '../../services/recipeCatalog';
 import { useCatalogVersion } from '../../hooks/useCatalog';
@@ -316,6 +320,55 @@ export default function PlannerScreen() {
     loadPlans();
   }, [loadPlans]);
 
+  // Long press on a planned entry: the copy modal opens for that entry (found in the selected day)
+  const [copyEntryId, setCopyEntryId] = useState<string | null>(null);
+  const handleOpenCopy = useCallback((entryId: string) => setCopyEntryId(entryId), []);
+  const copyItem = useMemo<DayMealItem | null>(() => {
+    if (!copyEntryId) return null;
+    for (const slot of SLOT_ORDER) {
+      const found = (dayItems[slot] ?? []).find(item => item.entry.id === copyEntryId);
+      if (found) return found;
+    }
+    return null;
+  }, [copyEntryId, dayItems]);
+
+  // Applies the copy modal: copies to the days added, removes the entry from the days deselected
+  const handleApplyCopy = useCallback(async (add: EntryTarget[], removeIds: string[]) => {
+    if (!copyItem) return;
+    const copies = buildEntryCopies(copyItem.entry, add, Date.now());
+    setCopyEntryId(null);
+    if (copies.length === 0 && removeIds.length === 0) return;
+    try {
+      for (const id of removeIds) await deleteMealPlanEntry(id);
+      if (copies.length > 0) await saveMealPlanEntriesBulk(copies);
+      await loadPlans();
+      if (copies.length > 0) showToast(t('planner.copiedToast', { count: copies.length }));
+      else showToast(t('planner.copyEntry.removedToast', { count: removeIds.length }));
+    } catch (e) {
+      console.error('copy entry error', e);
+      showToast(t('common.error'));
+    }
+  }, [copyItem, loadPlans, showToast, t]);
+
+  // Quick add from the picker: the new item joins the lists the picker reads, then is returned to it
+  const handleQuickAddProduct = useCallback(async (name: string) => {
+    const ingredient = await createQuickProduct(name);
+    setIngredients(await listIngredients());
+    return ingredient;
+  }, []);
+
+  const handleQuickAddReadyMeal = useCallback(async (name: string) => {
+    const meal = await createQuickReadyMeal(name, targetSlot);
+    setReadyMeals(await listReadyMeals());
+    return meal;
+  }, [targetSlot]);
+
+  // The recipe enters the catalog (refreshCatalog inside): the picker and the planner see it at once
+  const handleQuickAddRecipe = useCallback(
+    (name: string) => createQuickRecipe(name, prefs?.servings ?? 2),
+    [prefs?.servings],
+  );
+
   const handleManualGenerate = async (overwrite: boolean = false, scope: 'day' | 'week' = 'week') => {
     setIsGenerating(true);
     setShowConfirmRegen(false);
@@ -503,6 +556,7 @@ export default function PlannerScreen() {
                 onAdd={handleOpenPicker}
                 onDelete={handleDeleteSlot}
                 onUpdate={handleUpdateSlot}
+                onCopy={handleOpenCopy}
                 onView={openDetailRecipe}
               />
             );
@@ -575,7 +629,23 @@ export default function PlannerScreen() {
             onSelectIngredient={handleSelectIngredientForSlot}
             onSelectReadyMeal={handleSelectReadyMealForSlot}
             onSelectOutOfHome={handleSelectOutOfHomeForSlot}
+            onQuickAddProduct={handleQuickAddProduct}
+            onQuickAddReadyMeal={handleQuickAddReadyMeal}
+            onQuickAddRecipe={handleQuickAddRecipe}
             onClose={() => setPickerVisible(false)}
+          />
+        )}
+
+        {/* ─── Copy Entry Modal (long press on a planned entry) ─── */}
+        {copyItem && (
+          <CopyEntryModal
+            key={copyItem.entry.id}
+            visible
+            item={copyItem}
+            days={weekDays}
+            entries={plans}
+            onApply={handleApplyCopy}
+            onClose={() => setCopyEntryId(null)}
           />
         )}
 
@@ -618,6 +688,7 @@ interface MealSlotCardProps {
   onAdd: (slot: MealSlot) => void;
   onDelete: (id: string) => void;
   onUpdate: (id: string, input: MealPlanDetailInput) => void;
+  onCopy: (id: string) => void;
   onView: (r: RecipeSummary, servings: number) => void;
 }
 
@@ -631,6 +702,7 @@ const MealSlotCard = React.memo(function MealSlotCard({
   onAdd,
   onDelete,
   onUpdate,
+  onCopy,
   onView,
 }: MealSlotCardProps) {
   const { t } = useTranslation();
@@ -666,6 +738,7 @@ const MealSlotCard = React.memo(function MealSlotCard({
                 onView={onView}
                 onDelete={onDelete}
                 onUpdate={onUpdate}
+                onCopy={onCopy}
               />
             </View>
           ))}

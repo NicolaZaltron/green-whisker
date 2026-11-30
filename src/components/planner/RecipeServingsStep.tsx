@@ -19,6 +19,8 @@ interface RecipeServingsStepProps {
   onCancel: () => void;
   onConfirm: () => void;
   confirmLabel: string;
+  // Inside the box of the planned row: no border of its own, the box draws it
+  attached?: boolean;
 }
 
 // Recipe servings step: prepare / already ready choice, number of servings, cancel and confirm.
@@ -31,12 +33,13 @@ export const RecipeServingsStep = React.memo(function RecipeServingsStep({
   onCancel,
   onConfirm,
   confirmLabel,
+  attached = false,
 }: RecipeServingsStepProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
-    <View style={styles.recipeStep}>
+    <View style={attached ? [styles.recipeStep, styles.recipeStepAttached] : styles.recipeStep}>
       <Text style={styles.recipeSourceQuestion}>{t('mealPicker.recipeSourceQuestion')}</Text>
       <SegmentedControl
         accessibilityLabel={t('mealPicker.recipeSourceQuestion')}
@@ -88,6 +91,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.borderStrong,
     gap: space.lg,
   },
+  recipeStepAttached: { marginBottom: 0, borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent' },
   recipeSourceQuestion: { fontSize: text.caption, fontWeight: '700', color: colors.text },
   stepInputs: { flexDirection: 'row', gap: space.md },
   servingsStepper: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.lg },

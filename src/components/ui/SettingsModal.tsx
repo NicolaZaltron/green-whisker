@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,6 +25,7 @@ import { SectionLabel } from './SectionLabel';
 import { SectionTitle } from './SectionTitle';
 import { SegmentedControl } from './SegmentedControl';
 import { HIDEABLE_TABS } from '../../utils/visibleTabs';
+import { RECIPE_CARD_SIZES, type RecipeCardSize } from '../../utils/recipeCardSize';
 import { Toggle } from './Toggle';
 
 type Panel = 'recipeBook' | 'ingredients' | null;
@@ -39,7 +40,7 @@ interface SettingsModalProps {
 export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsModalProps) {
   const { t, i18n } = useTranslation();
   const { mode: themeMode, setMode: setThemeMode, colors } = useTheme();
-  const { segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, visibleTabs, setTabVisible, reloadPins } = useUiPreferences();
+  const { segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, visibleTabs, setTabVisible, recipeCardSize, setRecipeCardSize, reloadPins } = useUiPreferences();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isEnglish = i18n.language?.startsWith('en');
   const notifyChanged = () => onRecipesChanged?.();
@@ -125,6 +126,15 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
               />
             </View>
             <View style={styles.subGroup}>
+              <SectionLabel text={t('menu.recipeCardSizeLabel')} />
+              <SegmentedControl
+                accessibilityLabel={t('menu.recipeCardSizeLabel')}
+                options={RECIPE_CARD_SIZES.map(size => ({ key: size, label: t(`menu.recipeCardSize_${size}`) }))}
+                value={recipeCardSize}
+                onChange={key => setRecipeCardSize(key as RecipeCardSize)}
+              />
+            </View>
+            <View style={styles.subGroup}>
               <SectionLabel text={t('menu.pinAllOption')} />
               <View style={styles.pinAllRow}>
                 <Text style={styles.pinAllDesc}>{t('menu.pinAllDesc')}</Text>
@@ -134,15 +144,16 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
             <View style={styles.subGroup}>
               <SectionLabel text={t('menu.visibleTabs')} />
               <Text style={styles.pinAllDesc}>{t('menu.visibleTabsDesc')}</Text>
-              {HIDEABLE_TABS.map(tab => (
-                <Toggle
-                  key={tab}
-                  label={t(`tabs.${tab}`)}
-                  accessibilityLabel={t(`tabs.${tab}`)}
-                  value={visibleTabs[tab]}
-                  onValueChange={value => setTabVisible(tab, value)}
-                />
-              ))}
+              <SegmentedControl
+                multiple
+                accessibilityLabel={t('menu.visibleTabs')}
+                options={HIDEABLE_TABS.map(tab => ({ key: tab, label: t(`tabs.${tab}`) }))}
+                values={HIDEABLE_TABS.filter(tab => visibleTabs[tab])}
+                onChange={selected => HIDEABLE_TABS.forEach(tab => {
+                  const visible = selected.includes(tab);
+                  if (visible !== visibleTabs[tab]) setTabVisible(tab, visible);
+                })}
+              />
             </View>
           </View>
 

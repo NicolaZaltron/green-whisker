@@ -1,11 +1,11 @@
-import { useMemo, useState, type ComponentProps } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, type ComponentProps } from 'react';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { TabScrollView } from '../TabScrollViews';
 import { Card } from '../ui/Card';
-import { InlineNotice } from '../ui/InlineNotice';
 import { SectionTitle } from '../ui/SectionTitle';
+import { CircleButton } from '../ui/CircleButton';
 import { useTheme } from '../../context/ThemeContext';
 import { VEGPLATE_RULES, VEGPLATE_SOURCE_URL, type VegplateRule } from '../../constants/vegplateRules';
 import type { Palette } from '../../theme/palette';
@@ -16,33 +16,24 @@ export function RulesTab() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { t } = useTranslation();
-  const [noticeOpen, setNoticeOpen] = useState(true);
 
   return (
     <TabScrollView contentContainerStyle={styles.content}>
-      <SectionTitle title={t('nutrition.rules.title')} subtitle={t('nutrition.rules.subtitle')} />
+      <View style={styles.titleRow}>
+        <View style={styles.titleText}>
+          <SectionTitle title={t('nutrition.rules.title')} subtitle={t('nutrition.rules.subtitle')} />
+        </View>
+        <CircleButton
+          size="M"
+          variant="plain"
+          icon="open-outline"
+          onPress={() => Linking.openURL(VEGPLATE_SOURCE_URL)}
+          accessibilityLabel={t('nutrition.rules.sourceA11y')}
+        />
+      </View>
       {VEGPLATE_RULES.map(rule => (
         <RuleCard key={rule.id} rule={rule} styles={styles} />
       ))}
-      {noticeOpen ? (
-        <InlineNotice
-          tone="caution"
-          icon="information-circle-outline"
-          text={t('nutrition.rules.disclaimer')}
-          onDismiss={() => setNoticeOpen(false)}
-          dismissLabel={t('common.close')}
-        >
-          <Pressable
-            onPress={() => Linking.openURL(VEGPLATE_SOURCE_URL)}
-            accessibilityRole="link"
-            accessibilityLabel={t('nutrition.rules.sourceA11y')}
-            style={styles.source}
-          >
-            <Ionicons name="open-outline" size={icon.sm} color={colors.cautionText} />
-            <Text style={styles.sourceText}>{t('nutrition.rules.sourceLabel')}</Text>
-          </Pressable>
-        </InlineNotice>
-      ) : null}
     </TabScrollView>
   );
 }
@@ -82,6 +73,9 @@ function RuleCard({ rule, styles }: RuleCardProps) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   content: { paddingHorizontal: space.xxxl, gap: space.xl },
+  // Source button on the right of the section heading
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  titleText: { flex: 1 },
   card: { gap: space.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1, fontSize: text.heading, fontWeight: '700', color: colors.text },
@@ -91,6 +85,4 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   bullet: { fontSize: text.body, color: colors.primaryText, fontWeight: '700' },
   itemText: { flex: 1, fontSize: text.body, color: colors.text, lineHeight: 20 },
   note: { fontSize: text.caption, color: colors.textMuted, fontStyle: 'italic' },
-  source: { flexDirection: 'row', alignItems: 'center', gap: space.md, alignSelf: 'flex-start' },
-  sourceText: { fontSize: text.caption, fontWeight: '600', color: colors.cautionText, textDecorationLine: 'underline' },
 });
