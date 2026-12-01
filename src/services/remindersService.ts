@@ -1,5 +1,5 @@
 import { getKV, setKV } from '../db/database';
-import type { Reminder, ReminderPresetId } from '../types/reminder';
+import { REMINDER_PRESET_IDS, type Reminder, type ReminderPresetId } from '../types/reminder';
 import { parseTime } from '../utils/reminderTriggers';
 
 export const REMINDERS_KV_KEY = 'reminders_list_v1';
@@ -32,6 +32,18 @@ export function createOmega3Preset(name: string): Reminder {
   };
 }
 
+// Water, herbal teas and tea: every day at three times, editable like any other reminder
+export function createWaterPreset(name: string): Reminder {
+  return {
+    id: 'water',
+    presetId: 'water',
+    name,
+    enabled: true,
+    times: ['10:00', '15:00', '18:00'],
+    days: [...ALL_WEEKDAYS],
+  };
+}
+
 export function createCustomReminder(name: string): Reminder {
   return {
     id: 'reminder_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -54,8 +66,8 @@ export function normalizeReminder(raw: unknown): Reminder | null {
   const enabled = typeof obj.enabled === 'boolean' ? obj.enabled : false;
 
   let presetId: ReminderPresetId | undefined;
-  if (obj.presetId === 'b12' || obj.presetId === 'omega3') {
-    presetId = obj.presetId;
+  if (typeof obj.presetId === 'string' && (REMINDER_PRESET_IDS as readonly string[]).includes(obj.presetId)) {
+    presetId = obj.presetId as ReminderPresetId;
   }
 
   // Parse & deduplicate times

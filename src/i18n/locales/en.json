@@ -31,6 +31,16 @@
       "search": "Search ingredient",
       "a11y": "Nutrition sections"
     },
+    "hydration": {
+      "title": "Hydration",
+      "body": "Drinking water through the day helps you feel well. Needs vary with climate, physical activity and diet, so there is no single value that fits everyone.",
+      "item1": "Sip water through the day, not only at meals.",
+      "item2": "Drink more when it is hot or when you are physically active.",
+      "item3": "Prefer water, herbal teas and unsweetened tea.",
+      "item4": "Limit sugary drinks and fruit juices: WHO advises reducing free sugars, which are also found in juices.",
+      "footnote": "Source: WHO, Healthy diet (fact sheet). WHO does not give a daily litre target for adults.",
+      "reminderName": "Water and herbal teas"
+    },
     "rules": {
       "title": "VegPlate method: golden rules",
       "subtitle": "Daily servings for a plant-based diet, based on energy needs.",
@@ -107,7 +117,9 @@
       "removeTime": "Remove time",
       "presetB12": "Vitamin B12 Preset",
       "presetOmega3": "Omega-3 Preset",
+      "presetWater": "Water and herbal teas preset",
       "setReminder": "Set reminder",
+      "configured": "Reminder set",
       "delete": "Delete reminder",
       "deleteConfirm": "Are you sure you want to delete this reminder?",
       "permissionDenied": "Notifications are disabled. To receive reminders, enable notifications in system settings.",

@@ -9,8 +9,10 @@ import { PlanTab } from '../../components/nutrition/PlanTab';
 import { RulesTab } from '../../components/nutrition/RulesTab';
 import { IngredientSearchTab } from '../../components/nutrition/IngredientSearchTab';
 import { RemindersModal } from '../../components/nutrition/RemindersModal';
+import { useReminders } from '../../hooks/useReminders';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
+import type { ReminderPresetId } from '../../types/reminder';
 import { space } from '../../theme/tokens';
 
 // Same max width as the other screens
@@ -24,10 +26,24 @@ export default function NutritionScreen() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<NutritionTab>('rules');
   const [showReminders, setShowReminders] = useState(false);
-  const [reminderPreset, setReminderPreset] = useState<'b12' | 'omega3' | null>(null);
+  const [reminderPreset, setReminderPreset] = useState<ReminderPresetId | null>(null);
+  const reminders = useReminders();
 
-  const handleOpenPreset = (preset: 'b12' | 'omega3') => {
+  const configuredPresets = useMemo(() => {
+    const presets: ReminderPresetId[] = [];
+    for (const r of reminders.reminders) {
+      if (r.presetId && !presets.includes(r.presetId)) presets.push(r.presetId);
+    }
+    return presets;
+  }, [reminders.reminders]);
+
+  const handleOpenPreset = (preset: ReminderPresetId) => {
     setReminderPreset(preset);
+    setShowReminders(true);
+  };
+
+  const handleOpenList = () => {
+    setReminderPreset(null);
     setShowReminders(true);
   };
 
@@ -42,10 +58,7 @@ export default function NutritionScreen() {
               size="M"
               variant="plain"
               icon="notifications-outline"
-              onPress={() => {
-                setReminderPreset(null);
-                setShowReminders(true);
-              }}
+              onPress={handleOpenList}
               accessibilityLabel={t('nutrition.reminders.openA11y')}
             />
           }
@@ -64,12 +77,19 @@ export default function NutritionScreen() {
           />
         </View>
         {tab === 'plan' && <PlanTab />}
-        {tab === 'rules' && <RulesTab onOpenReminderPreset={handleOpenPreset} />}
+        {tab === 'rules' && (
+          <RulesTab
+            configuredPresets={configuredPresets}
+            onOpenReminderPreset={handleOpenPreset}
+            onOpenReminders={handleOpenList}
+          />
+        )}
         {tab === 'search' && <IngredientSearchTab />}
 
         <RemindersModal
           visible={showReminders}
           initialPreset={reminderPreset}
+          controller={reminders}
           onClose={() => {
             setShowReminders(false);
             setReminderPreset(null);

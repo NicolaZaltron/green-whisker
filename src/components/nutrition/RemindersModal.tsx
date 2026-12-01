@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SheetModal } from '../SheetModal';
@@ -7,115 +7,91 @@ import { ListRow } from '../ui/ListRow';
 import { Toggle } from '../ui/Toggle';
 import { Button } from '../ui/Button';
 import { InlineNotice } from '../ui/InlineNotice';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { ReminderEditorModal } from './ReminderEditorModal';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { space, text } from '../../theme/tokens';
-import type { Reminder } from '../../types/reminder';
-import {
-  loadReminders,
-  saveReminders,
-  createB12Preset,
-  createOmega3Preset,
-  createCustomReminder,
-  ALL_WEEKDAYS,
-  TWICE_A_WEEK_DAYS,
-} from '../../services/remindersService';
-import {
-  checkNotificationPermission,
-  requestNotificationPermission,
-  rescheduleAllReminders,
-} from '../../services/notificationsService';
+import type { Reminder, ReminderPresetId } from '../../types/reminder';
+import type { RemindersController } from '../../hooks/useReminders';
+import { createB12Preset, createOmega3Preset, createWaterPreset, createCustomReminder } from '../../services/remindersService';
+import { ReminderEditorView } from './ReminderEditorView';
 
 export interface RemindersModalProps {
   visible: boolean;
   onClose: () => void;
-  initialPreset?: 'b12' | 'omega3' | null;
+  controller: RemindersController;
+  initialPreset?: ReminderPresetId | null;
 }
 
-export function RemindersModal({ visible, onClose, initialPreset }: RemindersModalProps) {
+type ViewState =
+  | { kind: 'list' }
+  | { kind: 'editor'; reminder: Reminder; isNew: boolean; backToList: boolean };
+
+const LIST_VIEW: ViewState = { kind: 'list' };
+
+export function RemindersModal({ visible, onClose, controller, initialPreset }: RemindersModalProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [permissionGranted, setPermissionGranted] = useState(true);
-  const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
-  const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [view, setView] = useState<ViewState>(LIST_VIEW);
 
-  // Refresh list and permission status on open
-  const refresh = useCallback(async () => {
-    const list = await loadReminders();
-    setReminders(list);
-    const hasPerm = await checkNotificationPermission();
-    setPermissionGranted(hasPerm);
-  }, []);
+  // Reset to the list when the modal closes (state adjusted during render, not in an effect)
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible) setView(LIST_VIEW);
+  }
 
+  // Keep the latest controller without re-running the opening effect when its identity changes
+  const controllerRef = useRef(controller);
   useEffect(() => {
-    if (visible) {
-      refresh();
-    }
-  }, [visible, refresh]);
+    controllerRef.current = controller;
+  }, [controller]);
 
-  // Handle opening directly to a preset if requested
+  const makePreset = useCallback(
+    (preset: ReminderPresetId): Reminder => {
+      if (preset === 'b12') return createB12Preset(t('nutrition.rules.b12.title'));
+      if (preset === 'water') return createWaterPreset(t('nutrition.hydration.reminderName'));
+      return createOmega3Preset('Omega-3');
+    },
+    [t],
+  );
+
+  // On each opening, refresh and initialise the view from the returned list; reset when closed
   useEffect(() => {
-    if (visible && initialPreset) {
-      if (initialPreset === 'b12') {
-        setEditingReminder(createB12Preset(t('nutrition.rules.b12.title')));
-      } else if (initialPreset === 'omega3') {
-        setEditingReminder(createOmega3Preset('Omega-3'));
+    if (!visible) return;
+    let cancelled = false;
+    void (async () => {
+      const list = await controllerRef.current.refresh();
+      if (cancelled) return;
+      if (initialPreset) {
+        const existing = list.find(r => r.presetId === initialPreset);
+        setView(
+          existing
+            ? { kind: 'editor', reminder: existing, isNew: false, backToList: false }
+            : { kind: 'editor', reminder: makePreset(initialPreset), isNew: true, backToList: false },
+        );
+      } else {
+        setView(LIST_VIEW);
       }
-      setIsEditorOpen(true);
-    }
-  }, [visible, initialPreset, t]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, initialPreset, makePreset]);
 
-  const handleToggle = async (id: string, enabled: boolean) => {
-    if (enabled) {
-      const hasPerm = await requestNotificationPermission();
-      setPermissionGranted(hasPerm);
-      if (!hasPerm) {
-        // Can't enable without permission
-        return;
-      }
-    }
-
-    const updated = reminders.map(r => (r.id === id ? { ...r, enabled } : r));
-    setReminders(updated);
-    await saveReminders(updated);
-    await rescheduleAllReminders();
-  };
-
-  const handleSaveReminder = async (item: Reminder) => {
-    if (item.enabled) {
-      const hasPerm = await requestNotificationPermission();
-      setPermissionGranted(hasPerm);
-    }
-
-    let updated: Reminder[];
-    const exists = reminders.some(r => r.id === item.id);
-    if (exists) {
-      updated = reminders.map(r => (r.id === item.id ? item : r));
+  // From the editor: back to the list when opened from it, otherwise close the modal
+  const leave = () => {
+    if (view.kind === 'editor' && view.backToList) {
+      setView(LIST_VIEW);
+      void controllerRef.current.refresh();
     } else {
-      updated = [...reminders, item];
+      onClose();
     }
-
-    setReminders(updated);
-    await saveReminders(updated);
-    await rescheduleAllReminders();
-    setIsEditorOpen(false);
-    setEditingReminder(null);
   };
 
-  const handleDeleteReminder = async (id: string) => {
-    const updated = reminders.filter(r => r.id !== id);
-    setReminders(updated);
-    await saveReminders(updated);
-    await rescheduleAllReminders();
-    setIsEditorOpen(false);
-    setEditingReminder(null);
-    setDeletingId(null);
+  const openEditor = (reminder: Reminder, isNew: boolean) => {
+    setView({ kind: 'editor', reminder, isNew, backToList: true });
   };
 
   const formatSubtitle = (r: Reminder): string => {
@@ -131,125 +107,117 @@ export function RemindersModal({ visible, onClose, initialPreset }: RemindersMod
     return `${freqStr} • ${timesStr}`;
   };
 
+  const { reminders, permissionGranted } = controller;
+
   return (
-    <>
-      <SheetModal visible={visible} fullScreen onClose={onClose}>
-        <ModalHeader
-          title={t('nutrition.reminders.title')}
-          subtitle={t('nutrition.reminders.subtitle')}
-          onClose={onClose}
-          closeLabel={t('common.close')}
+    <SheetModal visible={visible} fullScreen onClose={() => (view.kind === 'editor' ? leave() : onClose())}>
+      {view.kind === 'editor' ? (
+        <ReminderEditorView
+          key={view.reminder.id}
+          reminder={view.reminder}
+          isNew={view.isNew}
+          onSave={async r => {
+            await controller.save(r);
+            leave();
+          }}
+          onDelete={async id => {
+            await controller.remove(id);
+            leave();
+          }}
+          onBack={leave}
         />
-        <ScrollView contentContainerStyle={styles.content}>
-          {!permissionGranted ? (
-            <InlineNotice
-              tone="caution"
-              icon="alert-circle-outline"
-              text={t('nutrition.reminders.permissionDenied')}
-            >
-              <Button
-                variant="ghost"
-                size="S"
-                icon="settings-outline"
-                label={t('nutrition.reminders.openSettings')}
-                onPress={() => Linking.openSettings()}
-                style={styles.openSettingsBtn}
-              />
-            </InlineNotice>
-          ) : null}
-
-          {/* Quick presets if not already added */}
-          <View style={styles.presetsRow}>
-            {!reminders.some(r => r.presetId === 'b12') ? (
-              <Button
-                variant="secondary"
-                size="S"
-                icon="add-outline"
-                label={t('nutrition.reminders.presetB12')}
-                onPress={() => {
-                  setEditingReminder(createB12Preset(t('nutrition.rules.b12.title')));
-                  setIsEditorOpen(true);
-                }}
-              />
-            ) : null}
-            {!reminders.some(r => r.presetId === 'omega3') ? (
-              <Button
-                variant="secondary"
-                size="S"
-                icon="add-outline"
-                label={t('nutrition.reminders.presetOmega3')}
-                onPress={() => {
-                  setEditingReminder(createOmega3Preset('Omega-3'));
-                  setIsEditorOpen(true);
-                }}
-              />
-            ) : null}
-          </View>
-
-          {/* List of active reminders */}
-          {reminders.length === 0 ? (
-            <Text style={styles.emptyText}>{t('nutrition.reminders.empty')}</Text>
-          ) : (
-            <View style={styles.list}>
-              {reminders.map(r => (
-                <ListRow
-                  key={r.id}
-                  title={r.name}
-                  subtitle={formatSubtitle(r)}
-                  onPress={() => {
-                    setEditingReminder(r);
-                    setIsEditorOpen(true);
-                  }}
-                  trailing={
-                    <Toggle
-                      value={r.enabled}
-                      onValueChange={enabled => handleToggle(r.id, enabled)}
-                      accessibilityLabel={`${r.name} toggle`}
-                    />
-                  }
-                />
-              ))}
-            </View>
-          )}
-
-          <Button
-            variant="primary"
-            icon="add-outline"
-            label={t('nutrition.reminders.add')}
-            onPress={() => {
-              setEditingReminder(createCustomReminder(''));
-              setIsEditorOpen(true);
-            }}
+      ) : (
+        <>
+          <ModalHeader
+            title={t('nutrition.reminders.title')}
+            subtitle={t('nutrition.reminders.subtitle')}
+            onClose={onClose}
+            closeLabel={t('common.close')}
           />
-        </ScrollView>
-      </SheetModal>
+          <ScrollView contentContainerStyle={styles.content}>
+            {!permissionGranted ? (
+              <InlineNotice tone="caution" text={t('nutrition.reminders.permissionDenied')}>
+                <View style={styles.noticeAction}>
+                  <Button
+                    variant="ghost"
+                    size="M"
+                    icon="settings-outline"
+                    label={t('nutrition.reminders.openSettings')}
+                    onPress={() => {
+                      void Linking.openSettings();
+                    }}
+                  />
+                </View>
+              </InlineNotice>
+            ) : null}
 
-      {/* Editor dialog */}
-      <ReminderEditorModal
-        visible={isEditorOpen}
-        reminder={editingReminder}
-        onSave={handleSaveReminder}
-        onDelete={id => setDeletingId(id)}
-        onClose={() => {
-          setIsEditorOpen(false);
-          setEditingReminder(null);
-        }}
-      />
+            {/* Quick presets, only for those not configured yet */}
+            <View style={styles.presetsRow}>
+              {!reminders.some(r => r.presetId === 'b12') ? (
+                <Button
+                  variant="secondary"
+                  size="M"
+                  icon="add-outline"
+                  label={t('nutrition.reminders.presetB12')}
+                  onPress={() => openEditor(makePreset('b12'), true)}
+                />
+              ) : null}
+              {!reminders.some(r => r.presetId === 'omega3') ? (
+                <Button
+                  variant="secondary"
+                  size="M"
+                  icon="add-outline"
+                  label={t('nutrition.reminders.presetOmega3')}
+                  onPress={() => openEditor(makePreset('omega3'), true)}
+                />
+              ) : null}
+              {!reminders.some(r => r.presetId === 'water') ? (
+                <Button
+                  variant="secondary"
+                  size="M"
+                  icon="add-outline"
+                  label={t('nutrition.reminders.presetWater')}
+                  onPress={() => openEditor(makePreset('water'), true)}
+                />
+              ) : null}
+            </View>
 
-      {/* Delete confirmation dialog */}
-      <ConfirmDialog
-        visible={!!deletingId}
-        variant="destructive"
-        title={t('nutrition.reminders.delete')}
-        body={t('nutrition.reminders.deleteConfirm')}
-        confirmLabel={t('common.delete')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={() => {
-          if (deletingId) handleDeleteReminder(deletingId);
-        }}
-        onCancel={() => setDeletingId(null)}
-      />
-    </>
+            {/* List of reminders */}
+            {reminders.length === 0 ? (
+              <Text style={styles.emptyText}>{t('nutrition.reminders.empty')}</Text>
+            ) : (
+              <View style={styles.list}>
+                {reminders.map(r => (
+                  <ListRow
+                    key={r.id}
+                    title={r.name}
+                    subtitle={formatSubtitle(r)}
+                    onPress={() => openEditor(r, false)}
+                    trailing={
+                      <Toggle
+                        value={r.enabled}
+                        onValueChange={enabled => {
+                          void controller.toggle(r.id, enabled);
+                        }}
+                        accessibilityLabel={`${r.name} toggle`}
+                      />
+                    }
+                  />
+                ))}
+              </View>
+            )}
+
+            <Button
+              variant="primary"
+              size="M"
+              icon="add-outline"
+              label={t('nutrition.reminders.add')}
+              onPress={() => openEditor(createCustomReminder(''), true)}
+            />
+          </ScrollView>
+        </>
+      )}
+    </SheetModal>
   );
 }
 
@@ -260,9 +228,10 @@ const makeStyles = (colors: Palette) =>
       paddingBottom: space.huge,
       gap: space.xl,
     },
-    openSettingsBtn: {
+    // Button has its own horizontal padding (space.huge): pull it back so its label aligns with the notice text
+    noticeAction: {
       alignSelf: 'flex-start',
-      marginTop: space.sm,
+      marginLeft: -space.huge,
     },
     presetsRow: {
       flexDirection: 'row',
