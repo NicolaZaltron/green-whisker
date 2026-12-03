@@ -5,6 +5,7 @@ import { NUTRIENTS } from '../types/catalog';
 import { mergeReadyMealIntoSeed, mergeRecipeIntoSeed, mergeUserIntoSeed, resolveMergedId } from '../db/ingredientMerge';
 import { isSeedReadyMealId, seedReadyMealIdByName } from '../db/readyMealSeed';
 import type { SyncedEntity } from '../db/syncSchema';
+import { stripForkOnly } from '../utils/recipeCleanup';
 
 // Returned by load() for a row that is not synced (e.g. a seed ingredient)
 export const SKIP = Symbol('skip');
@@ -317,17 +318,20 @@ const RECIPE: EntityConfig = {
       if (!(await db.getFirstAsync('SELECT 1 AS found FROM ingredient WHERE id = ?', [ingredientId]))) return false;
     }
 
+    const cleanSummary = stripForkOnly(d.summary ?? {});
+    const cleanBody = stripForkOnly(d.body ?? {});
+
     await db.runAsync(
       `INSERT INTO recipe (id, summary_json, category, diet, origin, variant_of, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET summary_json = excluded.summary_json, category = excluded.category,
          diet = excluded.diet, origin = excluded.origin, variant_of = excluded.variant_of, updated_at = excluded.updated_at`,
-      [r.id, JSON.stringify(d.summary ?? {}), d.category, d.diet, d.origin, d.variant_of ?? null, d.created_at, Date.now()],
+      [r.id, JSON.stringify(cleanSummary), d.category, d.diet, d.origin, d.variant_of ?? null, d.created_at, Date.now()],
     );
     await db.runAsync(
       `INSERT INTO recipe_body (recipe_id, body_json) VALUES (?, ?)
        ON CONFLICT(recipe_id) DO UPDATE SET body_json = excluded.body_json`,
-      [r.id, JSON.stringify(d.body ?? {})],
+      [r.id, JSON.stringify(cleanBody)],
     );
     await db.runAsync('DELETE FROM recipe_ingredient WHERE recipe_id = ?', [r.id]);
     for (const line of d.ingredients ?? []) {

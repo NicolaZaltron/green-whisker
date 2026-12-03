@@ -10,6 +10,7 @@ import { initDatabase } from '../db/database';
 import { loadCatalog } from '../services/recipeCatalog';
 import { seedIngredientsV2 } from '../services/ingredientsService';
 import { seedBundledRecipesV1, seedReadyMealsV2 } from '../services/catalogSeedService';
+import { cleanupRecipesV1 } from '../services/recipeCleanupService';
 import { seedOutOfHomeOptions } from '../services/outOfHomeService';
 import { rescheduleAllReminders } from '../services/notificationsService';
 import { startSyncScheduler } from '../services/syncScheduler';
@@ -98,6 +99,12 @@ export default function RootLayout() {
           console.error('Inizializzazione del database fallita:', dbErr);
           setStartupFailed(true);
           return;
+        }
+
+        try {
+          await cleanupRecipesV1();
+        } catch (cleanupErr) {
+          console.warn('Pulizia delle ricette non riuscita:', cleanupErr);
         }
 
         // 2. Load the catalog (and the search index) from the database

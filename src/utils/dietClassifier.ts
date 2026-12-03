@@ -1,4 +1,4 @@
-import { Recipe, RecipeDiet } from '../types/recipe';
+import type { Recipe, RecipeDiet } from '../types/recipe';
 
 // Diet classification from the ingredients. Pure function: used by the import and by the report script.
 

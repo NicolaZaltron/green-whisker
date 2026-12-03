@@ -4,6 +4,7 @@ import { SHOPPING_UNITS } from '../constants/shoppingUnits';
 import { loadAISettings } from './settingsService';
 import { ingredientItemFromText } from '../utils/servingsScaler';
 import { matchCatalogName } from '../utils/catalogNameMatch';
+import { ALL_SEASONS, inferSeasonsFromTitle, inferSourceFromUrl } from '../utils/recipeMetadata';
 import { isExpiringImageUrl } from '../utils/imageUrl';
 import { buildRecipeRequestPayload, namesAndAliasesFromSeed } from './recipePayload';
 import SEED_INGREDIENTS from '../data/ingredients.seed.json';
@@ -323,6 +324,8 @@ CONTENT RULES:
 
 STRICT SCHEMA & PARSING RULES:
 1. "title": Clean Italian recipe title (e.g., "Trofie al Pesto con Patate e Fagiolini"). Do not prepend unnecessary words or brand labels.
+1b. "source": Human-readable source name (e.g., "Giallo Zafferano", "Instagram", "Facebook", "YouTube", or the website/creator name). If no external source or URL is present, use "Green Whisker".
+1c. "seasons": Array of applicable Italian seasons from ["inverno", "primavera", "estate", "autunno"] based on the ingredients and dish type. Use all 4 seasons only for year-round dishes.
 2. "macro_category": Exactly one of the 5 canonical Macro IDs:
    - "MACRO_PRIMI_E_CEREALI"
    - "MACRO_PROTEINE_E_SECONDI"
@@ -838,7 +841,6 @@ async function parseWithClaude(input: ParseRecipeInput, config: AIConfig): Promi
 
 interface StructuredIngredients {
   flat: string[];
-  bySection: { section: string; ingredients: string[] }[];
   detailed: (IngredientItem & { catalog_matched: boolean })[];
 }
 
@@ -863,17 +865,7 @@ function parseStructuredIngredients(
     return { section, text, amount, unit, ingredient: match.name, catalog_matched: match.matched, ingredient_id: match.id };
   });
 
-  const bySection: { section: string; ingredients: string[] }[] = [];
-  for (const item of detailed) {
-    let group = bySection.find(s => s.section === item.section);
-    if (!group) {
-      group = { section: item.section, ingredients: [] };
-      bySection.push(group);
-    }
-    group.ingredients.push(item.text);
-  }
-
-  return { flat: detailed.map(d => d.text), bySection, detailed };
+  return { flat: detailed.map(d => d.text), detailed };
 }
 
 function normalizeParsedRecipe(rawContent: string, sourceUrl?: string, catalogEntries: readonly {id?: string; name: string; aliases?: readonly string[]}[] = []): Recipe {
@@ -959,12 +951,26 @@ function normalizeParsedRecipe(rawContent: string, sourceUrl?: string, catalogEn
   // Current format: {section, amount, unit, name} objects aligned to the catalog
   const structured = parseStructuredIngredients(parsed.detailed_ingredients || parsed.ingredienti_dettagliati, catalogEntries);
 
+  const resolvedUrl = sourceUrl || parsed.url || '';
+  const rawSource = typeof parsed.source === 'string' ? parsed.source.trim() : '';
+  const resolvedSource = resolvedUrl
+    ? inferSourceFromUrl(resolvedUrl)
+    : rawSource && rawSource !== 'Personalizzata (AI)'
+      ? rawSource
+      : 'Green Whisker';
+
+  const resolvedTitle = parsed.title || parsed.titolo || '';
+  const validParsedSeasons = Array.isArray(parsed.seasons)
+    ? parsed.seasons.filter((s: unknown): s is typeof ALL_SEASONS[number] => ALL_SEASONS.includes(s as typeof ALL_SEASONS[number]))
+    : [];
+  const resolvedSeasons = validParsedSeasons.length > 0 ? validParsedSeasons : inferSeasonsFromTitle(resolvedTitle);
+
   const recipe: Recipe & { substitutions?: { from: string; to: string }[] } = {
     id: safeId,
     // Empty when the model gives no title: the caller provides the fallback
-    title: parsed.title || parsed.titolo || '',
-    source: 'Personalizzata (AI)',
-    url: sourceUrl || parsed.url || '',
+    title: resolvedTitle,
+    source: resolvedSource,
+    url: resolvedUrl,
     image: (parsed.image || (parsed.immagine && typeof parsed.immagine === 'string' && parsed.immagine.trim() && parsed.immagine !== 'null'))
       ? (parsed.image || parsed.immagine).trim()
       : '',
@@ -981,7 +987,6 @@ function normalizeParsedRecipe(rawContent: string, sourceUrl?: string, catalogEn
       display_time: parsed.times?.display_time || parsed.tempi?.tempi_display || `Prep: ${Math.round(tempoTot * 0.4)} min, Cottura: ${Math.round(tempoTot * 0.6)} min`
     },
     ingredients: structured ? structured.flat : legacyFlat,
-    ingredients_by_section: structured ? structured.bySection : legacySections,
     detailed_ingredients: structured
       ? structured.detailed
       : Array.isArray(parsed.detailed_ingredients || parsed.ingredienti_dettagliati) && (parsed.detailed_ingredients || parsed.ingredienti_dettagliati).length > 0
@@ -1001,7 +1006,7 @@ function normalizeParsedRecipe(rawContent: string, sourceUrl?: string, catalogEn
     protein_group: parsed.protein_group || 'legumi_interi',
     carb_family: parsed.carb_family || 'pasta',
     veggie_color: parsed.veggie_color || 'green',
-    seasons: parsed.seasons || ['inverno', 'primavera', 'estate', 'autunno'],
+    seasons: resolvedSeasons,
     is_complete_plate: typeof parsed.is_complete_plate === 'boolean' ? parsed.is_complete_plate : true,
     ...(RECIPE_DIETS.includes(parsed.diet) ? { diet: parsed.diet as RecipeDiet } : {}),
     ...(substitutions ? { substitutions } : {}),

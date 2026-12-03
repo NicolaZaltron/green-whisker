@@ -36,6 +36,9 @@ export interface FilterState {
   difficultyFilter?: string;
   originFilter?: string;
   originOptions?: FilterOptionDef[];
+  sourceFilter?: string;
+  sourceOptions?: FilterOptionDef[];
+  seasonFilter?: string;
   featuresFilter?: string;
   onSelectCategory: (key: string) => void;
   onSelectSubCategory: (key: string) => void;
@@ -45,6 +48,8 @@ export interface FilterState {
   onSelectMaxMinutes?: (key: string) => void;
   onSelectDifficulty?: (key: string) => void;
   onSelectOrigin?: (key: string) => void;
+  onSelectSource?: (key: string) => void;
+  onSelectSeason?: (key: string) => void;
   onSelectFeatures?: (key: string) => void;
 }
 
@@ -205,6 +210,39 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
       pinnable: true,
       pinLabelKey: "explore.advanced.pinOrigin",
       unpinLabelKey: "explore.advanced.unpinOrigin",
+    }] : []),
+    ...(state.onSelectSource && state.sourceOptions && state.sourceOptions.length > 1 ? [{
+      id: "source",
+      titleKey: "explore.advanced.source",
+      barLabelKey: "explore.advanced.source",
+      icon: "globe-outline" as IconName,
+      options: [
+        { key: ALL_OPTION, label: t("explore.advanced.all") },
+        ...state.sourceOptions,
+      ],
+      value: state.sourceFilter ?? ALL_OPTION,
+      onChange: state.onSelectSource,
+      pinnable: true,
+      pinLabelKey: "explore.advanced.pinSource",
+      unpinLabelKey: "explore.advanced.unpinSource",
+    }] : []),
+    ...(state.onSelectSeason ? [{
+      id: "season",
+      titleKey: "explore.advanced.season",
+      barLabelKey: "explore.advanced.season",
+      icon: "leaf-outline" as IconName,
+      options: [
+        { key: ALL_OPTION, label: t("explore.advanced.all") },
+        { key: "inverno", label: t("explore.advanced.seasonInverno") },
+        { key: "primavera", label: t("explore.advanced.seasonPrimavera") },
+        { key: "estate", label: t("explore.advanced.seasonEstate") },
+        { key: "autunno", label: t("explore.advanced.seasonAutunno") },
+      ],
+      value: state.seasonFilter ?? ALL_OPTION,
+      onChange: state.onSelectSeason,
+      pinnable: true,
+      pinLabelKey: "explore.advanced.pinSeason",
+      unpinLabelKey: "explore.advanced.unpinSeason",
     }] : []),
     ...(state.onSelectFeatures ? [{
       id: "features",

@@ -1,0 +1,55 @@
+[
+  {
+    "id": "zuppa-di-prova",
+    "title": "Zuppa di prova",
+    "source": "Test",
+    "url": "",
+    "image": "",
+    "category": "CAT_PRIMI_PIATTI",
+    "difficulty": "easy",
+    "servings": 2,
+    "times": {
+      "total_minutes": 25,
+      "prep_time": "10 minuti",
+      "cook_time": "15 minuti",
+      "display_time": "25 min"
+    },
+    "ingredients": ["200 g lenticchie", "100 g carote"],
+    "ingredients_by_section": [
+      {
+        "section": "Principale",
+        "ingredients": ["200 g lenticchie", "100 g carote"]
+      }
+    ],
+    "detailed_ingredients": [
+      {
+        "section": "Principale",
+        "text": "200 g lenticchie",
+        "amount": 200,
+        "unit": "g",
+        "ingredient": "lenticchie",
+        "ingredient_id": "lenticchie",
+        "nutrition_original_index": 0
+      },
+      {
+        "section": "Principale",
+        "text": "100 g carote",
+        "amount": 100,
+        "unit": "g",
+        "ingredient": "carote",
+        "nutrition_original_index": 1
+      }
+    ],
+    "instructions": ["Cuocere tutto insieme."],
+    "tags": ["100% Vegetale"],
+    "protein_group": "legumi_interi",
+    "carb_family": "none",
+    "veggie_color": "red_orange",
+    "seasons": ["autunno"],
+    "is_complete_plate": false,
+    "nutrition": {
+      "per_serving": { "kcal": 210, "protein": 14 },
+      "source": "estimate"
+    }
+  }
+]

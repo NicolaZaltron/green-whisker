@@ -1,5 +1,6 @@
-import { Recipe, RecipeDiet, RecipeOrigin, RecipeSummary } from '../types/recipe';
+import type { Recipe, RecipeDiet, RecipeOrigin, RecipeSummary } from '../types/recipe';
 import { classifyDiet } from '../utils/dietClassifier';
+import { stripForkOnly } from '../utils/recipeCleanup';
 import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
 
 // Module without React Native dependencies: can also be tested from Node (see scripts/test_catalog.js)
@@ -128,7 +129,7 @@ export function normalizeImported(recipe: Recipe, now: number): Recipe {
   // A variant whose declared diet does not hold up against the ingredients must be verified
   const needsReview = variantDiet !== undefined && DIET_RANK[classifyDiet(recipe)] < DIET_RANK[variantDiet];
 
-  return {
+  return stripForkOnly({
     ...recipe,
     diet,
     diet_source: dietSource,
@@ -138,7 +139,7 @@ export function normalizeImported(recipe: Recipe, now: number): Recipe {
     modified: recipe.modified ?? false,
     created_at: recipe.created_at ?? now,
     updated_at: recipe.updated_at ?? now,
-  };
+  });
 }
 
 /** Personal recipes: imported by the AI or edited by the user (the bundled recipes are not personal) */

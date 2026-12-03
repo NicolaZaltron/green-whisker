@@ -262,7 +262,7 @@ green-whisker/
 
 ## 📝 Custom Recipe Schema
 
-Custom recipes imported via AI or manually maintained adhere to the canonical schema defined in [`src/types/recipe.ts`](./src/types/recipe.ts) and demonstrated in [`recipe-example.json`](./recipe-example.json):
+Custom recipes imported via AI or manually maintained adhere to the canonical schema defined in [`src/types/recipe.ts`](./src/types/recipe.ts) and demonstrated in [`recipe-example.json`](./recipe-example.json). Legacy fields `ingredients_by_section`, `nutrition`, and `detailed_ingredients[].nutrition_original_index` are accepted on import but stripped automatically (use `npm run clean:recipes -- <input.json> <output.json> [--archive <file>]` to clean files offline):
 
 ### Core Metadata
 - `id` *(string)*: Unique slug identifier (e.g. `"tofu-marinato-al-limone-ed-erbe"`).

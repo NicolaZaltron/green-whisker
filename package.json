@@ -47,6 +47,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "clean:recipes": "node scripts/clean-recipes.cjs",
+    "test:recipes": "node --import ./tests/sync/register.mjs --experimental-strip-types --test tests/recipes/cleanup.test.ts",
     "test:sync": "node --import ./tests/sync/register.mjs --experimental-strip-types --test tests/sync/engine.test.ts tests/sync/reengagement.test.ts"
   },
   "private": true

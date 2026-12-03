@@ -46,7 +46,7 @@ Tipo `Recipe` in `src/types/recipe.ts`. In SQLite ogni ricetta è un JSON nella 
 - `recipe_ingredients(recipe_id, ingredient_id, amount, unit, note, position)`: PK (recipe_id, position). Collegamento riga → ingrediente censito. Fonte: l'import del ricettario (`applyCatalogImport`, con `saveRecipeLinks`) e il salvataggio di ricette AI e varianti. Nessun file di collegamenti nel bundle. Le righe senza corrispondenza restano testo.
 - `favorites(recipe_id, created_at)`: PK recipe_id. Il cuore vale per il gruppo (originale e varianti).
 - `recipe_notes(recipe_id, notes, updated_at)`: nota personale.
-- Catalogo completo nel repo: `assets/ricette.json` (835 ricette, con tutti i campi e il blocco `nutrition`).
+- Catalogo personale (non tracciato): `assets/ricette.json` (835 ricette; i campi `nutrition`, `nutrition_original_index` e `ingredients_by_section` vengono scartati all'import e archiviati separatamente tramite `npm run clean:recipes` in `work/archive/`).
 
 ### 2.3 Pronti (`ready_meals`)
 Tipo `ReadyMeal`: `id`, `name`, `category` (`pronto`), `tags[]`, `slots[]`, `default_count`, `nutrients` (**schema: per porzione; il seed è per 100 g: decisione aperta**). Seed: `src/data/readyMeals.seed.json` (63 voci).
@@ -113,7 +113,7 @@ Tipo `ShoppingItem`: `id`, `recipe_id?`, `recipe_title?`, `ingredient_text`, `na
 - Collegamenti ricetta-ingrediente: creati dall'import delle ricette (`saveRecipeLinks`), non da un seed. Nessun flag.
 - Pronti: `src/data/readyMeals.seed.json` (63, `nutrients` per porzione, `nutrients_per_100g`, `serving_weight_g`). Flag: `ready_meals_v7`.
 - Ogni modifica al seme richiede un nuovo flag, altrimenti i dispositivi non reimportano. Un reseed cancella i pasti pianificati (accettato dall'utente).
-- Catalogo completo con tutti i campi: `assets/ricette.json` (835, con `nutrition`). Ricette AI: `work/current/ai-recipes.json` (22). Pipeline e report nutrizione: `work/seed-review-by-gpt-6.1-sol/nutrizione/` (vedi `LEGGIMI.txt`).
+- Catalogo completo: `assets/ricette.json` (835, ripulibile con `npm run clean:recipes -- <in> <out> --archive <archivio>` che salva `nutrition` e `nutrition_original_index` in `work/archive/`). Ricette AI: `work/current/ai-recipes.json` (27). Pipeline e report nutrizione: `work/seed-review-by-gpt-6.1-sol/nutrizione/` (vedi `LEGGIMI.txt`).
 - Test: `scripts/test_*.js` (plain Node, `NODE_PATH=$PWD/node_modules node scripts/…`). Controlli: `npx tsc --noEmit`, `npx expo lint`.
 - Regole del progetto: non committare senza richiesta; non scrivere nel seme senza approvazione dell'elenco; le modifiche di codice si verificano con tsc, lint e test.
 

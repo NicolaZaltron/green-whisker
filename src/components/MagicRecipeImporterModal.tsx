@@ -414,12 +414,6 @@ export function MagicRecipeImporterModal({
         display_time: `Prep: ${Math.round(totTime * 0.4)} min, Cottura: ${Math.round(totTime * 0.6)} min`
       },
       ingredients: ings,
-      ingredients_by_section: [
-        {
-          section: 'Principale',
-          ingredients: ings
-        }
-      ],
       detailed_ingredients: items,
       instructions: steps,
       tips: tips,
@@ -459,7 +453,6 @@ export function MagicRecipeImporterModal({
         ...recipeToSave,
         detailed_ingredients: renamed,
         ingredients: lines,
-        ingredients_by_section: [{ section: 'Principale', ingredients: lines }],
       };
       if (review) {
         await review.onConfirm({ ...finalRecipe, origin: 'ai', modified: false }, choices);

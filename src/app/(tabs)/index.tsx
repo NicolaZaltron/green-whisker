@@ -95,6 +95,8 @@ export default function ExploreScreen() {
   const [dietFilter, setDietFilter] = useState<DietFilter>(ALL_OPTION);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [originFilter, setOriginFilter] = useState<'all' | RecipeOrigin>(ALL_OPTION);
+  const [sourceFilter, setSourceFilter] = useState<string>(ALL_OPTION);
+  const [seasonFilter, setSeasonFilter] = useState<string>(ALL_OPTION);
   const [mealSlotFilter, setMealSlotFilter] = useState<'all' | 'pranzo_cena' | 'colazione' | 'spuntino'>(ALL_OPTION);
   // The catalog is shared with the other screens: its version changes on every modification
   const catalogVersion = useCatalogVersion();
@@ -139,6 +141,17 @@ export default function ExploreScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogVersion]);
 
+  // Sources shown in the filter: unique non-empty sources present in the catalog
+  const availableSources = useMemo(() => {
+    const present = new Set<string>();
+    for (const r of catalogRecipes) {
+      const src = typeof r.source === 'string' ? r.source.trim() : '';
+      if (src) present.add(src);
+    }
+    return Array.from(present).sort((a, b) => a.localeCompare(b));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalogVersion]);
+
   // Advanced Filters State
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [recipeSort, setRecipeSort] = useState<RecipeSort>(DEFAULT_RECIPE_SORT);
@@ -159,10 +172,12 @@ export default function ExploreScreen() {
     if (selectedSubCategory !== ALL_OPTION) count++;
     if (dietFilter !== ALL_OPTION) count++;
     if (originFilter !== ALL_OPTION) count++;
+    if (sourceFilter !== ALL_OPTION) count++;
+    if (seasonFilter !== ALL_OPTION) count++;
     if (mealSlotFilter !== ALL_OPTION) count++;
     if (favoritesOnly) count++;
     return count;
-  }, [filters, selectedCategory, selectedSubCategory, dietFilter, originFilter, mealSlotFilter, favoritesOnly]);
+  }, [filters, selectedCategory, selectedSubCategory, dietFilter, originFilter, sourceFilter, seasonFilter, mealSlotFilter, favoritesOnly]);
 
   const handleResetFilters = () => {
     setFilters({
@@ -175,6 +190,8 @@ export default function ExploreScreen() {
     setSelectedSubCategory(ALL_OPTION);
     setDietFilter(ALL_OPTION);
     setOriginFilter(ALL_OPTION);
+    setSourceFilter(ALL_OPTION);
+    setSeasonFilter(ALL_OPTION);
     setMealSlotFilter(ALL_OPTION);
     setFavoritesOnly(false);
   };
@@ -195,6 +212,9 @@ export default function ExploreScreen() {
     difficultyFilter: filters.difficolta ? String(filters.difficolta) : ALL_OPTION,
     originFilter,
     originOptions: availableOrigins.map(opt => ({ key: opt.value, label: t(opt.labelKey) })),
+    sourceFilter,
+    sourceOptions: availableSources.map(src => ({ key: src, label: src })),
+    seasonFilter,
     featuresFilter: filters.tag ? String(filters.tag) : ALL_OPTION,
     onSelectCategory: handleSelectCategory,
     onSelectSubCategory: setSelectedSubCategory,
@@ -204,8 +224,10 @@ export default function ExploreScreen() {
     onSelectMaxMinutes: key => setFilters(prev => ({ ...prev, maxMinutes: MAX_TIME_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value ?? null })),
     onSelectDifficulty: key => setFilters(prev => ({ ...prev, difficolta: DIFFICULTY_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value as any })),
     onSelectOrigin: key => setOriginFilter(key as typeof originFilter),
+    onSelectSource: key => setSourceFilter(key),
+    onSelectSeason: key => setSeasonFilter(key),
     onSelectFeatures: key => setFilters(prev => ({ ...prev, tag: FEATURE_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value ?? null })),
-  }, t), [selectedCategory, selectedSubCategory, dietFilter, mealSlotFilter, favoritesOnly, filters.maxMinutes, filters.difficolta, originFilter, availableOrigins, filters.tag, t]);
+  }, t), [selectedCategory, selectedSubCategory, dietFilter, mealSlotFilter, favoritesOnly, filters.maxMinutes, filters.difficolta, originFilter, availableOrigins, sourceFilter, availableSources, seasonFilter, filters.tag, t]);
   const filterDef = (id: string) => filterDefs.find(def => def.id === id)!;
 
   const renderFilter = (def: FilterDef, mode: 'section' | 'bar') => (
@@ -236,13 +258,15 @@ export default function ExploreScreen() {
     };
     const matched = searchRecipes(debouncedQuery, selectedCategory, combinedFilters)
       .filter(r => originFilter === ALL_OPTION || (r.origin ?? 'file') === originFilter)
+      .filter(r => sourceFilter === ALL_OPTION || r.source === sourceFilter)
+      .filter(r => seasonFilter === ALL_OPTION || (Array.isArray(r.seasons) && r.seasons.includes(seasonFilter as any)))
       .filter(r => matchesDiet(r, variantsByBase.get(r.id) ?? [], dietFilter))
       .filter(r => !favoritesOnly || isFavorite(r.id));
     // While searching the results keep the relevance order; otherwise the chosen order applies
     return debouncedQuery.trim() ? matched : sortRecipes(matched, recipeSort);
   // catalogVersion: the catalog is updated in place, the dependency forces recomputation
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, selectedCategory, selectedSubCategory, filters, dietFilter, originFilter, mealSlotFilter, catalogVersion, variantsByBase, recipeSort, favoritesOnly, isFavorite]);
+  }, [debouncedQuery, selectedCategory, selectedSubCategory, filters, dietFilter, originFilter, sourceFilter, seasonFilter, mealSlotFilter, catalogVersion, variantsByBase, recipeSort, favoritesOnly, isFavorite]);
 
   // The list follows the filters with lower priority, so touches on selectors stay responsive
   const deferredRecipes = useDeferredValue(filteredRecipes);
@@ -532,6 +556,14 @@ export default function ExploreScreen() {
                 {availableOrigins.length > 1 && filterDefs.some(def => def.id === 'origin') && (
                   <View style={styles.sheetSection}>{renderFilter(filterDef('origin'), 'section')}</View>
                 )}
+
+                {/* Source / Blog: only if the catalog contains recipes from more than one source */}
+                {availableSources.length > 1 && filterDefs.some(def => def.id === 'source') && (
+                  <View style={styles.sheetSection}>{renderFilter(filterDef('source'), 'section')}</View>
+                )}
+
+                {/* Seasonality */}
+                <View style={styles.sheetSection}>{renderFilter(filterDef('season'), 'section')}</View>
 
                 {/* Features */}
                 <View style={styles.sheetSection}>{renderFilter(filterDef('features'), 'section')}</View>

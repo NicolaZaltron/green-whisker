@@ -8,11 +8,6 @@ export interface IngredientItem {
   ingredient_id?: string;
 }
 
-export interface IngredientSection {
-  section: string;
-  ingredients: string[];
-}
-
 export interface RecipeTimes {
   total_minutes: number;
   prep_time: string | null;
@@ -43,7 +38,6 @@ export interface Recipe {
   servings_text?: string;
   times: RecipeTimes;
   ingredients: string[];
-  ingredients_by_section?: IngredientSection[];
   detailed_ingredients?: IngredientItem[];
   instructions: string[];
   tips?: string[];
@@ -69,7 +63,7 @@ export interface Recipe {
 }
 
 // Fields that only the recipe card needs: stored apart, loaded by id (see getRecipeDetail)
-export const RECIPE_BODY_KEYS = ['instructions', 'tips', 'ingredients_by_section', 'detailed_ingredients', 'source', 'url'] as const;
+export const RECIPE_BODY_KEYS = ['instructions', 'tips', 'detailed_ingredients', 'url'] as const;
 export type RecipeBodyKey = (typeof RECIPE_BODY_KEYS)[number];
 
 // What the lists, the planner, the picker and the search keep in memory
