@@ -14,7 +14,7 @@ import type { ImportChoice } from '../utils/importResolution';
 
 // Versions of the bundled seeds, stored in seed_meta. Bump a version when its seed file changes.
 const READY_MEALS_SEED_VERSION = 8; // stable slug ids, upserted by id: planned entries survive a new seed
-const BUNDLED_RECIPES_SEED_VERSION = 2; // 2: recipes carry origin bundled (overwrite, so existing copies get it too)
+const BUNDLED_RECIPES_SEED_VERSION = 3; // 3: rewrites bundled recipes with seasons and cleaned fields
 const CATEGORY_SET = new Set<string>(READY_MEAL_CATEGORIES);
 
 /** Shape of an entry in src/data/readyMeals.seed.json (JSON types are widened). */

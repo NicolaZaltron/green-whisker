@@ -116,6 +116,15 @@ class FakeQuery {
   eq(col: string, v: any) { this.filters.push(r => r[col] === v); return this; }
   gt(col: string, v: any) { this.filters.push(r => r[col] > v); return this; }
   in(col: string, vs: any[]) { this.filters.push(r => vs.includes(r[col])); return this; }
+  // Only the keyset form used by the pull: col1.gt."X",and(col1.eq."X",col2.gt."Y")
+  or(expr: string) {
+    const m = /^(\w+)\.gt\."(.*)",and\(\1\.eq\."\2",(\w+)\.gt\."(.*)"\)$/.exec(expr);
+    if (!m) throw new Error('unsupported or(): ' + expr);
+    const [, col, x, col2, y] = m;
+    const unq = (v: string) => v.replace(/\\(.)/g, '$1');
+    this.filters.push(r => r[col] > unq(x) || (r[col] === unq(x) && r[col2] > unq(y)));
+    return this;
+  }
   limit(n: number) { this.limitTo = n; return this; }
   upsert(rows: any[]) { this.op = 'upsert'; this.payload = rows; return this; }
   update(obj: any) { this.op = 'update'; this.payload = obj; return this; }
@@ -509,5 +518,40 @@ describe('dettagli delle voci in attesa', () => {
     assert.ok(item, 'the planner entry is listed');
     assert.equal(item?.label, 'pasto del 2026-12-05, cena');
     assert.deepEqual(item?.missing, ['ricetta ai-missing']);
+  });
+});
+
+describe('pull a pagine', () => {
+  it('riceve più di una pagina di righe scritte nella stessa finestra di 10 secondi', async () => {
+    const env = makeEnv();
+    await enableSync(env.db);
+    env.remote.shopping_item = {};
+    const N = 1234;
+    for (let i = 0; i < N; i++) {
+      const id = `bulk-${String(i).padStart(5, '0')}`;
+      env.remote.shopping_item[`${HID}|${id}`] = { household_id: HID, id, ingredient_text: 'x', name: 'x', amount: null,
+        unit: null, checked: false, category: 'X', created_at: i, updated_at: serverTs(), deleted_at: null, recipe_id: null, recipe_title: null };
+    }
+    await syncNow();
+    assert.equal(count(env, 'SELECT COUNT(*) n FROM shopping_item'), N, 'every row arrives in one run');
+    // A second run reads only the overlap window and applies nothing new
+    const seen: string[] = [];
+    const off = onSyncApplied(entity => seen.push(entity));
+    await syncNow();
+    off();
+    assert.deepEqual(seen, []);
+  });
+
+  it('id con caratteri speciali non rompono il filtro', async () => {
+    const env = makeEnv();
+    await enableSync(env.db);
+    env.remote.shopping_item = {};
+    const ts = serverTs();
+    for (const id of ['a,b', 'c.d', 'e(f)', 'g"h']) {
+      env.remote.shopping_item[`${HID}|${id}`] = { household_id: HID, id, ingredient_text: 'x', name: 'x', amount: null,
+        unit: null, checked: false, category: 'X', created_at: 1, updated_at: ts, deleted_at: null, recipe_id: null, recipe_title: null };
+    }
+    await syncNow();
+    assert.equal(count(env, 'SELECT COUNT(*) n FROM shopping_item'), 4);
   });
 });

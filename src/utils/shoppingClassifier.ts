@@ -111,6 +111,34 @@ export function classifyShoppingDepartment(nameOrText: string, currentCategory?:
     return 'CAT_SHOPPING_VERDURA';
   }
 
-  // 13. MISCELLANEOUS (chocolate, cocoa, or other uncatalogued)
+  // 13. NON-FOOD: HOME & CLEANING
+  if (
+    /\b(detersiv\w*|ammorbidente|candeggina|sgrassatore|anticalcare|lavastoviglie|brillantante|spugn\w*|stracc\w*|panno|panni|scopa|mocio|sacchetti\s+spazzatura|sacchi\s+immondizia|carta\s+igienica|fazzolett\w*|tovagliol\w*|scottex|rotoloni)\b/.test(raw)
+  ) {
+    return 'CAT_SHOPPING_CASA_PULIZIA';
+  }
+
+  // 14. NON-FOOD: PERSONAL CARE
+  if (
+    /\b(shampoo|balsamo|bagnoschiuma|docciaschiuma|sapone|saponetta|dentifricio|spazzolino|filo\s+interdentale|collutorio|deodorante|lamette|rasoio|schiuma\s+da\s+barba|assorbenti|salvaslip|cotton\s+fioc|ovatta|dischetti\s+struccanti|crema\s+viso|crema\s+mani|crema\s+corpo|protezione\s+solare)\b/.test(raw)
+  ) {
+    return 'CAT_SHOPPING_IGIENE_PERSONA';
+  }
+
+  // 15. NON-FOOD: KITCHEN ACCESSORIES & FOIL
+  if (
+    /\b(carta\s+forno|pellicola|alluminio|stagnola|carta\s+assorbente|sacchetti\s+gelo|sacchetti\s+freezer|vaschette|candele|fiammiferi|accendino|pile|batterie)\b/.test(raw)
+  ) {
+    return 'CAT_SHOPPING_CUCINA_ACCESSORI';
+  }
+
+  // 16. NON-FOOD: PETS
+  if (
+    /\b(croccantini|crocchette|lettiera|sabbia\s+gatto|cibo\s+per\s+cani|cibo\s+per\s+gatti|umido\s+gatto|umido\s+cane|bocconcini\s+gatto|bocconcini\s+cane)\b/.test(raw)
+  ) {
+    return 'CAT_SHOPPING_ANIMALI';
+  }
+
+  // 17. MISCELLANEOUS (chocolate, cocoa, or other uncatalogued)
   return 'CAT_SHOPPING_VARIE';
 }

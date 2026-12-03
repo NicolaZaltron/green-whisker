@@ -516,20 +516,23 @@ export default function ExploreScreen() {
                         { key: 'alpha', label: t('explore.advanced.sortAlpha') },
                         { key: 'created', label: t('explore.advanced.sortCreated') },
                         { key: 'updated', label: t('explore.advanced.sortUpdated') },
+                        { key: 'random', label: t('explore.advanced.sortRandom') },
                       ]}
                       value={recipeSort.key}
                       onChange={key => setRecipeSort(prev => ({ ...prev, key: key as typeof prev.key }))}
                     />
                   </View>
-                  <SegmentedControl
-                    accessibilityLabel={t('explore.advanced.sortTitle')}
-                    options={[
-                      { key: 'asc', label: t('explore.advanced.sortAsc') },
-                      { key: 'desc', label: t('explore.advanced.sortDesc') },
-                    ]}
-                    value={recipeSort.direction}
-                    onChange={direction => setRecipeSort(prev => ({ ...prev, direction: direction as typeof prev.direction }))}
-                  />
+                  {recipeSort.key !== 'random' && (
+                    <SegmentedControl
+                      accessibilityLabel={t('explore.advanced.sortTitle')}
+                      options={[
+                        { key: 'asc', label: t('explore.advanced.sortAsc') },
+                        { key: 'desc', label: t('explore.advanced.sortDesc') },
+                      ]}
+                      value={recipeSort.direction}
+                      onChange={direction => setRecipeSort(prev => ({ ...prev, direction: direction as typeof prev.direction }))}
+                    />
+                  )}
                 </View>
 
                 {/* Favorites only */}

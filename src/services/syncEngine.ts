@@ -47,7 +47,7 @@ async function runSync(): Promise<SyncResult> {
   if (!sb) return { skipped: 'not_configured', pushed: 0, pulled: 0 };
   // Local check first: with sync off there is no network call (the scheduler runs every minute)
   if (!(await isSyncEnabled(getDatabase()))) return { skipped: 'inactive', pushed: 0, pulled: 0 };
-  const state = await getSyncState();
+  const state = await getSyncState({ maxAgeMs: 10 * 60_000 });
   if (!state.signedIn || !state.householdId || !state.enabled) {
     return { skipped: 'inactive', pushed: 0, pulled: 0 };
   }
@@ -170,40 +170,59 @@ async function push(
     }
   }
 
-  for (const [id, stamp] of serverStamps) {
-    await db.runAsync('INSERT OR REPLACE INTO sync_state (entity, row_id, server_updated_at) VALUES (?, ?, ?)', [config.entity, id, stamp]);
-  }
-  for (const id of accepted) {
-    await db.runAsync('DELETE FROM sync_outbox WHERE entity = ? AND row_id = ? AND seq <= ?', [config.entity, id, maxSeq]);
+  // One queued transaction: these writes never mix with a transaction opened by the screens, and the
+  // server stamps and the outbox cleanup are recorded together (or not at all)
+  if (serverStamps.size > 0 || accepted.size > 0) {
+    await runQueuedTransaction(db, async () => {
+      for (const [id, stamp] of serverStamps) {
+        await db.runAsync('INSERT OR REPLACE INTO sync_state (entity, row_id, server_updated_at) VALUES (?, ?, ?)', [config.entity, id, stamp]);
+      }
+      for (const id of accepted) {
+        await db.runAsync('DELETE FROM sync_outbox WHERE entity = ? AND row_id = ? AND seq <= ?', [config.entity, id, maxSeq]);
+      }
+    });
   }
   return { sent: accepted.size, errors };
 }
 
+// Value quoted for a PostgREST or() filter: commas, dots, colons and parentheses are reserved there
+function pgrstQuote(v: string): string {
+  return '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+
+// Pages through the rows changed since the cursor with a keyset on (updated_at, id): each page starts strictly
+// after the last row of the previous one, so the loop always moves forward even when many rows share the
+// overlap window (e.g. 500+ rows written by one upsert). The overlap is applied once, to the first page.
 async function pull(sb: any, db: any, householdId: string, config: EntityConfig): Promise<number> {
   const cursor = await db.getFirstAsync('SELECT updated_at FROM sync_cursor WHERE entity = ?', [config.entity]);
-  let since: string = cursor?.updated_at ?? '1970-01-01T00:00:00.000Z';
+  const since: string = cursor?.updated_at ?? '1970-01-01T00:00:00.000Z';
+  let keyTs = new Date(parseTs(since) - OVERLAP_MS).toISOString();
+  let keyId = '';
+  let newestSeen = since;
   let total = 0;
   const changedIds: string[] = [];
   for (;;) {
-    const from = new Date(parseTs(since) - OVERLAP_MS).toISOString();
     const { data, error } = await sb
       .from(config.table)
       .select('*')
       .eq('household_id', householdId)
-      .gt('updated_at', from)
+      .or(`updated_at.gt.${pgrstQuote(keyTs)},and(updated_at.eq.${pgrstQuote(keyTs)},id.gt.${pgrstQuote(keyId)})`)
       .order('updated_at', { ascending: true })
       .order('id', { ascending: true })
       .limit(PAGE);
     if (error) throw error;
     const rows = (data ?? []) as Record<string, any>[];
     if (rows.length === 0) break;
-    const newest: string = rows[rows.length - 1].updated_at;
-    const applied = await applyRemote(db, config, rows, newest > since ? newest : since);
+    const last = rows[rows.length - 1];
+    // The cursor never moves back: the overlap window re-reads rows already applied
+    if (last.updated_at > newestSeen) newestSeen = last.updated_at;
+    const applied = await applyRemote(db, config, rows, newestSeen);
     total += applied.changed.length;
     changedIds.push(...applied.changed);
-    // A full page that does not move the cursor would loop forever: stop and retry on the next run
-    if (rows.length < PAGE || newest <= since) break;
-    since = newest;
+    if (rows.length < PAGE) break;
+    // Raw server value (microseconds kept): the next page starts right after this row
+    keyTs = last.updated_at;
+    keyId = last.id;
   }
   if (total > 0) emitSyncApplied(config.entity, changedIds);
   return total;

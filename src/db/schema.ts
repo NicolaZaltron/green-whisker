@@ -85,6 +85,7 @@ const DDL_V1 = `
     purchase_amount REAL,
     purchase_unit TEXT NOT NULL DEFAULT '',
     density_g_per_ml REAL,
+    unit_weight_g REAL,
     source TEXT NOT NULL DEFAULT 'seed' CHECK (source IN ('seed', 'user')),
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
@@ -190,6 +191,28 @@ ${NUTRIENT_COLUMNS}
     version INTEGER NOT NULL,
     applied_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS non_food_product (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    department TEXT NOT NULL DEFAULT 'CAT_SHOPPING_VARIE',
+    default_amount REAL,
+    default_unit TEXT NOT NULL DEFAULT '',
+    aliases_json TEXT NOT NULL DEFAULT '[]',
+    notes TEXT
+  );
+`;
+
+const NON_FOOD_DDL = `
+  CREATE TABLE IF NOT EXISTS non_food_product (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    department TEXT NOT NULL DEFAULT 'CAT_SHOPPING_VARIE',
+    default_amount REAL,
+    default_unit TEXT NOT NULL DEFAULT '',
+    aliases_json TEXT NOT NULL DEFAULT '[]',
+    notes TEXT
+  );
 `;
 
 /**
@@ -201,6 +224,11 @@ export async function applySchema(db: any): Promise<void> {
   const row: any = await db.getFirstAsync('PRAGMA user_version');
   if ((row?.user_version ?? 0) < SCHEMA_VERSION) {
     await rebuildSchema(db);
+  }
+  await db.execAsync(NON_FOOD_DDL);
+  const cols: { name: string }[] = await db.getAllAsync('PRAGMA table_info(ingredient)');
+  if (!cols.some(c => c.name === 'unit_weight_g')) {
+    await db.execAsync('ALTER TABLE ingredient ADD COLUMN unit_weight_g REAL');
   }
 }
 

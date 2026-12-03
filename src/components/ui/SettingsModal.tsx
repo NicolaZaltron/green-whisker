@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon, space, text } from '../../theme/tokens';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
-import { saveLanguage } from '../../services/preferencesService';
 import { clearAISettings } from '../../services/settingsService';
 import { resetAllData } from '../../db/database';
 import { exportBackupFile, pickBackup, restoreBackup, type BackupData } from '../../services/backupService';
@@ -16,19 +15,13 @@ import IngredientsModal from '../IngredientsModal';
 import { TransferModal } from '../TransferModal';
 import { AISettingsSection } from '../AISettingsModal';
 import { SyncAccountSection } from '../SyncAccountSection';
-import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { type IconName } from './CircleButton';
 import { Divider } from './Divider';
 import { ListRow } from './ListRow';
 import { ModalHeader } from './ModalHeader';
-import { SectionLabel } from './SectionLabel';
 import { SectionTitle } from './SectionTitle';
-import { SegmentedControl } from './SegmentedControl';
-import { HIDEABLE_TABS } from '../../utils/visibleTabs';
-import { RECIPE_CARD_SIZES, type RecipeCardSize } from '../../utils/recipeCardSize';
-import { Toggle } from './Toggle';
-import { rescheduleAllReminders } from '../../services/notificationsService';
+import { UserInterfaceSettingsModal } from './UserInterfaceSettingsModal';
 
 type Panel = 'recipeBook' | 'ingredients' | null;
 
@@ -42,7 +35,7 @@ interface SettingsModalProps {
 export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsModalProps) {
   const { t, i18n } = useTranslation();
   const { mode: themeMode, setMode: setThemeMode, colors } = useTheme();
-  const { segmentedBackground, setSegmentedBackground, pinAllOption, setPinAllOption, visibleTabs, setTabVisible, recipeCardSize, setRecipeCardSize, reloadPins } = useUiPreferences();
+  const { reloadPins } = useUiPreferences();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isEnglish = i18n.language?.startsWith('en');
   const notifyChanged = () => onRecipesChanged?.();
@@ -52,6 +45,7 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
   const [resetState, setResetState] = useState<'confirm' | 'done' | 'error' | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [uiOpen, setUiOpen] = useState(false);
   const [transfer, setTransfer] = useState<'backup' | null>(null);
   // Backup read from a file, waiting for the restore confirmation, and the result of the last restore
   const [pendingRestore, setPendingRestore] = useState<BackupData | null>(null);
@@ -90,107 +84,46 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
         <ModalHeader title={t('menu.settings')} onClose={onClose} closeLabel={t('common.close')} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.section}>
-            <SectionTitle title={t('menu.language')} subtitle={t('menu.languageDesc')} />
-            <SegmentedControl
-              accessibilityLabel={t('menu.language')}
-              options={[
-                { key: 'it', label: '🇮🇹 IT' },
-                { key: 'en', label: '🇬🇧 EN' },
-              ]}
-              value={isEnglish ? 'en' : 'it'}
-              onChange={lng => {
-                i18n.changeLanguage(lng);
-                saveLanguage(lng as 'it' | 'en').catch(e => console.warn('Impossibile salvare la lingua', e));
-                rescheduleAllReminders().catch(() => {});
-              }}
-            />
+            <SectionTitle title={t('menu.section.ui.title')} subtitle={t('menu.section.ui.subtitle')} />
+            {renderRow('color-palette-outline', t('menu.row.ui.title'), t('menu.row.ui.description'), () => setUiOpen(true))}
           </View>
 
           <View style={styles.section}>
-            <SectionTitle title={t('menu.uiSection')} subtitle={t('menu.uiDesc')} />
-            <View style={styles.group}>
-              <SectionLabel text={t('menu.theme')} />
-              <SegmentedControl
-                accessibilityLabel={t('menu.theme')}
-                options={(['light', 'dark', 'system'] as const).map(option => ({ key: option, label: t(`menu.theme_${option}`) }))}
-                value={themeMode}
-                onChange={key => setThemeMode(key as typeof themeMode)}
-              />
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.segmentedBackgroundLabel')} />
-              <SegmentedControl
-                accessibilityLabel={t('menu.segmentedBackgroundLabel')}
-                options={[
-                  { key: 'on', label: t('menu.segmentedWithBackground') },
-                  { key: 'off', label: t('menu.segmentedWithoutBackground') },
-                ]}
-                value={segmentedBackground ? 'on' : 'off'}
-                onChange={key => setSegmentedBackground(key === 'on')}
-              />
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.recipeCardSizeLabel')} />
-              <SegmentedControl
-                accessibilityLabel={t('menu.recipeCardSizeLabel')}
-                options={RECIPE_CARD_SIZES.map(size => ({ key: size, label: t(`menu.recipeCardSize_${size}`) }))}
-                value={recipeCardSize}
-                onChange={key => setRecipeCardSize(key as RecipeCardSize)}
-              />
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.pinAllOption')} />
-              <View style={styles.pinAllRow}>
-                <Text style={styles.pinAllDesc}>{t('menu.pinAllDesc')}</Text>
-                <Toggle accessibilityLabel={t('menu.pinAllOption')} value={pinAllOption} onValueChange={setPinAllOption} />
-              </View>
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.visibleTabs')} />
-              <Text style={styles.pinAllDesc}>{t('menu.visibleTabsDesc')}</Text>
-              <SegmentedControl
-                multiple
-                accessibilityLabel={t('menu.visibleTabs')}
-                options={HIDEABLE_TABS.map(tab => ({ key: tab, label: t(`tabs.${tab}`) }))}
-                values={HIDEABLE_TABS.filter(tab => visibleTabs[tab])}
-                onChange={selected => HIDEABLE_TABS.forEach(tab => {
-                  const visible = selected.includes(tab);
-                  if (visible !== visibleTabs[tab]) setTabVisible(tab, visible);
-                })}
-              />
-            </View>
-          </View>
-
-          <View style={styles.section}>
-            <SectionTitle title={t('menu.dataSection')} /*subtitle={t('menu.dataDesc')}*/ />
+            <SectionTitle title={t('menu.section.data.title')} />
             <View style={styles.list}>
-              {renderRow('book-outline', t('menu.recipeBook'), t('menu.recipeBookDesc'), () => setPanel('recipeBook'))}
-              {renderRow('nutrition-outline', t('ingredients.menuItem'), t('menu.ingredientsDesc'), () => setPanel('ingredients'))}
-              {renderRow('cloud-upload-outline', t('transfer.backup.title'), t('menu.backupDesc'), () => { setBackupNotice(null); setTransfer('backup'); })}
+              {renderRow('book-outline', t('menu.row.recipeBook.title'), t('menu.row.recipeBook.description'), () => setPanel('recipeBook'))}
+              {renderRow('nutrition-outline', t('menu.row.ingredients.title'), t('menu.row.ingredients.description'), () => setPanel('ingredients'))}
+              {renderRow('cloud-upload-outline', t('menu.row.backup.title'), t('menu.row.backup.description'), () => { setBackupNotice(null); setTransfer('backup'); })}
             </View>
           </View>
 
           <View style={styles.section}>
-            <SectionTitle title={t('menu.aiSection')} subtitle={t('menu.aiDesc')} />
-            {renderRow('key-outline', t('aiSettings.title'), t('menu.aiRowDesc'), () => setAiOpen(true))}
+            <SectionTitle title={t('menu.section.ai.title')} subtitle={t('menu.section.ai.subtitle')} />
+            {renderRow('key-outline', t('menu.row.ai.title'), t('menu.row.ai.description'), () => setAiOpen(true))}
+          </View>
+
+          <View style={styles.section}>
+            <SectionTitle title={t('menu.section.sync.title')} subtitle={t('menu.section.sync.subtitle')} />
+            {renderRow('cloud-outline', t('menu.row.sync.title'), t('menu.row.sync.description'), () => setSyncOpen(true))}
           </View>
 
           <Divider marginVertical="lg" />
           <View style={styles.section}>
-            <SectionTitle title={t('sync.sectionTitle')} subtitle={t('sync.sectionDesc')} />
-            {renderRow('cloud-outline', t('sync.rowTitle'), t('sync.rowDesc'), () => setSyncOpen(true))}
+            <SectionTitle title={t('menu.section.reset.title')} subtitle={t('menu.section.reset.subtitle')} />
+            {renderRow('trash-outline', t('menu.row.resetData.title'), t('menu.row.resetData.description'), () => setResetState('confirm'))}
           </View>
 
-          <Divider marginVertical="lg" />
+          {/*<Divider marginVertical="lg" />
           <View style={styles.section}>
             <SectionTitle title={t('menu.dangerSection')} subtitle={t('menu.dangerDesc')} />
             <Button variant="danger" size="L" icon="trash-outline" label={t('menu.resetData')} onPress={() => setResetState('confirm')} />
-          </View>
+          </View>*/}
         </ScrollView>
 
         {/* Rendered inside the page so they stack on top of it */}
         <RecipeBookModal visible={panel === 'recipeBook'} onClose={() => setPanel(null)} onChanged={notifyChanged} />
         <IngredientsModal visible={panel === 'ingredients'} onClose={() => setPanel(null)} onChanged={notifyChanged} />
+        <UserInterfaceSettingsModal visible={uiOpen} onClose={() => setUiOpen(false)} />
         <SheetModal visible={aiOpen} onClose={() => setAiOpen(false)} fullScreen>
           <View style={styles.page}>
             <ModalHeader title={t('aiSettings.title')} onClose={() => setAiOpen(false)} closeLabel={t('common.close')} />

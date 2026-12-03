@@ -135,3 +135,12 @@ Sul dispositivo la password non viene salvata: serve una sola volta al login. Re
 - Pausa del progetto: gestita con il ping di riapertura e il promemoria (decisione 13); il ripristino è dalla dashboard.
 - Voci del planner che puntano a dati non ancora presenti: risolto con la coda di riprova (decisione 11).
 - Aperti: coda di riprova per i favoriti e le note verso riferimenti non ancora presenti; fusione locale delle ricette con lo stesso titolo sullo stesso dispositivo; ricette `file` non sincronizzate; verifica sul dispositivo del ping di riapertura come attività per Supabase.
+
+- **Sicurezza e limiti di dimensione**: vedi sezione `-- Limiti di dimensione (anti abuso)` in `supabase/schema.sql` (vincoli `not valid` su `recipe_doc`, `recipe_note`, `shopping_item`, `meal_plan`, `ingredient`, `ready_meal`).
+
+## Decisioni architetturali (confermate)
+
+- **Politica dei conflitti del sync**: resta *last-push-wins* (vince l'ultimo dispositivo che esegue il push).
+- **Pulizia `deleted_at` sul server**: eliminazione periodica delle righe cancellate da oltre **180 giorni** (vedi funzione `cleanup_deleted_rows` in `supabase/schema.sql`).
+- **Chiavi AI sul web**: restano in `localStorage` per uso personale.
+- **Frequenza di sync**: resta il pull ogni 60 s (con cache di `getSyncState` a 10 minuti).

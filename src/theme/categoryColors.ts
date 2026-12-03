@@ -21,6 +21,10 @@ export const DEPARTMENT_COLORS: Record<ShoppingDepartment, DepartmentColor> = {
   CAT_SHOPPING_SPEZIE_ED_ERBE_AROMATICHE: { bg: '#FDF1EC', text: '#A64F2D', border: '#F9D8CB' },
   CAT_SHOPPING_FRUTTA_SECCA_E_SEMI_OLEOSI: { bg: '#F7F2EB', text: '#755437', border: '#E7D8C6' },
   CAT_SHOPPING_DOLCIFICANTI: { bg: '#FDF2F7', text: '#973A68', border: '#F8D8E7' },
+  CAT_SHOPPING_CASA_PULIZIA: { bg: '#EDF3F8', text: '#2D5A7B', border: '#CFE0EE' },
+  CAT_SHOPPING_IGIENE_PERSONA: { bg: '#F3EFF8', text: '#5B3F85', border: '#DFD4EE' },
+  CAT_SHOPPING_CUCINA_ACCESSORI: { bg: '#F4F3EE', text: '#635B47', border: '#E3DFD3' },
+  CAT_SHOPPING_ANIMALI: { bg: '#FBF3EB', text: '#8C5223', border: '#F2DEC8' },
   CAT_SHOPPING_VARIE: { bg: '#F2F3F2', text: '#5B665D', border: '#E0E3DF' },
 };
 
@@ -38,6 +42,10 @@ export const DEPARTMENT_COLORS_DARK: Record<ShoppingDepartment, DepartmentColor>
   CAT_SHOPPING_SPEZIE_ED_ERBE_AROMATICHE: { bg: '#2F231E', text: '#E3AC97', border: '#503930' },
   CAT_SHOPPING_FRUTTA_SECCA_E_SEMI_OLEOSI: { bg: '#2F281E', text: '#D5BBA5', border: '#504130' },
   CAT_SHOPPING_DOLCIFICANTI: { bg: '#2F1E25', text: '#DA9FBC', border: '#50303F' },
+  CAT_SHOPPING_CASA_PULIZIA: { bg: '#1E2830', text: '#9EC5E3', border: '#304352' },
+  CAT_SHOPPING_IGIENE_PERSONA: { bg: '#272030', text: '#C3AFDF', border: '#403352' },
+  CAT_SHOPPING_CUCINA_ACCESSORI: { bg: '#2B2A24', text: '#CFC9B8', border: '#48453B' },
+  CAT_SHOPPING_ANIMALI: { bg: '#30251C', text: '#E3B891', border: '#523E2D' },
   CAT_SHOPPING_VARIE: { bg: '#262B27', text: '#BCC6BE', border: '#3A423C' },
 };
 

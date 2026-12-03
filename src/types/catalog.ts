@@ -20,6 +20,7 @@ export interface Ingredient {
   purchase_amount: number | null; //default amout when adding it to a shopping list
   purchase_unit: string; //unit for default shopping amount
   density_g_per_ml: number | null; //useful to convert volume to grams and vice versa
+  unit_weight_g?: number | null; //average weight of 1 piece/unit in grams
   nutrients: Partial<Record<Nutrient, number>>;
   created_at: number;
   updated_at: number;

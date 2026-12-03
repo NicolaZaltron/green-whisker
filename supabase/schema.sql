@@ -521,3 +521,45 @@ create policy recipe_note_update on public.recipe_note for update to authenticat
 
 grant select, insert, update on public.favorite to authenticated;
 grant select, insert, update on public.recipe_note to authenticated;
+
+-- Limiti di dimensione (anti abuso)
+-- Prima di applicare, controllare i massimi attuali con:
+--   select max(pg_column_size(doc)) from public.recipe_doc;
+-- (e analoghi) e alzare un limite se un dato reale lo supera.
+do $$
+declare
+  c record;
+begin
+  for c in select * from (values
+    ('recipe_doc',    'recipe_doc_doc_size',        'pg_column_size(doc) <= 262144'),
+    ('recipe_note',   'recipe_note_notes_len',      'char_length(notes) <= 10000'),
+    ('shopping_item', 'shopping_item_text_len',     'char_length(ingredient_text) <= 1000 and char_length(name) <= 500'),
+    ('meal_plan',     'meal_plan_text_len',         'coalesce(char_length(notes), 0) <= 2000 and coalesce(char_length(label), 0) <= 500'),
+    ('ingredient',    'ingredient_json_size',       'pg_column_size(nutrients) + pg_column_size(aliases) + pg_column_size(tags) <= 32768'),
+    ('ready_meal',    'ready_meal_json_size',       'pg_column_size(nutrients) + pg_column_size(tags) + pg_column_size(slots) <= 32768')
+  ) as t(tbl, name, expr)
+  loop
+    if not exists (select 1 from pg_constraint where conname = c.name) then
+      execute format('alter table public.%I add constraint %I check (%s) not valid', c.tbl, c.name, c.expr);
+    end if;
+  end loop;
+end $$;
+
+-- Pulizia periodica delle righe soft-deleted oltre 180 giorni
+-- Eseguibile manualmente: select public.cleanup_deleted_rows(180);
+create or replace function public.cleanup_deleted_rows(days_old integer default 180)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  cutoff timestamptz := now() - make_interval(days => days_old);
+begin
+  delete from public.recipe_doc    where deleted_at is not null and deleted_at < cutoff;
+  delete from public.recipe_note   where deleted_at is not null and deleted_at < cutoff;
+  delete from public.shopping_item where deleted_at is not null and deleted_at < cutoff;
+  delete from public.meal_plan     where deleted_at is not null and deleted_at < cutoff;
+  delete from public.ingredient    where deleted_at is not null and deleted_at < cutoff;
+  delete from public.ready_meal    where deleted_at is not null and deleted_at < cutoff;
+end;
+$$;

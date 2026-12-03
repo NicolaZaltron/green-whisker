@@ -28,6 +28,8 @@ import {
   updateShoppingItemQuantity,
 } from '../../db/database';
 import { listIngredients, getIngredientsCacheVersion } from '../../db/ingredientsDb';
+import { pluralIngredientName } from '../../utils/ingredientNames';
+import { getAllNonFoodProducts } from '../../services/nonFoodService';
 import { listReadyMeals } from '../../db/readyMealsDb';
 import { formatAmount, splitShoppingItemDisplay } from '../../utils/servingsScaler';
 import { scheduleIdle } from '../../utils/idle';
@@ -72,7 +74,7 @@ interface DepartmentSection {
 
 interface CatalogSuggestion {
   name: string;
-  kind: 'ingredient' | 'ready';
+  kind: 'ingredient' | 'ready' | 'non_food';
   // Department the item would end up in: same classification used by addItemByName
   department: ShoppingDepartment;
   unit: string;
@@ -234,24 +236,26 @@ export default function ShoppingScreen() {
   }, []);
 
 
-  // Key of the already loaded catalog: ingredients cache version and ready meal names
-  const catalogKeyRef = useRef<{ version: number; readyKey: string } | null>(null);
+  // Key of the already loaded catalog: ingredients cache version, ready meal names, and non-food count
+  const catalogKeyRef = useRef<{ version: number; readyKey: string; nonFoodCount: number } | null>(null);
 
-  // Ingredients and ready meals, without duplicates: ingredients take precedence
+  // Ingredients, ready meals, and non-food products, without duplicates: ingredients take precedence
   const loadCatalog = async () => {
     const version = getIngredientsCacheVersion();
     const readyMeals = await listReadyMeals();
     const readyKey = readyMeals.map(meal => meal.name).join('\n');
+    const nonFood = await getAllNonFoodProducts();
     const loaded = catalogKeyRef.current;
-    if (loaded && loaded.version === version && loaded.readyKey === readyKey) return;
+    if (loaded && loaded.version === version && loaded.readyKey === readyKey && loaded.nonFoodCount === nonFood.length) return;
 
     const ingredients = await listIngredients();
     const byName = new Map<string, CatalogSuggestion>();
     for (const ingredient of ingredients) {
-      byName.set(ingredient.name, {
-        name: ingredient.name,
+      const displayName = pluralIngredientName(ingredient.id, 2, undefined, t) ?? ingredient.name;
+      byName.set(displayName, {
+        name: displayName,
         kind: 'ingredient',
-        department: classifyShoppingDepartment(ingredient.name),
+        department: classifyShoppingDepartment(displayName),
         // Suggestion for the shopping list: quantity and unit to buy, falling back to the portion
         unit: toSelectableUnit(ingredient.purchase_unit || ingredient.default_unit),
         defaultAmount: ingredient.purchase_amount ?? 1,
@@ -266,13 +270,25 @@ export default function ShoppingScreen() {
         defaultAmount: 1,
       });
     }
+    for (const item of nonFood) {
+      if (!byName.has(item.name)) {
+        byName.set(item.name, {
+          name: item.name,
+          kind: 'non_food',
+          department: item.department,
+          unit: toSelectableUnit(item.default_unit),
+          defaultAmount: item.default_amount ?? 1,
+        });
+      }
+    }
     setCatalog([...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'it')));
-    catalogKeyRef.current = { version, readyKey };
+    catalogKeyRef.current = { version, readyKey, nonFoodCount: nonFood.length };
   };
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    // Sends this device's changes and receives the others (no-op while sync is off); then reloads the list
+    // Consolidates local items first, then sends/receives changes and reloads the list
+    await consolidateShoppingList();
     await syncNow().catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
     await loadItems(true);
     setRefreshing(false);
@@ -287,7 +303,7 @@ export default function ShoppingScreen() {
   useFocusEffect(
     useCallback(() => {
       if (consolidatedRef.current) {
-        loadItems();
+        loadItems(true);
         return;
       }
       consolidatedRef.current = true;
@@ -427,7 +443,7 @@ export default function ShoppingScreen() {
 
     setNewItemText('');
     setManualDeptOverride(null);
-    loadItems();
+    loadItems(true);
     showToast(t('shopping.addedToDept', { dept: chosenDept }));
   };
 
@@ -467,7 +483,7 @@ export default function ShoppingScreen() {
       return;
     }
     await updateShoppingItemQuantity(quantityTarget.item.id, quantityTarget.item.name, amount, unit);
-    loadItems();
+    loadItems(true);
   };
 
   // A pill immediately adds the product with the chosen quantity and unit
@@ -719,7 +735,7 @@ export default function ShoppingScreen() {
             const isCollapsed = Boolean(collapsedDepts[section.department]);
 
             return (
-              <View style={styles.sectionHeaderWrapper}>
+              <View style={[styles.sectionHeaderWrapper, displayedSections[0]?.department === section.department && { marginTop: 0 }]}>
                 <TouchableOpacity
                   style={[
                     styles.sectionHeader,

@@ -11,6 +11,7 @@ export const WEB_STORAGE_KEYS = {
   INGREDIENTS: 'gw_ingredients',
   READY_MEALS: 'gw_ready_meals',
   RECIPE_INGREDIENTS: 'gw_recipe_ingredients',
+  NON_FOOD: 'gw_non_food',
 };
 
 

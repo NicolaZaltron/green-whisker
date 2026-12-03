@@ -75,6 +75,7 @@ function normalizeInput(input: IngredientInput): IngredientInput {
     purchase_amount: optionalNumber(input.purchase_amount),
     purchase_unit: (input.purchase_unit ?? '').trim(),
     density_g_per_ml: optionalNumber(input.density_g_per_ml),
+    unit_weight_g: optionalNumber(input.unit_weight_g),
     nutrients: normalizeNutrients(input.nutrients),
     aliases: Array.isArray(input.aliases) ? input.aliases : [],
   };
@@ -104,6 +105,7 @@ function rowToIngredient(row: any, nutrients: Nutrients): Ingredient {
     purchase_amount: optionalNumber(row.purchase_amount),
     purchase_unit: row.purchase_unit ?? '',
     density_g_per_ml: optionalNumber(row.density_g_per_ml),
+    unit_weight_g: optionalNumber(row.unit_weight_g),
     nutrients,
     aliases: safeParseJson<unknown>(row.aliases, []) as string[],
     created_at: row.created_at,
@@ -249,13 +251,13 @@ export async function saveIngredient(input: SaveIngredientInput): Promise<Ingred
     await runInTransaction(db, async () => {
       await db.runAsync(
         `INSERT INTO ingredient
-          (id, name, name_key, type, tags, edible_alone, default_amount, default_unit, purchase_amount, purchase_unit, density_g_per_ml, source, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, name, name_key, type, tags, edible_alone, default_amount, default_unit, purchase_amount, purchase_unit, density_g_per_ml, unit_weight_g, source, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
           name = excluded.name, name_key = excluded.name_key, type = excluded.type, tags = excluded.tags,
           edible_alone = excluded.edible_alone, default_amount = excluded.default_amount,
           default_unit = excluded.default_unit, purchase_amount = excluded.purchase_amount,
-          purchase_unit = excluded.purchase_unit, density_g_per_ml = excluded.density_g_per_ml,
+          purchase_unit = excluded.purchase_unit, density_g_per_ml = excluded.density_g_per_ml, unit_weight_g = excluded.unit_weight_g,
           updated_at = excluded.updated_at`,
         [
           id,
@@ -269,6 +271,7 @@ export async function saveIngredient(input: SaveIngredientInput): Promise<Ingred
           ingredient.purchase_amount,
           ingredient.purchase_unit,
           ingredient.density_g_per_ml,
+          ingredient.unit_weight_g ?? null,
           'user',
           ingredient.created_at,
           ingredient.updated_at,

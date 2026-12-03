@@ -21,6 +21,8 @@ import { AI_HIGH_DEMAND_CODE, parseRecipeWithAI } from '../services/aiService';
 import { isExpiringImageUrl } from '../utils/imageUrl';
 import { VariantDiet } from '../services/catalogFormat';
 import { classifyDiet } from '../utils/dietClassifier';
+import { ALL_SEASONS } from '../utils/recipeMetadata';
+import type { Season } from '../types/recipe';
 import { knownIngredients, saveCatalogRecipesWithLinks } from '../db/recipeIngredientsDb';
 import { buildImportWrite, findUnresolvedRecipeIngredients } from '../services/importPlan';
 import {
@@ -164,6 +166,7 @@ export function MagicRecipeImporterModal({
   const [knownList, setKnownList] = useState<KnownIngredient[]>([]);
   // true if the user chose the diet manually: from then on it is no longer recomputed
   const [dietChosenByHand, setDietChosenByHand] = useState(false);
+  const [editSeasons, setEditSeasons] = useState<Season[]>([...ALL_SEASONS]);
   // Ingredients replaced by the AI (vegetarian/vegan adaptation): for verification only, they are not saved
   const [substitutions, setSubstitutions] = useState<{ from: string; to: string }[]>([]);
 
@@ -360,6 +363,7 @@ export function MagicRecipeImporterModal({
     setEditTips((recipe.tips || []).join('\n'));
     setEditDiet(recipe.diet_source === 'manual' && recipe.diet ? recipe.diet : classifyDiet(recipe));
     setDietChosenByHand(recipe.diet_source === 'manual');
+    setEditSeasons(Array.isArray(recipe.seasons) && recipe.seasons.length > 0 ? recipe.seasons : [...ALL_SEASONS]);
     setSubstitutions(
       ((recipe as Recipe & { substitutions?: { from: string; to: string }[] }).substitutions ?? [])
         .filter(s => typeof s.from === 'string' && typeof s.to === 'string')
@@ -421,10 +425,10 @@ export function MagicRecipeImporterModal({
       tags: [...(parsedRecipe?.tags ?? []).filter(tag => tag !== '100% Vegetale' && !tag.startsWith('CAT_')), ...(editDiet === 'vegan' ? ['100% Vegetale'] : []), chosenCat],
       diet: editDiet,
       diet_source: dietChosenByHand ? 'manual' : 'auto',
+      seasons: editSeasons,
       protein_group: parsedRecipe?.protein_group || 'legumi_interi',
       carb_family: parsedRecipe?.carb_family || 'pasta',
       veggie_color: parsedRecipe?.veggie_color || 'green',
-      seasons: parsedRecipe?.seasons || ['inverno', 'primavera', 'estate', 'autunno'],
       is_complete_plate: parsedRecipe?.is_complete_plate ?? true,
     };
 
@@ -841,6 +845,17 @@ export function MagicRecipeImporterModal({
                     setEditDiet(key as RecipeDiet);
                     setDietChosenByHand(true);
                   }}
+                />
+                <Text style={[styles.fieldLabel, { marginTop: space.md }]}>{t('explore.advanced.season')}</Text>
+                <SegmentedControl
+                  multiple
+                  accessibilityLabel={t('explore.advanced.season')}
+                  options={ALL_SEASONS.map(s => ({
+                    key: s,
+                    label: t(`explore.advanced.season${s.charAt(0).toUpperCase()}${s.slice(1)}`),
+                  }))}
+                  values={editSeasons}
+                  onChange={selected => setEditSeasons(selected as Season[])}
                 />
               </View>
 

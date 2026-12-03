@@ -235,6 +235,7 @@
       "sortAlpha": "Alphabetical",
       "sortCreated": "Creation date",
       "sortUpdated": "Last change",
+      "sortRandom": "Random",
       "sortAsc": "Ascending",
       "sortDesc": "Descending",
       "title": "Advanced Filters",
@@ -619,12 +620,68 @@
     "CAT_SHOPPING_SPEZIE_ED_ERBE_AROMATICHE": "Spices & Herbs",
     "CAT_SHOPPING_FRUTTA_SECCA_E_SEMI_OLEOSI": "Nuts & Seeds",
     "CAT_SHOPPING_DOLCIFICANTI": "Sweeteners",
+    "CAT_SHOPPING_CASA_PULIZIA": "Home & Cleaning",
+    "CAT_SHOPPING_IGIENE_PERSONA": "Personal Care",
+    "CAT_SHOPPING_CUCINA_ACCESSORI": "Kitchen & Foil",
+    "CAT_SHOPPING_ANIMALI": "Pets",
     "CAT_SHOPPING_VARIE": "Miscellaneous"
   },
   "menu": {
     "open": "Menu",
     "settings": "Settings",
-    "uiSection": "Interface",
+    "uiSection": "User interface",
+    "uiRowDesc": "Language, theme, recipe card and visible tabs",
+    "section": {
+      "ui": {
+        "title": "User interface",
+        "subtitle": "App appearance, language and visible tabs"
+      },
+      "data": {
+        "title": "Data & recipes"
+      },
+      "ai": {
+        "title": "Artificial intelligence",
+        "subtitle": "API keys and models for recipe import"
+      },
+      "sync": {
+        "title": "Sync",
+        "subtitle": "Share data across family devices"
+      },
+      "reset": {
+        "title": "Reset",
+        "subtitle": "Irreversible actions on local data"
+      }
+    },
+    "row": {
+      "ui": {
+        "title": "User interface",
+        "description": "Language, theme, recipe card and visible tabs"
+      },
+      "recipeBook": {
+        "title": "Recipe book",
+        "description": "Import, export and manage recipes"
+      },
+      "ingredients": {
+        "title": "Ingredients",
+        "description": "Ingredient catalog and nutrition values"
+      },
+      "backup": {
+        "title": "Backup",
+        "description": "Export or restore a full backup"
+      },
+      "ai": {
+        "title": "AI settings",
+        "description": "Provider, API keys and models"
+      },
+      "sync": {
+        "title": "Account & family",
+        "description": "Sync status, sign in and family code"
+      },
+      "resetData": {
+        "title": "Delete all data and settings",
+        "description": "Delete local recipes, planner, shopping list and settings"
+      }
+    },
     "segmentedBackgroundLabel": "Selector background",
     "recipeCardSizeLabel": "Recipe card height",
     "recipeCardSize_small": "Small",

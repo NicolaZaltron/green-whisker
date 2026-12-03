@@ -1,4 +1,3 @@
-import SEED from '../data/ingredients.seed.json';
 import { getSeedVersion, setSeedVersion } from '../db/seedMeta';
 import { upsertIngredientsByName } from '../db/ingredientsDb';
 import type { IngredientInput } from '../db/ingredientsDb';
@@ -22,6 +21,7 @@ interface SeedJsonEntry {
   purchase_amount?: number | null;
   purchase_unit?: string;
   density_g_per_ml: number | null;
+  unit_weight_g?: number | null;
   nutrients: Partial<Record<string, number>>;
 }
 
@@ -31,20 +31,25 @@ interface SeedJsonEntryWithId extends SeedJsonEntry {
   aliases: string[];
 }
 
-const SEED_ITEMS: (IngredientInput & { id: string })[] = (SEED as SeedJsonEntryWithId[]).map(entry => ({
-  id: entry.id,
-  name: entry.name,
-  type: entry.type as IngredientType,
-  tags: entry.tags.filter((t): t is IngredientTag => TAG_SET.has(t)),
-  edible_alone: entry.edible_alone,
-  default_amount: entry.default_amount,
-  default_unit: entry.default_unit,
-  purchase_amount: entry.purchase_amount ?? null,
-  purchase_unit: entry.purchase_unit ?? '',
-  density_g_per_ml: entry.density_g_per_ml,
-  nutrients: entry.nutrients as Partial<Record<Nutrient, number>>,
-  aliases: entry.aliases ?? [],
-}));
+function loadSeedItems(): (IngredientInput & { id: string })[] {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const SEED = require('../data/ingredients.seed.json') as SeedJsonEntryWithId[];
+  return SEED.map(entry => ({
+    id: entry.id,
+    name: entry.name,
+    type: entry.type as IngredientType,
+    tags: entry.tags.filter((t): t is IngredientTag => TAG_SET.has(t)),
+    edible_alone: entry.edible_alone,
+    default_amount: entry.default_amount,
+    default_unit: entry.default_unit,
+    purchase_amount: entry.purchase_amount ?? null,
+    purchase_unit: entry.purchase_unit ?? '',
+    density_g_per_ml: entry.density_g_per_ml,
+    unit_weight_g: entry.unit_weight_g ?? null,
+    nutrients: entry.nutrients as Partial<Record<Nutrient, number>>,
+    aliases: entry.aliases ?? [],
+  }));
+}
 
 // v19: many ingredients updated with edible alone tag.
 // v18: 36 ingredients updated, 34 of them now edible alone (vegetables such as potato, pumpkin, spinach, eggplant).
@@ -55,7 +60,7 @@ const SEED_ITEMS: (IngredientInput & { id: string })[] = (SEED as SeedJsonEntryW
 // v10: curated stable ids (readable), aliases and i18n translations for ingredients.
 // Note: the v11 reseed deletes planned meals linked to ingredients (the ingredient_ids change).
 // Version of this seed in seed_meta: bump it when the seed changes
-export const INGREDIENTS_SEED_VERSION = 19;
+export const INGREDIENTS_SEED_VERSION = 20;
 
 /**
  * Upserts the seed ingredients by id when the seed version changes. Nothing is deleted: planned entries and
@@ -63,7 +68,7 @@ export const INGREDIENTS_SEED_VERSION = 19;
  */
 export async function seedIngredientsV2(): Promise<number> {
   if ((await getSeedVersion('ingredients')) >= INGREDIENTS_SEED_VERSION) return 0;
-  const result = await upsertIngredientsByName(SEED_ITEMS);
+  const result = await upsertIngredientsByName(loadSeedItems());
   await setSeedVersion('ingredients', INGREDIENTS_SEED_VERSION);
   return result.inserted;
 }

@@ -28,9 +28,10 @@ export async function scheduleReengagement(now: Date = new Date()): Promise<void
     }
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: i18n.t('reengagement.channel'),
-        importance: AndroidImportance.DEFAULT,
-      });
+        name: i18n.t('reengagement.channel', { defaultValue: 'Promemoria' }),
+        description: i18n.t('reengagement.channel', { defaultValue: 'Promemoria' }),
+        importance: AndroidImportance.DEFAULT ?? 3,
+      }).catch(() => undefined);
     }
     await Notifications.cancelScheduledNotificationAsync(REENGAGEMENT_ID).catch(() => undefined);
 

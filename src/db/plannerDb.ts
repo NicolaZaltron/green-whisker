@@ -1,6 +1,7 @@
 import { getDatabase, isWebMode, runWrite, runQueuedTransaction } from './connection';
 import { WEB_STORAGE_KEYS, getWebData, setWebData } from './webStorage';
 import type { MealPlanEntry, RecipeSource } from '../types/recipe';
+import { newId } from '../utils/ids';
 
 // --- MEAL PLANNER ---
 export async function getMealPlans(range?: { fromDate: string; toDate: string }): Promise<MealPlanEntry[]> {
@@ -102,7 +103,7 @@ export async function saveMealPlanEntryDetailed(input: MealPlanDetailInput & {
 }): Promise<MealPlanEntry> {
   const d = normalizeDetail(input);
   const entry: MealPlanEntry = {
-    id: `plan-${input.date}-${input.slot}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    id: newId(`plan-${input.date}-${input.slot}`),
     date: input.date,
     slot: input.slot,
     kind: d.kind,

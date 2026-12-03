@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { initDatabase } from '../db/database';
 import { loadCatalog } from '../services/recipeCatalog';
 import { seedIngredientsV2 } from '../services/ingredientsService';
+import { seedNonFoodV1 } from '../services/nonFoodService';
 import { seedBundledRecipesV1, seedReadyMealsV2 } from '../services/catalogSeedService';
 import { cleanupRecipesV1 } from '../services/recipeCleanupService';
 import { seedOutOfHomeOptions } from '../services/outOfHomeService';
@@ -85,7 +86,11 @@ export default function RootLayout() {
   const startupColors = scheme === 'dark' ? darkPalette : lightPalette;
 
   // Shopping sync while the app is open (no-op while sync is off)
-  useEffect(() => startSyncScheduler(), []);
+  // Starts once the database is open: a run before that would be skipped
+  useEffect(() => {
+    if (!appIsReady || startupFailed) return;
+    return startSyncScheduler();
+  }, [appIsReady, startupFailed]);
 
   useEffect(() => {
     async function prepare() {
@@ -119,6 +124,11 @@ export default function RootLayout() {
           await seedReadyMealsV2();
         } catch (seedErr) {
           console.warn('Seed dei piatti pronti non riuscito:', seedErr);
+        }
+        try {
+          await seedNonFoodV1();
+        } catch (seedErr) {
+          console.warn('Seed dei prodotti non alimentari non riuscito:', seedErr);
         }
         try {
           await seedOutOfHomeOptions();

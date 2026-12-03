@@ -7,7 +7,6 @@ import { matchCatalogName } from '../utils/catalogNameMatch';
 import { ALL_SEASONS, inferSeasonsFromTitle, inferSourceFromUrl } from '../utils/recipeMetadata';
 import { isExpiringImageUrl } from '../utils/imageUrl';
 import { buildRecipeRequestPayload, namesAndAliasesFromSeed } from './recipePayload';
-import SEED_INGREDIENTS from '../data/ingredients.seed.json';
 import i18n from '../i18n';
 
 export type AIProvider = 'gemini' | 'openai' | 'claude' | 'openrouter' | 'custom';
@@ -47,7 +46,13 @@ export const PROVIDER_DEFAULTS: Record<AIProvider, ProviderDefaults> = {
     modelPresets: ['gemini-flash-latest', 'gemini-flash-lite-latest'],
   },
   openai: { label: 'OpenAI', model: 'gpt-4o-mini', complexModel: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1', baseUrlEditable: true },
-  claude: { label: 'Claude', model: 'claude-3-5-sonnet-20241022', complexModel: 'claude-3-5-sonnet-20241022' },
+  // claude-3-5-sonnet-20241022 has been retired by Anthropic: requests with it fail
+  claude: {
+    label: 'Claude',
+    model: 'claude-haiku-5-5',
+    complexModel: 'claude-sonnet-5-5',
+    modelPresets: ['claude-haiku-5-5', 'claude-sonnet-5-5'],
+  },
   openrouter: { label: 'OpenRouter', model: 'deepseek/deepseek-chat', complexModel: 'deepseek/deepseek-chat', baseUrl: 'https://openrouter.ai/api/v1' },
   custom: { label: 'Custom', model: 'llama3.2', complexModel: 'llama3.2', baseUrl: 'http://localhost:11434/v1', baseUrlEditable: true },
 };
@@ -82,6 +87,13 @@ export function getEnvAIConfig(providerOverride?: AIProvider): AIConfig {
   };
 }
 
+// Models retired by their provider: a saved value equal to one of these is ignored and the default is used
+const RETIRED_MODELS = new Set([
+  'claude-3-5-sonnet-20241022', 'claude-3-5-sonnet-20240620',
+  'claude-3-opus-20240229', 'claude-3-sonnet-20240229', 'claude-3-haiku-20240307',
+]);
+const usable = (m?: string) => (m && !RETIRED_MODELS.has(m) ? m : undefined);
+
 /**
  * Configuration of a provider: settings saved in the app take precedence over the .env
  */
@@ -92,8 +104,8 @@ export async function getAIConfigFor(provider: AIProvider, role: ModelRole = 'si
 
   // EXPO_PUBLIC_AI_MODEL applies only to the 'simple' role
   const model = role === 'complex'
-    ? saved.complexModel || PROVIDER_DEFAULTS[provider].complexModel
-    : saved.simpleModel || saved.model || envConfig.model;
+    ? usable(saved.complexModel) || PROVIDER_DEFAULTS[provider].complexModel
+    : usable(saved.simpleModel) || usable(saved.model) || envConfig.model;
 
   return {
     ...envConfig,
@@ -477,7 +489,8 @@ let seedNamesCache: {id?: string; name: string; aliases?: readonly string[]}[] |
 
 export function seedCatalogNames(): {id?: string; name: string; aliases?: readonly string[]}[] {
   if (!seedNamesCache) {
-    seedNamesCache = namesAndAliasesFromSeed(SEED_INGREDIENTS);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    seedNamesCache = namesAndAliasesFromSeed(require('../data/ingredients.seed.json'));
   }
   return seedNamesCache;
 }
@@ -631,10 +644,11 @@ async function parseWithGemini(input: ParseRecipeInput, config: AIConfig): Promi
 
   for (const model of candidateModels) {
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${config.apiKey}`;
+      // The key goes in a header, not in the URL: URLs end up in logs and network inspectors
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const response = await fetchWithNetworkRetry(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.apiKey },
         body: JSON.stringify(payload)
       }, 45000);
 

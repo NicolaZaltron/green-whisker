@@ -61,12 +61,22 @@ const SIGNED_OUT: SyncState = {
   configured: true, signedIn: false, email: null, householdId: null, householdName: null, role: null, enabled: false, deferred: 0,
 };
 
-export async function getSyncState(): Promise<SyncState> {
+let cachedState: { at: number; state: SyncState } | null = null;
+export function invalidateSyncStateCache(): void { cachedState = null; }
+
+export async function getSyncState(opts: { maxAgeMs?: number } = {}): Promise<SyncState> {
+  if (opts.maxAgeMs !== undefined && cachedState && Date.now() - cachedState.at < opts.maxAgeMs) {
+    return cachedState.state;
+  }
   const sb = getSupabase();
   if (!sb) return { ...SIGNED_OUT, configured: false };
   const { data } = await sb.auth.getSession();
   const user = data.session?.user ?? null;
-  if (!user) return SIGNED_OUT;
+  if (!user) {
+    const state = SIGNED_OUT;
+    cachedState = { at: Date.now(), state };
+    return state;
+  }
 
   const enabledLocal = isWebMode() ? false : await isSyncEnabled(getDatabase());
   // A read error is not "no household": it must not turn sync off
@@ -82,15 +92,17 @@ export async function getSyncState(): Promise<SyncState> {
   if (!membership) {
     // No household left (left it, or the owner deleted it): sync must not keep running on this device
     if (enabledLocal) await deactivateSync();
-    return {
+    const state: SyncState = {
       configured: true, signedIn: true, email: user.email ?? null,
       householdId: null, householdName: null, role: null, enabled: false, deferred: 0,
     };
+    cachedState = { at: Date.now(), state };
+    return state;
   }
   // The embedded household comes back as an object (or a one-item array, depending on the client version)
   const embedded: any = membership.household;
   const name = Array.isArray(embedded) ? embedded[0]?.name : embedded?.name;
-  return {
+  const state: SyncState = {
     configured: true,
     signedIn: true,
     email: user.email ?? null,
@@ -100,21 +112,26 @@ export async function getSyncState(): Promise<SyncState> {
     enabled: enabledLocal,
     deferred: enabledLocal && !isWebMode() ? await deferredCountOf(getDatabase()) : 0,
   };
+  cachedState = { at: Date.now(), state };
+  return state;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<void> {
+  invalidateSyncStateCache();
   const { error } = await requireClient().auth.signInWithPassword({ email: email.trim(), password });
   if (error) mapError(error);
 }
 
 // With email confirmation off (plan decision) the signup returns a session straight away
 export async function signUpWithEmail(email: string, password: string): Promise<void> {
+  invalidateSyncStateCache();
   const { data, error } = await requireClient().auth.signUp({ email: email.trim(), password });
   if (error) mapError(error);
   if (!data.session) throw new SyncError('confirmation_required');
 }
 
 export async function createHousehold(name: string): Promise<string> {
+  invalidateSyncStateCache();
   const { data, error } = await requireClient().rpc('create_household', { household_name: name.trim() });
   if (error) mapError(error);
   return data as string;
@@ -127,6 +144,7 @@ export async function createInviteCode(householdId: string): Promise<string> {
 }
 
 export async function joinHousehold(code: string): Promise<string> {
+  invalidateSyncStateCache();
   const { data, error } = await requireClient().rpc('join_household', { invite_code: code.trim().toUpperCase() });
   if (error) mapError(error);
   return data as string;
@@ -135,6 +153,7 @@ export async function joinHousehold(code: string): Promise<string> {
 // Leaves the household. The data already on this device stays here; sync is turned off once the
 // server has removed the membership (a failure leaves everything as it was).
 export async function leaveHousehold(householdId: string): Promise<void> {
+  invalidateSyncStateCache();
   const { error } = await requireClient().rpc('leave_household', { hid: householdId });
   if (error) mapError(error);
   await deactivateSync();
@@ -142,6 +161,7 @@ export async function leaveHousehold(householdId: string): Promise<void> {
 
 // Deletes the household for every member. Only the owner can do it (checked by the server).
 export async function deleteHousehold(householdId: string): Promise<void> {
+  invalidateSyncStateCache();
   const { error } = await requireClient().rpc('delete_household', { hid: householdId });
   if (error) mapError(error);
   await deactivateSync();
@@ -150,12 +170,14 @@ export async function deleteHousehold(householdId: string): Promise<void> {
 // Turns sync on locally: queues the rows already on the device, so the first push sends them.
 // Merge policy (plan decision): local and remote data are combined, nothing is replaced.
 export async function activateSync(): Promise<void> {
+  invalidateSyncStateCache();
   if (isWebMode()) throw new SyncError('web_not_supported');
   const db = getDatabase();
   await runWrite(() => enableSync(db));
 }
 
 export async function deactivateSync(): Promise<void> {
+  invalidateSyncStateCache();
   if (isWebMode()) return;
   const db = getDatabase();
   await runWrite(() => disableSync(db));
@@ -163,6 +185,7 @@ export async function deactivateSync(): Promise<void> {
 
 // Sign out: sync off first (triggers and outbox removed), then the session is dropped
 export async function signOutAccount(): Promise<void> {
+  invalidateSyncStateCache();
   await deactivateSync();
   const sb = getSupabase();
   if (sb) await sb.auth.signOut();

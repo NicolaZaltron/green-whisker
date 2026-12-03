@@ -235,6 +235,7 @@
       "sortAlpha": "Alfabetico",
       "sortCreated": "Data creazione",
       "sortUpdated": "Ultima modifica",
+      "sortRandom": "Casuale",
       "sortAsc": "Crescente",
       "sortDesc": "Decrescente",
       "title": "Filtri Avanzati",
@@ -619,12 +620,68 @@
     "CAT_SHOPPING_SPEZIE_ED_ERBE_AROMATICHE": "Spezie ed erbe",
     "CAT_SHOPPING_FRUTTA_SECCA_E_SEMI_OLEOSI": "Frutta secca e semi",
     "CAT_SHOPPING_DOLCIFICANTI": "Dolcificanti",
+    "CAT_SHOPPING_CASA_PULIZIA": "Casa e Pulizia",
+    "CAT_SHOPPING_IGIENE_PERSONA": "Igiene e Cura Persona",
+    "CAT_SHOPPING_CUCINA_ACCESSORI": "Accessori Cucina",
+    "CAT_SHOPPING_ANIMALI": "Animali",
     "CAT_SHOPPING_VARIE": "Varie"
   },
   "menu": {
     "open": "Menu",
     "settings": "Impostazioni",
-    "uiSection": "Interfaccia",
+    "uiSection": "Interfaccia utente",
+    "uiRowDesc": "Lingua, tema, scheda ricetta e schede visibili",
+    "section": {
+      "ui": {
+        "title": "Interfaccia utente",
+        "subtitle": "Aspetto dell'app, lingua e schede visibili"
+      },
+      "data": {
+        "title": "Dati e ricette"
+      },
+      "ai": {
+        "title": "Intelligenza artificiale",
+        "subtitle": "Chiavi API e modelli per l'importazione ricette"
+      },
+      "sync": {
+        "title": "Sincronizzazione",
+        "subtitle": "Condivisione dati tra dispositivi della famiglia"
+      },
+      "reset": {
+        "title": "Ripristino",
+        "subtitle": "Azioni irreversibili sui dati locali"
+      }
+    },
+    "row": {
+      "ui": {
+        "title": "Interfaccia utente",
+        "description": "Lingua, tema, scheda ricetta e schede visibili"
+      },
+      "recipeBook": {
+        "title": "Ricettario",
+        "description": "Importa, esporta e gestisci le ricette"
+      },
+      "ingredients": {
+        "title": "Ingredienti",
+        "description": "Catalogo ingredienti e valori nutrizionali"
+      },
+      "backup": {
+        "title": "Backup",
+        "description": "Esporta o ripristina un backup completo"
+      },
+      "ai": {
+        "title": "Impostazioni AI",
+        "description": "Provider, chiavi API e modelli"
+      },
+      "sync": {
+        "title": "Account e famiglia",
+        "description": "Stato sync, accesso e codice famiglia"
+      },
+      "resetData": {
+        "title": "Elimina tutti i dati e le impostazioni",
+        "description": "Elimina ricette, planner, spesa e impostazioni locali"
+      }
+    },
     "segmentedBackgroundLabel": "Sfondo dei selettori",
     "recipeCardSizeLabel": "Altezza card ricette",
     "recipeCardSize_small": "Piccola",

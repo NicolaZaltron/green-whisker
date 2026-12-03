@@ -1,7 +1,9 @@
 import { getDatabase, isWebMode, runWrite, runQueuedTransaction } from './connection';
+import { listIngredients } from './ingredientsDb';
 import { WEB_STORAGE_KEYS, getWebData, setWebData } from './webStorage';
 import { classifyShoppingDepartment } from '../utils/shoppingClassifier';
 import { roundedWeightAmount, roundedVolumeAmount } from '../utils/shoppingAmounts';
+import { newId } from '../utils/ids';
 import { normalizeIngredientKey, cleanSupermarketIngredientName, formatSupermarketIngredientText, accumulateSupermarketItem, unitGroupKey } from '../utils/ingredientAggregator';
 import type { ShoppingItem } from '../types/recipe';
 
@@ -58,7 +60,7 @@ export async function addShoppingItems(items: {
       const category = classifyShoppingDepartment(cleanName, item.category);
 
       return {
-        id: `shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId('shop'),
         recipe_id: item.recipeId,
         recipe_title: item.recipeTitle,
         ingredient_text: item.ingredientText || cleanName,
@@ -155,14 +157,51 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
     hasKitchenUnitOnly: boolean;
   }>();
 
+  const ingredients = await listIngredients();
+  const unitWeightByKey = new Map<string, number>();
+  for (const ing of ingredients) {
+    if (typeof ing.unit_weight_g === 'number' && ing.unit_weight_g > 0) {
+      unitWeightByKey.set(normalizeIngredientKey(ing.name), ing.unit_weight_g);
+    }
+  }
+  if (unitWeightByKey.size === 0) {
+    const seed = require('../data/ingredients.seed.json') as { name: string; unit_weight_g?: number | null }[];
+    for (const ing of seed) {
+      if (typeof ing.unit_weight_g === 'number' && ing.unit_weight_g > 0) {
+        unitWeightByKey.set(normalizeIngredientKey(ing.name), ing.unit_weight_g);
+      }
+    }
+  }
+
+  const hasMassForBaseKey = new Set<string>();
+  for (const item of unchecked) {
+    const cleanName = cleanSupermarketIngredientName(item.name || item.ingredient_text);
+    const baseKey = normalizeIngredientKey(cleanName);
+    if (unitGroupKey(item.unit) === 'mass') {
+      hasMassForBaseKey.add(baseKey);
+    }
+  }
+
   for (const item of unchecked) {
     const cleanName = cleanSupermarketIngredientName(item.name || item.ingredient_text);
     const baseKey = normalizeIngredientKey(cleanName);
     if (isNonPurchasableItem(cleanName, baseKey)) {
       continue;
     }
+    const rawGroup = unitGroupKey(item.unit);
+    const unitWeight = unitWeightByKey.get(baseKey);
+    const convertToGrams =
+      unitWeight !== undefined &&
+      hasMassForBaseKey.has(baseKey) &&
+      (rawGroup === 'none' || rawGroup === 'count:pezzo') &&
+      item.amount !== null &&
+      item.amount > 0;
+
+    const effectiveAmount = convertToGrams ? item.amount! * unitWeight! : item.amount;
+    const effectiveUnit = convertToGrams ? 'g' : item.unit;
+
     // Non-summable units (e.g. 500 g and 1 pack) stay in separate groups
-    const key = `${baseKey}|${unitGroupKey(item.unit)}`;
+    const key = `${baseKey}|${unitGroupKey(effectiveUnit)}`;
     const category = classifyShoppingDepartment(cleanName, item.category);
 
     if (!groupMap.has(key)) {
@@ -186,8 +225,8 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
 
     accumulateSupermarketItem(
       group as any,
-      item.amount,
-      item.unit,
+      effectiveAmount,
+      effectiveUnit,
       item.recipe_title,
       item.ingredient_text || item.name
     );
@@ -214,7 +253,7 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
     const volume = group.volumeMl !== null ? roundedVolumeAmount(group.volumeMl) : null;
 
     consolidatedNewItems.push({
-      id: group.id || `shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: group.id || newId('shop'),
       name: group.cleanName,
       ingredient_text: text,
       amount: group.discreteCount !== null

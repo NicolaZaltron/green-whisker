@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { RecipeSummary, MealPlanEntry } from '../types/recipe';
 import { toLocalDateString, rollingDays, formatWeekday, formatMonthShort } from '../utils/dates';
+import { newId } from '../utils/ids';
 import i18n from '../i18n';
 import { MEAL_COLORS_LIGHT, MEAL_COLORS_DARK } from '../theme/mealColors';
 import { getMealPlans, saveMealPlanEntriesBulk, deleteMealPlanEntry, getKV, setKV } from '../db/database';
@@ -633,7 +634,7 @@ export function generateBalancedWeekPlan(
       lastBreakfastCat = selectedBf.category;
       newEntries.push({
         kind: 'recipe',
-        id: `plan-${slotInfo.dateString}-colazione-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId(`plan-${slotInfo.dateString}-colazione`),
         date: slotInfo.dateString,
         slot: 'colazione',
         recipe_id: selectedBf.id,
@@ -654,7 +655,7 @@ export function generateBalancedWeekPlan(
       lastSnackMorningCat = selectedSnk.category;
       newEntries.push({
         kind: 'recipe',
-        id: `plan-${slotInfo.dateString}-spuntino_mattina-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId(`plan-${slotInfo.dateString}-spuntino_mattina`),
         date: slotInfo.dateString,
         slot: 'spuntino_mattina',
         recipe_id: selectedSnk.id,
@@ -675,7 +676,7 @@ export function generateBalancedWeekPlan(
       lastSnackAfternoonCat = selectedSnk.category;
       newEntries.push({
         kind: 'recipe',
-        id: `plan-${slotInfo.dateString}-spuntino_pomeriggio-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId(`plan-${slotInfo.dateString}-spuntino_pomeriggio`),
         date: slotInfo.dateString,
         slot: 'spuntino_pomeriggio',
         recipe_id: selectedSnk.id,
@@ -818,7 +819,7 @@ export function generateBalancedWeekPlan(
 
     newEntries.push({
         kind: 'recipe',
-      id: `plan-${slotInfo.dateString}-${slotInfo.slot}-${Math.random().toString(36).slice(2, 7)}`,
+      id: newId(`plan-${slotInfo.dateString}-${slotInfo.slot}`),
       date: slotInfo.dateString,
       slot: slotInfo.slot,
       recipe_id: chosen.id,
@@ -828,7 +829,7 @@ export function generateBalancedWeekPlan(
     if (chosenSide) {
       newEntries.push({
         kind: 'recipe',
-        id: `plan-${slotInfo.dateString}-${slotInfo.slot}-${Math.random().toString(36).slice(2, 7)}`,
+        id: newId(`plan-${slotInfo.dateString}-${slotInfo.slot}`),
         date: slotInfo.dateString,
         slot: slotInfo.slot,
         recipe_id: chosenSide.id,
