@@ -143,7 +143,7 @@ export function normalizeImported(recipe: Recipe, now: number): Recipe {
 
 /** Personal recipes: imported by the AI or edited by the user (the bundled recipes are not personal) */
 export function isPersonalRecipe(recipe: RecipeSummary): boolean {
-  return (recipe.origin === 'ai') || recipe.modified === true;
+  return (recipe.origin === 'ai' || recipe.origin === 'ai_variant') || recipe.modified === true;
 }
 
 export type ExportScope = 'all' | 'personal';
@@ -223,7 +223,7 @@ export function buildVariantRecord(source: Recipe, adapted: Recipe, diet: Varian
     variant_of: source.id,
     diet,
     diet_source: 'manual',
-    origin: 'ai',
+    origin: 'ai_variant',
     modified: false,
     url: source.url,
     image: adapted.image || source.image,

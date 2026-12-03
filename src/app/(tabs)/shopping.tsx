@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { useFocusEffect, router } from 'expo-router';
+import { onSyncApplied } from '../../services/syncEvents';
+import { syncNow } from '../../services/syncEngine';
 import { useTranslation } from 'react-i18next';
 import { ShoppingItem } from '../../types/recipe';
 import {
@@ -270,6 +272,8 @@ export default function ShoppingScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    // Sends this device's changes and receives the others (no-op while sync is off); then reloads the list
+    await syncNow().catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
     await loadItems(true);
     setRefreshing(false);
     showToast(t('shopping.updatedToast'));
@@ -277,6 +281,9 @@ export default function ShoppingScreen() {
 
   // Reconsolidates only on first open; on returns to the screen it just reads the list
   const consolidatedRef = useRef(false);
+  // The list changed on another device: reload it (the sync applied shopping rows)
+  useEffect(() => onSyncApplied(entity => { if (entity === 'shopping_item') void loadItems(); }), [loadItems]);
+
   useFocusEffect(
     useCallback(() => {
       if (consolidatedRef.current) {

@@ -405,6 +405,8 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
     } catch (e: any) {
       if (e?.message === 'name_required') {
         setError(t('ingredients.nameRequired'));
+      } else if (e?.message === 'seed_name_conflict') {
+        setError(t('ingredients.seedNameConflict'));
       } else if (e?.message === 'invalid_type') {
         setError(t('ingredients.typeRequired'));
       } else {
@@ -457,6 +459,8 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
     } catch (e: any) {
       if (e?.message === 'name_required') {
         setError(t('ingredients.nameRequired'));
+      } else if (e?.message === 'seed_name_conflict') {
+        setError(t('ingredients.seedReadyNameConflict'));
       } else {
         console.warn('Salvataggio pronto fallito', e);
         setError(t('common.error'));

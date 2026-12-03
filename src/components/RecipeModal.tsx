@@ -461,11 +461,16 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
           <ModalHeader title={recipe.title} onClose={onClose} closeLabel={t('common.close')} titleMaxLines={3} />
 
           {variantError ? (
-            <View style={styles.versionRow}>
+            <View style={styles.variantErrorBar}>
               <View style={styles.versionControl}>
-                <InlineNotice tone="danger" icon="alert-circle-outline" text={variantError} />
+                <InlineNotice
+                  tone="danger"
+                  icon="alert-circle-outline"
+                  text={variantError}
+                  onDismiss={() => onDismissVariantError?.()}
+                  dismissLabel={t('common.close')}
+                />
               </View>
-              <CircleButton icon="close" size="S" onPress={() => onDismissVariantError?.()} accessibilityLabel={t('common.close')} />
             </View>
           ) : null}
 
@@ -1122,6 +1127,8 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
   jsonCopyBtn: { marginTop: space.lg },
   versionBar: { paddingHorizontal: space.xxxl, paddingTop: space.md, paddingBottom: space.xs, gap: space.md },
   versionRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // Same side margins as the version bar below it: the notice does not touch the screen edges
+  variantErrorBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xxxl, paddingTop: space.md },
   // Takes the row space left by the menu button; the segmented control fills it
   versionControl: { flex: 1, minWidth: 0 },
   variantMenu: { padding: space.md },

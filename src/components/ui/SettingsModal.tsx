@@ -15,6 +15,7 @@ import { RecipeBookModal } from '../RecipeBookModal';
 import IngredientsModal from '../IngredientsModal';
 import { TransferModal } from '../TransferModal';
 import { AISettingsSection } from '../AISettingsModal';
+import { SyncAccountSection } from '../SyncAccountSection';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { type IconName } from './CircleButton';
@@ -50,6 +51,7 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
   // Deletion of all data (to start over): explicit confirmation, then manual restart
   const [resetState, setResetState] = useState<'confirm' | 'done' | 'error' | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const [transfer, setTransfer] = useState<'backup' | null>(null);
   // Backup read from a file, waiting for the restore confirmation, and the result of the last restore
   const [pendingRestore, setPendingRestore] = useState<BackupData | null>(null);
@@ -175,6 +177,12 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
 
           <Divider marginVertical="lg" />
           <View style={styles.section}>
+            <SectionTitle title={t('sync.sectionTitle')} subtitle={t('sync.sectionDesc')} />
+            {renderRow('cloud-outline', t('sync.rowTitle'), t('sync.rowDesc'), () => setSyncOpen(true))}
+          </View>
+
+          <Divider marginVertical="lg" />
+          <View style={styles.section}>
             <SectionTitle title={t('menu.dangerSection')} subtitle={t('menu.dangerDesc')} />
             <Button variant="danger" size="L" icon="trash-outline" label={t('menu.resetData')} onPress={() => setResetState('confirm')} />
           </View>
@@ -188,6 +196,14 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
             <ModalHeader title={t('aiSettings.title')} onClose={() => setAiOpen(false)} closeLabel={t('common.close')} />
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <AISettingsSection visible={aiOpen} />
+            </ScrollView>
+          </View>
+        </SheetModal>
+        <SheetModal visible={syncOpen} onClose={() => setSyncOpen(false)} fullScreen>
+          <View style={styles.page}>
+            <ModalHeader title={t('sync.sectionTitle')} onClose={() => setSyncOpen(false)} closeLabel={t('common.close')} />
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+              <SyncAccountSection visible={syncOpen} />
             </ScrollView>
           </View>
         </SheetModal>

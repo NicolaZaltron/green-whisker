@@ -14,7 +14,15 @@ const quoted = (values: readonly string[]) => values.map(v => `'${v}'`).join(', 
 const NUTRIENT_COLUMNS = NUTRIENTS.map(n => `    ${n} REAL,`).join('\n').replace(/,$/, '');
 
 // Children first, parents last: dropping a parent with foreign keys on would cascade into live children
+// Sync side tables exist only while sync is enabled (syncSchema.ts). A rebuild clears them, and kv_store
+// (which holds the sync flag) too, so a rebuilt database starts with sync off
 const LEGACY_TABLES = [
+  'sync_outbox',
+  'sync_state',
+  'sync_control',
+  'sync_cursor',
+  'sync_remap',
+  'sync_deferred',
   'meal_plan_v2',
   'meal_plan_new',
   'custom_recipes',
@@ -191,8 +199,12 @@ ${NUTRIENT_COLUMNS}
 export async function applySchema(db: any): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const row: any = await db.getFirstAsync('PRAGMA user_version');
-  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
+  if ((row?.user_version ?? 0) < SCHEMA_VERSION) {
+    await rebuildSchema(db);
+  }
+}
 
+async function rebuildSchema(db: any): Promise<void> {
   await db.execAsync('BEGIN');
   try {
     for (const table of LEGACY_TABLES) {

@@ -142,6 +142,56 @@ The engine uses sliding-window tracking and score penalties to prevent repetitio
 
 ---
 
+## ☁️ Cloud Sync (Supabase) — optional
+
+The app works fully offline. Cloud sync is optional: it shares the shopping list, the meal planner, your own ingredients and ready meals, your AI recipes and their variants, favorites and notes with the members of a household. It needs a Supabase project (the free plan is enough).
+
+### 1. Create the project
+
+1. Create a project at [supabase.com](https://supabase.com/).
+2. Go to **Project Settings → API Keys** and copy the **Project URL** and the **publishable key**.
+   Never use the `service_role` key in the app: it bypasses the access rules.
+
+### 2. Add the keys to `.env`
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=your_publishable_key_here
+```
+
+The publishable key is public by design (it ends up in the app): access is limited by the row-level security rules created in the next steps. `.env` is ignored by Git.
+
+### 3. Turn off email confirmation
+
+Go to **Authentication → Sign In / Providers → Email** and switch **Confirm email** off. The app creates accounts with email and password and needs no email delivery (no SMTP setup).
+
+### 4. Create the database
+
+Open **SQL Editor**, paste the whole content of [`supabase/schema.sql`](supabase/schema.sql) and run it.
+
+- It creates the tables, the update triggers, the row-level security policies and the permissions.
+- It is idempotent: running it again on the same project is safe and deletes no data.
+- After it runs, **Table Editor** lists: `household`, `household_member`, `household_invite`, `shopping_item`, `meal_plan`, `ingredient`, `ready_meal`, `recipe_doc`, `favorite`, `recipe_note`.
+
+Every schema change is made in `supabase/schema.sql`: rerun it after updating the repository.
+
+### 5. Use it in the app
+
+1. Open **Menu → Account e sincronizzazione** (in Settings).
+2. Create an account (or sign in) with email and password.
+3. Create a household, or join one with an invite code from another member.
+4. Tap **Attiva sincronizzazione**.
+
+Each device signs in and activates sync on its own. Sync runs while the app is open (about every minute), when you return to it, and when you pull down on the shopping list or the planner.
+
+### Notes
+
+- **Free plan pauses.** Supabase pauses free projects after about 7 days of low activity. The app sends a small request each time it opens, and a local reminder asks you to open it after 2 days. A paused project can be restored from the Supabase dashboard.
+- **Not synced:** the bundled recipes, the imported recipes (`file`), the backup file and the AI keys.
+- **Tests:** `npm run test:sync` runs the sync tests on a local SQLite database and a fake server (no network needed).
+
+---
+
 ## 💻 Running the App
 
 - **Start Expo Development Server:**
@@ -190,6 +240,8 @@ green-whisker/
 │   ├── icon.png, splash-icon   # App icons and branding assets
 │   └── ...
 ├── scripts/                    # Recipes normalization & planner test simulations
+├── supabase/                   # Database schema for cloud sync (schema.sql, run in the SQL Editor)
+├── tests/sync/                 # Sync tests (npm run test:sync)
 ├── src/
 │   ├── app/                    # Expo Router tab screens (index, planner, shopping, favorites)
 │   ├── components/             # UI components (RecipeCard, RecipeModal, MagicRecipeImporterModal, PantryView)

@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@supabase/supabase-js": "^2.120.0",
     "expo": "^58.0.0",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.15",
@@ -31,6 +32,7 @@
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
@@ -44,7 +46,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:sync": "node --import ./tests/sync/register.mjs --experimental-strip-types --test tests/sync/engine.test.ts tests/sync/reengagement.test.ts"
   },
   "private": true
 }

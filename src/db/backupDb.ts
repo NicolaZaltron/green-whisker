@@ -1,25 +1,31 @@
 // Reads and replaces the user's own tables for the backup restore. Each replacement is one transaction.
 import type { MealPlanEntry, ShoppingItem } from '../types/recipe';
 import { getDatabase, isWebMode, runQueuedTransaction } from './database';
+import { SYNC_FLAG_KEY } from './syncSchema';
 
 function requireSql(): any {
   if (isWebMode()) throw new Error('backup_unavailable');
   return getDatabase();
 }
 
+// The sync flag is device state: it is not exported, and a restore never changes it (the triggers
+// installed on this device depend on it)
 export async function readAllKv(): Promise<Record<string, string>> {
   if (isWebMode()) return {};
   const rows: { key: string; value: string }[] = await getDatabase().getAllAsync('SELECT key, value FROM kv_store');
-  return Object.fromEntries(rows.map(r => [r.key, r.value]));
+  return Object.fromEntries(rows.filter(r => r.key !== SYNC_FLAG_KEY).map(r => [r.key, r.value]));
 }
 
 export async function replaceAllKv(entries: Record<string, string>): Promise<void> {
   const db = requireSql();
   await runQueuedTransaction(db, async () => {
+    const local = await db.getFirstAsync('SELECT value FROM kv_store WHERE key = ?', [SYNC_FLAG_KEY]);
     await db.runAsync('DELETE FROM kv_store');
     for (const [key, value] of Object.entries(entries)) {
+      if (key === SYNC_FLAG_KEY) continue;
       await db.runAsync('INSERT INTO kv_store (key, value) VALUES (?, ?)', [key, value]);
     }
+    if (local) await db.runAsync('INSERT INTO kv_store (key, value) VALUES (?, ?)', [SYNC_FLAG_KEY, local.value]);
   });
 }
 

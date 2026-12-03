@@ -5,6 +5,10 @@ import {
 } from '../types/catalog';
 import { normalizeNutrients } from '../utils/nutrientValues';
 import { getWebData, isWebMode, requireDb, runInTransaction, runQueuedTransaction, setWebData, WEB_STORAGE_KEYS } from './database';
+import { mergeReadyMealIntoSeed } from './ingredientMerge';
+import { isSeedReadyMealId, seedReadyMealIdByName } from './readyMealSeed';
+import { SeedNameConflictError } from './seedNameConflict';
+
 
 export type ReadyMealInput = Omit<ReadyMeal, 'id' | 'created_at' | 'updated_at'>;
 export type SaveReadyMealInput = ReadyMealInput & { id?: string };
@@ -101,6 +105,8 @@ async function readCreatedAt(id: string): Promise<number | null> {
 export async function saveReadyMeal(input: SaveReadyMealInput): Promise<ReadyMeal> {
   const normalized = normalizeInput(input);
   const id = input.id?.trim() || newReadyMealId();
+  const seedId = seedReadyMealIdByName(normalized.name);
+  if (seedId && seedId !== id && !isSeedReadyMealId(id)) throw new SeedNameConflictError(seedId);
   // Only the creation date of this row is needed: the native read is one row, the web read stays on the list
   const existingCreatedAt = input.id ? await readCreatedAt(id) : null;
   const now = Date.now();
@@ -173,20 +179,27 @@ export async function upsertReadyMeals(items: SeedReadyMealInput[]): Promise<num
 
   if (isWebMode()) {
     const list = readWeb();
+    let written = 0;
     for (const item of items) {
+      // Seed wins: a user meal with the name of a seed meal is not written (web does not sync)
+      if (!isSeedReadyMealId(item.id) && seedReadyMealIdByName(item.name)) continue;
       const data = normalizeInput(item);
       const idx = list.findIndex(m => m.id === item.id);
       if (idx >= 0) list[idx] = { ...list[idx], ...data, updated_at: now };
       else list.push({ ...data, id: item.id, created_at: now, updated_at: now });
+      written++;
     }
     writeWeb(list);
-    return items.length;
+    return written;
   }
 
   const db = requireDb();
   try {
+    let written = 0;
     await runInTransaction(db, async () => {
       for (const item of items) {
+        // Seed wins: a user meal with the name of a seed meal is not written (its planner entries are dropped by the restore)
+        if (!isSeedReadyMealId(item.id) && seedReadyMealIdByName(item.name)) continue;
         const data = normalizeInput(item);
         await db.runAsync(
           `INSERT INTO ready_meal
@@ -207,9 +220,19 @@ export async function upsertReadyMeals(items: SeedReadyMealInput[]): Promise<num
             now,
           ],
         );
+        written++;
+        // The seed meal exists now: user meals with its name are merged into it
+        if (isSeedReadyMealId(item.id)) {
+          const rows: { id: string; name: string }[] = await db.getAllAsync('SELECT id, name FROM ready_meal');
+          for (const row of rows) {
+            if (!isSeedReadyMealId(row.id) && seedReadyMealIdByName(row.name) === item.id) {
+              await mergeReadyMealIntoSeed(db, row.id, item.id, false);
+            }
+          }
+        }
       }
     });
-    return items.length;
+    return written;
   } catch (e) {
     console.error('upsertReadyMeals error', e);
     throw e;

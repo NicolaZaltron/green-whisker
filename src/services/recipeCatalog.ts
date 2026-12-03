@@ -29,6 +29,12 @@ export function getCatalogVersion(): number {
   return version;
 }
 
+// Tells the catalog listeners that an ingredient or a ready meal changed (no reload of the recipes)
+export function notifyCatalogChanged(): void {
+  version++;
+  for (const listener of listeners) listener();
+}
+
 export function subscribeCatalog(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

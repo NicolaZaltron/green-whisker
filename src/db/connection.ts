@@ -89,6 +89,9 @@ export async function resetAllData(): Promise<void> {
   await dbInstance.closeAsync();
   dbInstance = null;
   await SQLite.deleteDatabaseAsync('greenwhisker.db');
+  // The Supabase session lives in its own store (see supabaseClient.ts): drop it too, or the account
+  // would stay signed in with sync off
+  (globalThis as any).localStorage?.clear?.();
 }
 
 export async function initDatabase(): Promise<void> {
@@ -124,6 +127,8 @@ export async function initDatabase(): Promise<void> {
     dbInstance = await SQLite.openDatabaseAsync('greenwhisker.db');
 
     await applySchema(dbInstance);
+    // Variants get their own origin (ai_variant), whatever their source was: idempotent, runs on every start
+    await dbInstance.runAsync("UPDATE recipe SET origin = 'ai_variant' WHERE variant_of IS NOT NULL AND origin IN ('ai', 'file')");
 
   } catch (error) {
     // Web does not get here (it returns right above and uses localStorage). On native we do not fall back

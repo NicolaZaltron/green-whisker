@@ -76,7 +76,8 @@ export type RecipeBodyKey = (typeof RECIPE_BODY_KEYS)[number];
 export type RecipeSummary = Omit<Recipe, RecipeBodyKey>;
 
 export type RecipeDiet = 'omnivore' | 'vegetarian' | 'vegan';
-export type RecipeOrigin = 'file' | 'ai' | 'bundled';
+// ai_variant: a variant of any recipe, generated with the AI (it keeps variant_of)
+export type RecipeOrigin = 'file' | 'ai' | 'ai_variant' | 'bundled';
 
 export interface ShoppingItem {
   id: string;

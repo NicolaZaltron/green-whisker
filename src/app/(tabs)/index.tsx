@@ -61,6 +61,7 @@ const FEATURE_OPTIONS = [
 
 const ORIGIN_OPTIONS: { labelKey: string; value: RecipeOrigin }[] = [
   { labelKey: 'explore.advanced.originOptions.ai', value: 'ai' },
+  { labelKey: 'explore.advanced.originOptions.ai_variant', value: 'ai_variant' },
   { labelKey: 'explore.advanced.originOptions.file', value: 'file' },
   { labelKey: 'explore.advanced.originOptions.bundled', value: 'bundled' },
 ];

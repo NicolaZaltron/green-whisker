@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
+import { lightPalette } from '../theme/palette';
 import i18n from '../i18n';
 import { loadReminders } from './remindersService';
 import { getTriggersForReminder } from '../utils/reminderTriggers';
@@ -25,9 +27,9 @@ export async function ensureNotificationChannel(): Promise<void> {
     await Notifications.setNotificationChannelAsync(SUPPLEMENTS_CHANNEL_ID, {
       name: i18n.t('nutrition.reminders.channelName', { defaultValue: 'Promemoria integratori' }),
       description: i18n.t('nutrition.reminders.channelDesc', { defaultValue: 'Notifiche per l\'assunzione di integratori' }),
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#2B332B',
+      lightColor: lightPalette.primary,
     });
   }
 }
@@ -39,7 +41,7 @@ export async function checkNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   try {
     const settings = await Notifications.getPermissionsAsync();
-    return settings.granted || settings.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+    return settings.granted || settings.ios?.status === IosAuthorizationStatus.PROVISIONAL;
   } catch {
     return false;
   }
@@ -76,7 +78,11 @@ export async function rescheduleAllReminders(): Promise<void> {
 
   try {
     // 1. Cancel all existing scheduled notifications
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    // Only the supplement reminders: the reopen nudge (reengagementService) has its own identifier
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of scheduled) {
+      if (n.content.data?.type === 'supplement_reminder') await Notifications.cancelScheduledNotificationAsync(n.identifier);
+    }
 
     // 2. Load reminders
     const reminders = await loadReminders();

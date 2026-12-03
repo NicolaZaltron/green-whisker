@@ -8,8 +8,10 @@ import {
   TouchableOpacity,
   Animated,
   Platform,
+  RefreshControl,
 } from 'react-native';
 import { TabScrollView } from '../../components/TabScrollViews';
+import { syncNow } from '../../services/syncEngine';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/ui/Button';
@@ -20,6 +22,7 @@ import { Toast } from '../../components/ui/Toast';
 import { cardRadius, radius, size as sizes, space, text, icon as iconSize } from '../../theme/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
+import { onSyncApplied } from '../../services/syncEvents';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -183,6 +186,9 @@ export default function PlannerScreen() {
     })();
     return () => { active = false; };
   }, [catalogVersion]);
+
+  // The planner changed on another device: reload the visible range (the sync applied meal_plan rows)
+  useEffect(() => onSyncApplied(entity => { if (entity === 'meal_plan') void loadPlansRef.current(); }), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -417,6 +423,15 @@ export default function PlannerScreen() {
     ? `${selectedDayInfo.dayName} ${selectedDayInfo.dayNumber} ${selectedDayInfo.monthName}`
     : undefined;
 
+  // Sends this device's changes and receives the others, then reloads the visible days
+  const [plannerRefreshing, setPlannerRefreshing] = useState(false);
+  const handlePlannerRefresh = async () => {
+    setPlannerRefreshing(true);
+    await syncNow().catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
+    await loadPlans();
+    setPlannerRefreshing(false);
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.mainWrapper}>
@@ -540,7 +555,11 @@ export default function PlannerScreen() {
           </View>
         </View>
 
-        <TabScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <TabScrollView
+          style={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={plannerRefreshing} onRefresh={handlePlannerRefresh} />}
+        >
           {/* All 4 slots of the day in canonical order */}
           {SLOT_ORDER.map(slot => {
             const slotColors = SLOT_COLORS[slot];

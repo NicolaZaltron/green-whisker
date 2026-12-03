@@ -176,6 +176,7 @@ function activeKey(e: MealPlanEntry): string {
   return `${entryKind(e)}:${activeId(e)}`;
 }
 const BULK_DELETE_SQL = "DELETE FROM meal_plan WHERE date = ? AND slot = ? AND kind = ? AND COALESCE(recipe_id, ingredient_id, ready_meal_id, label, '') = ?";
+const BULK_SELECT_ID_SQL = "SELECT id FROM meal_plan WHERE date = ? AND slot = ? AND kind = ? AND COALESCE(recipe_id, ingredient_id, ready_meal_id, label, '') = ? LIMIT 1";
 function bulkDeleteParams(e: MealPlanEntry): any[] {
   return [e.date, e.slot, entryKind(e), activeId(e)];
 }
@@ -200,8 +201,15 @@ export async function saveMealPlanEntriesBulk(entries: MealPlanEntry[]): Promise
   try {
     const run = async () => {
       for (const entry of entries) {
-        await getDatabase()!.runAsync(BULK_DELETE_SQL, bulkDeleteParams(entry));
-        await getDatabase()!.runAsync(BULK_INSERT_SQL, bulkInsertParams(entry));
+        // Keeps the id of the entry it replaces: for the sync, the row stays the same one (an upsert, not a
+        // delete plus a new row)
+        const db = getDatabase()!;
+        const replaced = await db.getFirstAsync(
+          BULK_SELECT_ID_SQL,
+          bulkDeleteParams(entry),
+        );
+        await db.runAsync(BULK_DELETE_SQL, bulkDeleteParams(entry));
+        await db.runAsync(BULK_INSERT_SQL, bulkInsertParams({ ...entry, id: replaced?.id ?? entry.id }));
       }
     };
     if (typeof (getDatabase() as any).withTransactionAsync === 'function') {

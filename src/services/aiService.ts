@@ -51,8 +51,11 @@ export const PROVIDER_DEFAULTS: Record<AIProvider, ProviderDefaults> = {
   custom: { label: 'Custom', model: 'llama3.2', complexModel: 'llama3.2', baseUrl: 'http://localhost:11434/v1', baseUrlEditable: true },
 };
 
-// Expo requires direct static member access on process.env.EXPO_PUBLIC_* for Metro AST inlining
+// Expo requires direct static member access on process.env.EXPO_PUBLIC_* for Metro AST inlining.
+// Keys from .env are read only in development: a release build never reads them, so they are not
+// in the bundle even when .env is set. In release the user enters their own key in the AI settings.
 function getEnvApiKey(provider: AIProvider): string {
+  if (!__DEV__) return '';
   switch (provider) {
     case 'openai': return process.env.EXPO_PUBLIC_OPENAI_API_KEY || '';
     case 'claude': return process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY || '';
@@ -63,7 +66,7 @@ function getEnvApiKey(provider: AIProvider): string {
 }
 
 /**
- * Configuration from the .env file (included in the APK only if set at build time)
+ * Configuration from the .env file. API keys from .env are used in development builds only.
  */
 export function getEnvAIConfig(providerOverride?: AIProvider): AIConfig {
   const envProvider = (process.env.EXPO_PUBLIC_AI_PROVIDER || 'gemini').toLowerCase() as AIProvider;

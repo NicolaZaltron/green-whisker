@@ -267,6 +267,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
     { value: 'all', label: t('recipeBook.optAll') },
     { value: 'file', label: t('recipeBook.originFile') },
     { value: 'ai', label: t('recipeBook.originAi') },
+    { value: 'ai_variant', label: t('recipeBook.originAiVariant') },
     { value: 'bundled', label: t('recipeBook.originBundled') },
   ];
 

@@ -21,6 +21,10 @@ export interface AppTextFieldProps {
   keyboardType?: TextInputProps['keyboardType'];
   autoCapitalize?: TextInputProps['autoCapitalize'];
   autoCorrect?: boolean;
+  /** Password manager hints: 'off' / 'no' / 'none' keep it from offering to save the value */
+  autoComplete?: TextInputProps['autoComplete'];
+  importantForAutofill?: TextInputProps['importantForAutofill'];
+  textContentType?: TextInputProps['textContentType'];
   autoFocus?: boolean;
   returnKeyType?: TextInputProps['returnKeyType'];
   onSubmitEditing?: TextInputProps['onSubmitEditing'];
@@ -97,6 +101,9 @@ export const AppTextField = forwardRef<AppTextFieldHandle, AppTextFieldProps>(fu
     keyboardType,
     autoCapitalize,
     autoCorrect,
+    autoComplete,
+    importantForAutofill,
+    textContentType,
     autoFocus,
     returnKeyType,
     onSubmitEditing,
@@ -141,6 +148,9 @@ export const AppTextField = forwardRef<AppTextFieldHandle, AppTextFieldProps>(fu
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCorrect}
+        autoComplete={autoComplete}
+        importantForAutofill={importantForAutofill}
+        textContentType={textContentType}
         autoFocus={autoFocus}
         returnKeyType={returnKeyType}
         onSubmitEditing={onSubmitEditing}

@@ -57,3 +57,7 @@ scripts/test_normalization_rules.js
 
 # File di lavoro e backup locali (dati di riferimento, bozze, esportazioni): non versionati
 /work/
+
+# Agent tooling & planning/test/one-off files not needed for the app
+.agents/
+skills-lock.json

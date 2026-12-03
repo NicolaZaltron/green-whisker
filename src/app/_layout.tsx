@@ -1,3 +1,4 @@
+import '../utils/devWarnings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
 import { Stack, SplashScreen, ThemeProvider as NavThemeProvider, DefaultTheme } from 'expo-router';
@@ -11,6 +12,7 @@ import { seedIngredientsV2 } from '../services/ingredientsService';
 import { seedBundledRecipesV1, seedReadyMealsV2 } from '../services/catalogSeedService';
 import { seedOutOfHomeOptions } from '../services/outOfHomeService';
 import { rescheduleAllReminders } from '../services/notificationsService';
+import { startSyncScheduler } from '../services/syncScheduler';
 
 import { FavoritesProvider } from '../context/FavoritesContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
@@ -80,6 +82,9 @@ export default function RootLayout() {
   const { t } = useTranslation();
   const scheme = useColorScheme();
   const startupColors = scheme === 'dark' ? darkPalette : lightPalette;
+
+  // Shopping sync while the app is open (no-op while sync is off)
+  useEffect(() => startSyncScheduler(), []);
 
   useEffect(() => {
     async function prepare() {

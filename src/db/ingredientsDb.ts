@@ -6,6 +6,8 @@ import {
   type IngredientTag,
   type IngredientType,
 } from '../types/catalog';
+import { mergeUserIntoSeed } from './ingredientMerge';
+import { SeedNameConflictError } from './seedNameConflict';
 import { normalizeNutrients, type Nutrients } from '../utils/nutrientValues';
 import { getWebData, isWebMode, requireDb, runInTransaction, setWebData, WEB_STORAGE_KEYS } from './database';
 import { normalizeIngredientName } from '../utils/catalogNameMatch';
@@ -21,7 +23,7 @@ const TAG_SET = new Set<string>(INGREDIENT_TAGS);
 let ingredientsCache: Ingredient[] | null = null;
 let ingredientsCacheVersion = 0;
 
-function invalidateIngredientsCache(): void {
+export function invalidateIngredientsCache(): void {
   ingredientsCache = null;
   ingredientsCacheVersion++;
 }
@@ -235,6 +237,14 @@ export async function saveIngredient(input: SaveIngredientInput): Promise<Ingred
   }
 
   const db = requireDb();
+  // Seed wins (decision 9): a new user ingredient cannot take the name of a seed ingredient
+  if (!existing) {
+    const seedRow = await db.getFirstAsync(
+      "SELECT id FROM ingredient WHERE name_key = ? AND source = 'seed' LIMIT 1",
+      [nameKey(normalized.name)],
+    );
+    if (seedRow) throw new SeedNameConflictError(seedRow.id);
+  }
   try {
     await runInTransaction(db, async () => {
       await db.runAsync(
@@ -351,15 +361,21 @@ export async function upsertIngredientsByName(
   const db = requireDb();
   try {
     return await runInTransaction(db, async () => {
-      const existingRows: any[] = await db.getAllAsync('SELECT id, name FROM ingredient');
+      const existingRows: any[] = await db.getAllAsync('SELECT id, name, source FROM ingredient');
       const existingIds = new Set<string>(existingRows.map(r => r.id));
+      const sourceById = new Map<string, string>(existingRows.map(r => [r.id, r.source]));
       const idByKey = new Map<string, string>();
       for (const r of existingRows) idByKey.set(nameKey(r.name), r.id);
 
       let inserted = 0;
       let updated = 0;
       for (const { id: seedId, key, data } of normalized) {
-        const existingId = seedId !== null && existingIds.has(seedId) ? seedId : idByKey.get(key);
+        // Seed wins (decision 9): a user ingredient with the seed's name is never updated with the seed data.
+        // It is merged into the seed row after the seed row exists (see below)
+        const userMatch = idByKey.get(key);
+        const mergeUser = seedId !== null && !!userMatch && userMatch !== seedId && sourceById.get(userMatch) === 'user';
+        let existingId = seedId !== null && existingIds.has(seedId) ? seedId : idByKey.get(key);
+        if (existingId && sourceById.get(existingId) === 'user') existingId = undefined;
         if (existingId) {
           await db.runAsync(
             `UPDATE ingredient
@@ -413,6 +429,11 @@ export async function upsertIngredientsByName(
           await replaceSeedAliasRows(db, id, data.aliases);
           idByKey.set(key, id);
           inserted++;
+        }
+        // The seed row exists now: the user row with the same name is merged into it
+        if (mergeUser && seedId !== null) {
+          await mergeUserIntoSeed(db, userMatch as string, seedId, false);
+          idByKey.set(key, seedId);
         }
       }
       return { inserted, updated };
