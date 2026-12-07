@@ -188,7 +188,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   itemText: { flex: 1, fontSize: text.body, color: colors.text, lineHeight: 20 },
   note: { fontSize: text.caption, color: colors.textMuted, fontStyle: 'italic' },
   reminderAction: {
-    alignSelf: 'flex-start',
+    alignSelf: 'stretch',
     marginTop: space.xs,
   },
 });

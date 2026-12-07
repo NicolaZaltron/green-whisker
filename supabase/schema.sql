@@ -208,6 +208,198 @@ begin
 end;
 $$;
 
+-- Elenca gli altri membri della famiglia. L'email è visibile solo ai membri autenticati della famiglia.
+create or replace function public.list_household_members(hid uuid)
+returns table (user_id uuid, email text, role text, joined_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+begin
+  if uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if not public.is_member(hid) then
+    raise exception 'not_a_member';
+  end if;
+
+  return query
+    select m.user_id, u.email::text, m.role, m.joined_at
+    from public.household_member m
+    join auth.users u on u.id = m.user_id
+    where m.household_id = hid and m.user_id <> uid
+    order by m.joined_at, m.user_id;
+end;
+$$;
+
+-- Rinomina la famiglia. Solo il proprietario può cambiarne il nome.
+create or replace function public.rename_household(hid uuid, household_name text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  clean_name text := btrim(household_name);
+begin
+  if uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if not public.is_member(hid) then
+    raise exception 'not_a_member';
+  end if;
+  if not exists (
+    select 1 from public.household_member
+    where household_id = hid and user_id = uid and role = 'owner'
+  ) then
+    raise exception 'not_owner';
+  end if;
+  if clean_name is null or char_length(clean_name) not between 1 and 80 then
+    raise exception 'invalid_household_name';
+  end if;
+
+  update public.household set name = clean_name where id = hid;
+end;
+$$;
+
+-- Trasferisce la proprietà in modo atomico: il richiedente diventa membro e il destinatario proprietario.
+create or replace function public.transfer_household_owner(hid uuid, new_owner_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  changed_rows integer;
+  owners_before integer;
+begin
+  if uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  -- Serialize ownership changes for this family and avoid concurrent leave/transfer races.
+  perform 1 from public.household where id = hid for update;
+  if not found then
+    raise exception 'not_a_member';
+  end if;
+  perform 1 from public.household_member
+    where household_id = hid and user_id = uid and role = 'owner'
+    for update;
+  if not found then
+    raise exception 'not_owner';
+  end if;
+  if new_owner_id = uid then
+    raise exception 'invalid_member';
+  end if;
+  perform 1 from public.household_member
+    where household_id = hid and user_id = new_owner_id and role = 'member'
+    for update;
+  if not found then
+    raise exception 'invalid_member';
+  end if;
+
+  select count(*) into owners_before
+    from public.household_member where household_id = hid and role = 'owner';
+  if owners_before <> 1 then
+    raise exception 'owner_state_invalid';
+  end if;
+
+  -- One statement updates both roles. A missed row raises and rolls the statement back.
+  update public.household_member
+    set role = case when user_id = uid then 'member' else 'owner' end
+    where household_id = hid and user_id in (uid, new_owner_id);
+  get diagnostics changed_rows = row_count;
+  if changed_rows <> 2 then
+    raise exception 'invalid_member';
+  end if;
+
+  select count(*) into owners_before
+    from public.household_member where household_id = hid and role = 'owner';
+  if owners_before <> 1 or not exists (
+    select 1 from public.household_member
+    where household_id = hid and user_id = new_owner_id and role = 'owner'
+  ) then
+    raise exception 'owner_state_invalid';
+  end if;
+end;
+$$;
+
+-- Recupero sicuro di una famiglia rimasta senza proprietario.
+-- Tra richieste concorrenti, il lock sulla famiglia fa vincere un solo membro.
+create or replace function public.claim_household_owner(hid uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  changed_rows integer;
+begin
+  if uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  perform 1 from public.household where id = hid for update;
+  if not found then
+    raise exception 'not_a_member';
+  end if;
+  perform 1 from public.household_member
+    where household_id = hid and user_id = uid and role = 'member'
+    for update;
+  if not found then
+    raise exception 'not_a_member';
+  end if;
+  perform 1 from public.household_member
+    where household_id = hid and role = 'owner'
+    for update;
+  if found then
+    raise exception 'owner_already_exists';
+  end if;
+
+  update public.household_member set role = 'owner'
+    where household_id = hid and user_id = uid and role = 'member';
+  get diagnostics changed_rows = row_count;
+  if changed_rows <> 1 then
+    raise exception 'not_a_member';
+  end if;
+end;
+$$;
+
+-- Rimuove un altro membro. La famiglia e il proprietario che esegue l'operazione restano intatti.
+create or replace function public.remove_household_member(hid uuid, member_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+begin
+  if uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  perform 1 from public.household_member
+    where household_id = hid and user_id = uid and role = 'owner'
+    for update;
+  if not found then
+    raise exception 'not_owner';
+  end if;
+  if member_id = uid then
+    raise exception 'invalid_member';
+  end if;
+
+  delete from public.household_member
+    where household_id = hid and user_id = member_id and role = 'member';
+  if not found then
+    raise exception 'invalid_member';
+  end if;
+end;
+$$;
+
 -- Esce dalla famiglia. Ultimo membro: la famiglia viene cancellata. Unico proprietario: passa il più vecchio.
 create or replace function public.leave_household(hid uuid)
 returns void
@@ -221,6 +413,10 @@ declare
 begin
   if uid is null then
     raise exception 'not_authenticated';
+  end if;
+  perform 1 from public.household where id = hid for update;
+  if not found then
+    raise exception 'not_a_member';
   end if;
   if not public.is_member(hid) then
     raise exception 'not_a_member';
@@ -273,12 +469,22 @@ revoke execute on function public.is_member(uuid) from public, anon;
 revoke execute on function public.create_household(text) from public, anon;
 revoke execute on function public.create_invite(uuid, integer) from public, anon;
 revoke execute on function public.join_household(text) from public, anon;
+revoke execute on function public.list_household_members(uuid) from public, anon;
+revoke execute on function public.rename_household(uuid, text) from public, anon;
+revoke execute on function public.transfer_household_owner(uuid, uuid) from public, anon;
+revoke execute on function public.claim_household_owner(uuid) from public, anon;
+revoke execute on function public.remove_household_member(uuid, uuid) from public, anon;
 revoke execute on function public.leave_household(uuid) from public, anon;
 revoke execute on function public.delete_household(uuid) from public, anon;
 grant execute on function public.is_member(uuid) to authenticated;
 grant execute on function public.create_household(text) to authenticated;
 grant execute on function public.create_invite(uuid, integer) to authenticated;
 grant execute on function public.join_household(text) to authenticated;
+grant execute on function public.list_household_members(uuid) to authenticated;
+grant execute on function public.rename_household(uuid, text) to authenticated;
+grant execute on function public.transfer_household_owner(uuid, uuid) to authenticated;
+grant execute on function public.claim_household_owner(uuid) to authenticated;
+grant execute on function public.remove_household_member(uuid, uuid) to authenticated;
 grant execute on function public.leave_household(uuid) to authenticated;
 grant execute on function public.delete_household(uuid) to authenticated;
 

@@ -510,7 +510,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   confirmBtn: { width: '100%' },
   busy: { marginTop: space.xl },
   progressRow: { marginTop: space.xl, flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  progressText: { fontSize: text.caption, fontWeight: '600' },
+  progressText: { fontSize: text.caption, fontWeight: '600', color: colors.text },
   message: { fontSize: text.body, fontWeight: '600', color: colors.primaryText, marginTop: space.xl, lineHeight: 20 },
   messageError: { color: colors.danger },
 });

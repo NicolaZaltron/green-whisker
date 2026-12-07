@@ -4,11 +4,12 @@
 // A row with a local change not yet pushed is not overwritten by the pull: the local change goes first.
 import { getDatabase, isWebMode, runQueuedTransaction } from '../db/database';
 import { ensureSyncTables, isSyncEnabled, runRemoteApply } from '../db/syncSchema';
-import { getSupabase } from './supabaseClient';
+import { getSupabase, loadSupabaseConfig } from './supabaseClient';
 import { getSyncState } from './syncAccount';
 import { SKIP, SYNC_ENTITY_CONFIGS, type EntityConfig } from './syncEntities';
 import { emitSyncApplied } from './syncEvents';
 import { resolveMergedId } from '../db/ingredientMerge';
+import { startPerformanceSpan } from '../utils/performanceLogging';
 
 const PAGE = 500;
 // Rows committed late with an older updated_at are still read: the cursor is moved back by this margin
@@ -23,8 +24,26 @@ export interface SyncResult {
 // Calls run one after the other: a push and a pull never overlap
 let chain: Promise<unknown> = Promise.resolve();
 
-export function syncNow(): Promise<SyncResult> {
-  const next = chain.then(runSync, runSync);
+export function syncNow(source = 'unspecified'): Promise<SyncResult> {
+  const requestedAt = Date.now();
+  const span = startPerformanceSpan('sync', 'sync_now', { source });
+  const runQueuedSync = async () => {
+    span.mark('sync_queue_released', { queueWaitMs: Date.now() - requestedAt });
+    try {
+      const result = await runSync();
+      span.finish({
+        ok: true,
+        skipped: result.skipped ?? null,
+        pushed: result.pushed,
+        pulled: result.pulled,
+      });
+      return result;
+    } catch (error) {
+      span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    }
+  };
+  const next = chain.then(runQueuedSync, runQueuedSync);
   chain = next.catch(() => undefined);
   return next;
 }
@@ -43,6 +62,7 @@ export function getLastSyncStatus(): SyncStatus | null {
 
 async function runSync(): Promise<SyncResult> {
   if (isWebMode()) return { skipped: 'web', pushed: 0, pulled: 0 };
+  await loadSupabaseConfig();
   const sb = getSupabase();
   if (!sb) return { skipped: 'not_configured', pushed: 0, pulled: 0 };
   // Local check first: with sync off there is no network call (the scheduler runs every minute)

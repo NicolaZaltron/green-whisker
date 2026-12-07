@@ -19,6 +19,7 @@ import { loadLanguage, loadPinAllOption, loadPinnedFilters, loadThemeMode, loadV
 import { pinnedFromBackupSettings } from '../utils/pinnedFilters';
 import { pickJsonText, shareJsonFile } from './jsonFiles';
 import { rescheduleAllReminders } from './notificationsService';
+import { getSupabaseConfig, loadSupabaseConfig, saveSupabaseConfig, type SupabaseConfig } from './supabaseClient';
 
 export const BACKUP_FORMAT = 'green-whisker/backup';
 export const BACKUP_VERSION = 1;
@@ -38,6 +39,7 @@ export interface BackupData {
     language: 'it' | 'en' | null;
     plannerPreferences: PlannerPreferences;
     aiSettings: AISettings;
+    supabaseConfig?: SupabaseConfig | null;
     // Older backups have the three legacy flags instead (default false)
     // Missing in older backups (default true)
     pinAllOption?: boolean;
@@ -76,10 +78,12 @@ export async function collectBackup(): Promise<BackupData> {
     loadPinnedFilters(),
     loadPinAllOption(),
     loadVisibleTabs(),
+    loadSupabaseConfig(),
   ]);
+  const supabaseConfig = getSupabaseConfig();
   return {
     recipes, ingredients, readyMeals, outOfHome: [...outOfHome], plannerEntries, shoppingItems, favorites, recipeNotes, kv,
-    settings: { themeMode, language, plannerPreferences, aiSettings, pinnedFilters, pinAllOption, visibleTabs },
+    settings: { themeMode, language, plannerPreferences, aiSettings, supabaseConfig, pinnedFilters, pinAllOption, visibleTabs },
   };
 }
 
@@ -155,6 +159,9 @@ export async function restoreBackup(data: BackupData): Promise<RestoreSummary> {
   if (data.settings.language) await saveLanguage(data.settings.language);
   await savePlannerPreferences(data.settings.plannerPreferences);
   await saveAISettings(data.settings.aiSettings);
+  if (data.settings.supabaseConfig?.url && data.settings.supabaseConfig?.key) {
+    await saveSupabaseConfig(data.settings.supabaseConfig.url, data.settings.supabaseConfig.key);
+  }
   await savePinnedFilters(pinnedFromBackupSettings(data.settings));
   await savePinAllOption(data.settings.pinAllOption ?? true);
   await saveVisibleTabs(normalizeVisibleTabs(data.settings.visibleTabs));

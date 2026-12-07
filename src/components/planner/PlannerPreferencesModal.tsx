@@ -63,6 +63,13 @@ export const PlannerPreferencesModal: React.FC<PlannerPreferencesModalProps> = (
     await savePlannerPreferences({ autoGenerateOnMonday: !prefs.autoGenerateOnMonday });
   };
 
+  const handleToggleShowProgressBar = async () => {
+    const next = !(prefs.showProgressBar ?? true);
+    const updated = { ...prefs, showProgressBar: next };
+    onUpdatePrefs(updated);
+    await savePlannerPreferences({ showProgressBar: next });
+  };
+
   const handleSetCalendarMode = async (mode: 'week' | 'rolling') => {
     const updated = { ...prefs, calendarMode: mode };
     onUpdatePrefs(updated);
@@ -140,6 +147,18 @@ export const PlannerPreferencesModal: React.FC<PlannerPreferencesModalProps> = (
               value={prefs.autoGenerateOnMonday}
               onValueChange={handleToggleAutoMonday}
               accessibilityLabel={t('planner.preferencesModal.autoMonday')}
+            />
+          </View>
+
+          <View style={styles.prefRow}>
+            <View style={styles.prefText}>
+              <Text style={styles.prefLabel}>{t('planner.preferencesModal.showProgressBar')}</Text>
+              <Text style={styles.prefSub}>{t('planner.preferencesModal.showProgressBarSub')}</Text>
+            </View>
+            <Toggle
+              value={prefs.showProgressBar ?? true}
+              onValueChange={handleToggleShowProgressBar}
+              accessibilityLabel={t('planner.preferencesModal.showProgressBar')}
             />
           </View>
 

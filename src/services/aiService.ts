@@ -43,7 +43,7 @@ export const PROVIDER_DEFAULTS: Record<AIProvider, ProviderDefaults> = {
     label: 'Gemini',
     model: 'gemini-flash-lite-latest',
     complexModel: 'gemini-flash-latest',
-    modelPresets: ['gemini-flash-latest', 'gemini-flash-lite-latest'],
+    modelPresets: ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-4-hydrogen'],
   },
   openai: { label: 'OpenAI', model: 'gpt-4o-mini', complexModel: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1', baseUrlEditable: true },
   // claude-3-5-sonnet-20241022 has been retired by Anthropic: requests with it fail
@@ -489,7 +489,6 @@ let seedNamesCache: {id?: string; name: string; aliases?: readonly string[]}[] |
 
 export function seedCatalogNames(): {id?: string; name: string; aliases?: readonly string[]}[] {
   if (!seedNamesCache) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     seedNamesCache = namesAndAliasesFromSeed(require('../data/ingredients.seed.json'));
   }
   return seedNamesCache;

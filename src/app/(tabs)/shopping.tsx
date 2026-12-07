@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useRef, useEffect, memo } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect, memo, Profiler, type ProfilerOnRenderCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,7 +8,7 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
-import { TabSectionList } from '../../components/TabScrollViews';
+import { TabFlatList } from '../../components/TabScrollViews';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { ShoppingItem } from '../../types/recipe';
 import {
   getShoppingItems,
-  toggleShoppingItem,
+  setShoppingItemsChecked,
   deleteShoppingItem,
   clearCheckedShoppingItems,
   clearAllShoppingItems,
@@ -32,7 +32,7 @@ import { pluralIngredientName } from '../../utils/ingredientNames';
 import { getAllNonFoodProducts } from '../../services/nonFoodService';
 import { listReadyMeals } from '../../db/readyMealsDb';
 import { formatAmount, splitShoppingItemDisplay } from '../../utils/servingsScaler';
-import { scheduleIdle } from '../../utils/idle';
+import { scheduleIdle, yieldToEventLoop } from '../../utils/idle';
 import {
   SHOPPING_DEPARTMENTS,
   ShoppingDepartment,
@@ -54,15 +54,19 @@ import { Card } from '../../components/ui/Card';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { Checkbox } from '../../components/ui/Checkbox';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { PageLoadingOverlay } from '../../components/ui/PageLoadingOverlay';
+import { Spinner } from '../../components/ui/Spinner';
 import { Toast } from '../../components/ui/Toast';
-import { SHOPPING_UNITS, toSelectableUnit } from '../../constants/shoppingUnits';
-import { unitLabel } from '../../constants/simpleTags';
+import { Select } from '../../components/ui/Select';
+import { SHOPPING_UNITS, sortUnitOptions, toSelectableUnit } from '../../constants/shoppingUnits';
+import { unitCount, unitLabel } from '../../constants/simpleTags';
 import { ALL_OPTION } from '../../constants/filters';
 import ShoppingPlanModal from '../../components/ShoppingPlanModal';
 import type { Palette } from '../../theme/palette';
 import { Pill } from '../../components/ui/Pill';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { radius, space, text, icon } from '../../theme/tokens';
+import { logPerformanceEvent, startPerformanceSpan } from '../../utils/performanceLogging';
 
 interface DepartmentSection {
   department: ShoppingDepartment;
@@ -81,6 +85,20 @@ interface CatalogSuggestion {
   defaultAmount: number;
 }
 
+type PendingCheckedChange = { checked: boolean };
+
+const EMPTY_CHECKED_IDS = new Set<string>();
+
+const shoppingItemDepartment = (item: ShoppingItem): ShoppingDepartment => (
+  SHOPPING_DEPARTMENTS.includes(item.category as ShoppingDepartment)
+    ? item.category as ShoppingDepartment
+    : classifyShoppingDepartment(item.name || item.ingredient_text)
+);
+
+const sameIdSet = (a: Set<string> | undefined, b: Set<string>): boolean => (
+  Boolean(a) && a!.size === b.size && [...b].every(id => a!.has(id))
+);
+
 // Quantity modal: adding a suggestion or editing an item already in the list
 type QuantityTarget =
   | { mode: 'add'; name: string; unit: string }
@@ -94,6 +112,7 @@ const parseQuantityText = (text: string): number | null => {
 
 // Quick quantities shown as pills in the quantity prompt
 const QUICK_QUANTITIES: readonly { amount: number; unit: string }[] = [
+  { amount: 1, unit: '' },
   { amount: 500, unit: 'g' },
   { amount: 1, unit: 'kg' },
   { amount: 2, unit: 'kg' },
@@ -105,9 +124,56 @@ const QUICK_QUANTITIES: readonly { amount: number; unit: string }[] = [
 ];
 
 // Maximum number of suggestions shown below the text bar
-const MAX_SUGGESTIONS = 8;
+const MAX_SUGGESTIONS = 10;
+const SUGGESTION_SEARCH_DEBOUNCE_MS = 60;
 
-// Compares the visible content of the lists (id, state, quantity, text, department)
+const onShoppingScreenRender: ProfilerOnRenderCallback = (
+  id,
+  phase,
+  actualDuration,
+  baseDuration,
+  startTime,
+  commitTime,
+) => {
+  logPerformanceEvent('shopping', 'react_render_commit', {
+    profilerId: id,
+    phase,
+    actualDurationMs: actualDuration,
+    baseDurationMs: baseDuration,
+    renderStartTimeMs: startTime,
+    commitTimeMs: commitTime,
+  });
+};
+
+async function findCatalogSuggestions(catalog: CatalogSuggestion[], query: string): Promise<{
+  items: CatalogSuggestion[];
+  scannedCount: number;
+  stoppedAtLimit: boolean;
+}> {
+  const startsWith: CatalogSuggestion[] = [];
+  const contains: CatalogSuggestion[] = [];
+
+  for (let index = 0; index < catalog.length; index++) {
+    const entry = catalog[index];
+    const name = entry.name.toLowerCase();
+    if (name.startsWith(query)) {
+      startsWith.push(entry);
+      // The catalog is alphabetically sorted, so later prefix matches cannot outrank these ten.
+      if (startsWith.length === MAX_SUGGESTIONS) {
+        return { items: startsWith, scannedCount: index + 1, stoppedAtLimit: true };
+      }
+      contains.length = Math.min(contains.length, MAX_SUGGESTIONS - startsWith.length);
+    } else if (contains.length < MAX_SUGGESTIONS - startsWith.length && name.includes(query)) {
+      contains.push(entry);
+    }
+
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
+  }
+
+  return { items: [...startsWith, ...contains], scannedCount: catalog.length, stoppedAtLimit: false };
+}
+
+// Compares row content; checked state is kept separately so toggling a checkbox preserves these references.
 const sameShoppingList = (a: ShoppingItem[], b: ShoppingItem[]): boolean => {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
@@ -115,7 +181,6 @@ const sameShoppingList = (a: ShoppingItem[], b: ShoppingItem[]): boolean => {
     const y = b[i];
     if (
       x.id !== y.id ||
-      x.checked !== y.checked ||
       x.amount !== y.amount ||
       x.unit !== y.unit ||
       x.ingredient_text !== y.ingredient_text ||
@@ -131,18 +196,22 @@ const sameShoppingList = (a: ShoppingItem[], b: ShoppingItem[]): boolean => {
 // Memoized shopping row: with unchanged props it does not re-render when another row changes
 const ShoppingItemRow = memo(function ShoppingItemRow({
   item,
+  checked,
   displayName,
   displayQuantity,
   onToggle,
   onEditQuantity,
   onDelete,
+  showSeparator,
 }: {
   item: ShoppingItem;
+  checked: boolean;
   displayName: string;
   displayQuantity: string;
   onToggle: (id: string) => void;
   onEditQuantity: (item: ShoppingItem) => void;
   onDelete: (id: string) => void;
+  showSeparator: boolean;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -153,18 +222,18 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
     : displayQuantity;
 
   return (
-    <Card elevation={1} style={[styles.itemCard, item.checked && styles.itemCardChecked]}>
+    <View style={[styles.itemRow, checked && styles.itemRowChecked, showSeparator && styles.itemRowSeparated]}>
       <TouchableOpacity
         style={styles.checkArea}
         onPress={() => onToggle(item.id)}
         activeOpacity={0.7}
       >
         <View style={styles.checkboxWrap}>
-          <Checkbox checked={item.checked} onToggle={() => onToggle(item.id)} accessibilityLabel={displayName} />
+          <Checkbox checked={checked} onToggle={() => onToggle(item.id)} accessibilityLabel={displayName} />
         </View>
         <View style={styles.itemRowContent}>
           <Text
-            style={[styles.itemName, item.checked && styles.itemNameChecked]}
+            style={[styles.itemName, checked && styles.itemNameChecked]}
             numberOfLines={2}
           >
             {displayName}
@@ -178,7 +247,7 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
         activeOpacity={0.7}
         accessibilityLabel={t('shopping.quantityEditTitle')}
       >
-        <Text style={[styles.qtyEditText, item.checked && styles.itemQtyChecked]}>
+        <Text style={[styles.qtyEditText, checked && styles.itemQtyChecked]}>
           {itemQuantity || t('shopping.quantityEmpty')}
         </Text>
       </TouchableOpacity>
@@ -191,21 +260,144 @@ const ShoppingItemRow = memo(function ShoppingItemRow({
           accessibilityLabel={t('common.delete')}
         />
       </View>
-    </Card>
+    </View>
   );
 });
 
-export default function ShoppingScreen() {
+interface ShoppingDepartmentCardProps {
+  section: DepartmentSection;
+  checkedIds: Set<string>;
+  displayById: Map<string, { displayName: string; displayQuantity: string }>;
+  collapsed: boolean;
+  first: boolean;
+  onToggleCollapse: (department: string) => void;
+  onToggle: (id: string) => void;
+  onEditQuantity: (item: ShoppingItem) => void;
+  onDelete: (id: string) => void;
+}
+
+const ShoppingDepartmentCard = memo(function ShoppingDepartmentCard({
+  section,
+  checkedIds,
+  displayById,
+  collapsed,
+  first,
+  onToggleCollapse,
+  onToggle,
+  onEditQuantity,
+  onDelete,
+}: ShoppingDepartmentCardProps) {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const deptColors = departmentColors(section.department, isDark);
+  const iconName = (DEPARTMENT_ICONS[section.department] as any) || 'basket-outline';
+
+  return (
+    <Card
+      elevation={1}
+      padding="none"
+      style={[styles.departmentCard, first && styles.firstDepartmentCard]}
+    >
+      <TouchableOpacity
+        style={[styles.sectionHeader, section.isAllChecked && styles.sectionHeaderAllChecked]}
+        onPress={() => onToggleCollapse(section.department)}
+        activeOpacity={0.7}
+      >
+        <View style={[styles.sectionIconCircle, { backgroundColor: deptColors.bg }]}>
+          <Ionicons name={iconName} size={icon.md} color={deptColors.text} />
+        </View>
+
+        <View style={{ flex: 1 }}>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>
+              {t('shoppingDepartments.' + section.department, { defaultValue: section.department })}
+            </Text>
+            {section.isAllChecked && (
+              <View style={styles.completedBadge}>
+                <Ionicons name="checkmark" size={11} color={colors.onPrimary} />
+                <Text style={styles.completedBadgeText}>{t('shopping.completed')}</Text>
+              </View>
+            )}
+          </View>
+          <Text style={styles.sectionSubtitle}>
+            {t('shopping.itemsTaken', { checked: section.checkedCount, total: section.total })}
+          </Text>
+        </View>
+
+        <View style={styles.collapseBtn}>
+          <Ionicons
+            name={collapsed ? 'chevron-down' : 'chevron-up'}
+            size={icon.md}
+            color={colors.textMuted}
+          />
+        </View>
+      </TouchableOpacity>
+
+      {!collapsed && section.data.map((item, index) => {
+        const { displayName, displayQuantity } = displayById.get(item.id)
+          ?? { displayName: item.name, displayQuantity: '' };
+        return (
+          <ShoppingItemRow
+            key={item.id}
+            item={item}
+            checked={checkedIds.has(item.id)}
+            displayName={displayName}
+            displayQuantity={displayQuantity}
+            onToggle={onToggle}
+            onEditQuantity={onEditQuantity}
+            onDelete={onDelete}
+            showSeparator={index < section.data.length - 1}
+          />
+        );
+      })}
+    </Card>
+  );
+}, (previous, next) => (
+  previous.section.department === next.section.department &&
+  previous.section.data === next.section.data &&
+  previous.section.total === next.section.total &&
+  previous.section.checkedCount === next.section.checkedCount &&
+  previous.section.isAllChecked === next.section.isAllChecked &&
+  previous.checkedIds === next.checkedIds &&
+  previous.displayById === next.displayById &&
+  previous.collapsed === next.collapsed &&
+  previous.first === next.first &&
+  previous.onToggleCollapse === next.onToggleCollapse &&
+  previous.onToggle === next.onToggle &&
+  previous.onEditQuantity === next.onEditQuantity &&
+  previous.onDelete === next.onDelete
+));
+
+export default function ShoppingScreen() {
+  const { t, i18n } = useTranslation();
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [checkedByDept, setCheckedByDept] = useState<Map<ShoppingDepartment, Set<string>>>(() => new Map());
+  const checkedByDeptRef = useRef(checkedByDept);
+  const pendingCheckedRef = useRef<Map<string, PendingCheckedChange>>(new Map());
+  const checkedFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkedFlushInProgressRef = useRef(false);
+  const itemDepartmentByIdRef = useRef<Map<string, ShoppingDepartment>>(new Map());
   const [catalog, setCatalog] = useState<CatalogSuggestion[]>([]);
+  const catalogRef = useRef<CatalogSuggestion[]>([]);
   const [quantityTarget, setQuantityTarget] = useState<QuantityTarget | null>(null);
   const [qtyAmountText, setQtyAmountText] = useState('');
   const [qtyUnitText, setQtyUnitText] = useState('');
-  const [unitMenuOpen, setUnitMenuOpen] = useState(false);
+  const parsedQtyAmount = parseQuantityText(qtyAmountText);
   const [newItemText, setNewItemText] = useState('');
+  const [suggestionResult, setSuggestionResult] = useState<{
+    query: string;
+    catalog: CatalogSuggestion[] | null;
+    items: CatalogSuggestion[];
+  }>({
+    query: '',
+    catalog: null,
+    items: [],
+  });
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<ShoppingDepartment | 'all'>(ALL_OPTION);
   const [manualDeptOverride, setManualDeptOverride] = useState<ShoppingDepartment | null>(null);
   const [showDeptPickerModal, setShowDeptPickerModal] = useState(false);
@@ -216,7 +408,40 @@ export default function ShoppingScreen() {
   const [collapsedDepts, setCollapsedDepts] = useState<Record<string, boolean>>({});
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
+  const pageLoadingRef = useRef(true);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const screenMountedAtRef = useRef<number | null>(null);
+  const focusSequenceRef = useRef(0);
+  const overlayShownAtRef = useRef<number | null>(null);
+  const overlaySuppressedRef = useRef(false);
+  const searchChangedAtRef = useRef<number | null>(null);
+  const searchSequenceRef = useRef(0);
+  const checkedBatchFirstAtRef = useRef<number | null>(null);
+  const suggestionSpinnerShownAtRef = useRef<number | null>(null);
+  const shoppingFocusedRef = useRef(false);
+  const catalogReadyRef = useRef(false);
+  const catalogPreloadCancelRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const mountedAt = Date.now();
+    screenMountedAtRef.current = mountedAt;
+    logPerformanceEvent('shopping', 'screen_mounted', {
+      atMs: mountedAt,
+    });
+    return () => {
+      logPerformanceEvent('shopping', 'screen_unmounted', {
+        mountedForMs: Date.now() - mountedAt,
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    logPerformanceEvent('shopping', 'list_state_committed', {
+      itemCount: items.length,
+      checkedDepartmentCount: checkedByDept.size,
+    });
+  }, [items, checkedByDept]);
 
   useEffect(() => {
     return () => {
@@ -226,93 +451,352 @@ export default function ShoppingScreen() {
     };
   }, []);
 
-  const loadItems = useCallback(async (shouldConsolidate = false) => {
-    if (shouldConsolidate) {
-      await consolidateShoppingList();
+  const loadItems = useCallback(async (
+    shouldConsolidate = false,
+    trigger = 'background',
+    triggeredAt?: number,
+    focusId?: number,
+  ) => {
+    const span = startPerformanceSpan('shopping', 'load_list', {
+      trigger,
+      shouldConsolidate,
+      focusId,
+      focusToLoadStartMs: triggeredAt === undefined ? null : Date.now() - triggeredAt,
+    });
+    try {
+      if (shouldConsolidate) {
+        const consolidationStartedAt = Date.now();
+        await consolidateShoppingList(trigger);
+        span.mark('consolidation_complete', { consolidationMs: Date.now() - consolidationStartedAt });
+      } else {
+        span.mark('consolidation_skipped');
+      }
+
+      const readStartedAt = Date.now();
+      const list = await getShoppingItems();
+      span.mark('database_read_complete', { readMs: Date.now() - readStartedAt, itemCount: list.length });
+
+      const transformStartedAt = Date.now();
+      const itemDepartments = new Map<string, ShoppingDepartment>();
+      const nextCheckedByDept = new Map<ShoppingDepartment, Set<string>>();
+      for (let index = 0; index < list.length; index++) {
+        const item = list[index];
+        const department = shoppingItemDepartment(item);
+        itemDepartments.set(item.id, department);
+        if (item.checked) {
+          const checkedIds = nextCheckedByDept.get(department) ?? new Set<string>();
+          checkedIds.add(item.id);
+          nextCheckedByDept.set(department, checkedIds);
+        }
+        if ((index + 1) % 100 === 0) await yieldToEventLoop();
+      }
+
+      // Keep optimistic taps visible if a background refresh overlaps their database writes.
+      for (const [id, change] of pendingCheckedRef.current) {
+        const department = itemDepartments.get(id);
+        if (!department) continue;
+        const checkedIds = nextCheckedByDept.get(department) ?? new Set<string>();
+        if (change.checked) checkedIds.add(id);
+        else checkedIds.delete(id);
+        if (checkedIds.size > 0) nextCheckedByDept.set(department, checkedIds);
+        else nextCheckedByDept.delete(department);
+      }
+
+      itemDepartmentByIdRef.current = itemDepartments;
+      const previousCheckedByDept = checkedByDeptRef.current;
+      let checkedStateChanged = nextCheckedByDept.size !== previousCheckedByDept.size;
+      for (const [department, ids] of nextCheckedByDept) {
+        const previousIds = previousCheckedByDept.get(department);
+        if (sameIdSet(previousIds, ids)) {
+          nextCheckedByDept.set(department, previousIds!);
+        } else {
+          checkedStateChanged = true;
+        }
+      }
+      const stableCheckedByDept = checkedStateChanged ? nextCheckedByDept : previousCheckedByDept;
+      if (checkedStateChanged) {
+        checkedByDeptRef.current = stableCheckedByDept;
+        setCheckedByDept(stableCheckedByDept);
+      }
+
+      // Checked state is separate, so a refresh that only changes checks keeps the row data reference.
+      setItems(prev => (sameShoppingList(prev, list) ? prev : list));
+      span.mark('transform_and_state_update_complete', {
+        transformMs: Date.now() - transformStartedAt,
+        checkedDepartmentCount: nextCheckedByDept.size,
+      });
+      span.finish({ itemCount: list.length });
+    } catch (error) {
+      span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
+      throw error;
     }
-    const list = await getShoppingItems();
-    // Updates only if the content changed: otherwise the previous reference stays
-    setItems(prev => (sameShoppingList(prev, list) ? prev : list));
   }, []);
 
 
   // Key of the already loaded catalog: ingredients cache version, ready meal names, and non-food count
   const catalogKeyRef = useRef<{ version: number; readyKey: string; nonFoodCount: number } | null>(null);
+  const catalogLoadingRef = useRef<Promise<void> | null>(null);
 
   // Ingredients, ready meals, and non-food products, without duplicates: ingredients take precedence
-  const loadCatalog = async () => {
-    const version = getIngredientsCacheVersion();
-    const readyMeals = await listReadyMeals();
-    const readyKey = readyMeals.map(meal => meal.name).join('\n');
-    const nonFood = await getAllNonFoodProducts();
-    const loaded = catalogKeyRef.current;
-    if (loaded && loaded.version === version && loaded.readyKey === readyKey && loaded.nonFoodCount === nonFood.length) return;
+  const loadCatalog = useCallback((triggeredAt?: number, source = 'unspecified') => {
+    if (catalogLoadingRef.current) {
+      logPerformanceEvent('shopping', 'catalog_load_joined_existing', {
+        source,
+        triggerToJoinMs: triggeredAt === undefined ? null : Date.now() - triggeredAt,
+      });
+      return catalogLoadingRef.current;
+    }
+    const span = startPerformanceSpan('shopping', 'load_suggestions_catalog', {
+      source,
+      triggerToLoadStartMs: triggeredAt === undefined ? null : Date.now() - triggeredAt,
+    });
+    setCatalogLoading(true);
+    const promise = (async () => {
+      const version = getIngredientsCacheVersion();
+      const readyStartedAt = Date.now();
+      const readyMeals = await listReadyMeals();
+      span.mark('ready_meals_loaded', { durationMs: Date.now() - readyStartedAt, count: readyMeals.length });
+      const readyKey = readyMeals.map(meal => meal.name).join('\n');
+      const nonFoodStartedAt = Date.now();
+      const nonFood = await getAllNonFoodProducts();
+      span.mark('non_food_loaded', { durationMs: Date.now() - nonFoodStartedAt, count: nonFood.length });
+      const loaded = catalogKeyRef.current;
+      if (loaded && loaded.version === version && loaded.readyKey === readyKey && loaded.nonFoodCount === nonFood.length) {
+        span.finish({
+          cacheHit: true,
+          ingredientCacheVersion: version,
+          ingredientCount: catalogRef.current.length,
+          readyMealCount: readyMeals.length,
+          nonFoodCount: nonFood.length,
+        });
+        return;
+      }
 
-    const ingredients = await listIngredients();
-    const byName = new Map<string, CatalogSuggestion>();
-    for (const ingredient of ingredients) {
-      const displayName = pluralIngredientName(ingredient.id, 2, undefined, t) ?? ingredient.name;
-      byName.set(displayName, {
-        name: displayName,
-        kind: 'ingredient',
-        department: classifyShoppingDepartment(displayName),
-        // Suggestion for the shopping list: quantity and unit to buy, falling back to the portion
-        unit: toSelectableUnit(ingredient.purchase_unit || ingredient.default_unit),
-        defaultAmount: ingredient.purchase_amount ?? 1,
+      const ingredientsStartedAt = Date.now();
+      const ingredients = await listIngredients();
+      span.mark('ingredients_loaded', { durationMs: Date.now() - ingredientsStartedAt, count: ingredients.length });
+      const buildStartedAt = Date.now();
+      const byName = new Map<string, CatalogSuggestion>();
+      const CHUNK_SIZE = 50;
+      let ingredientYieldCount = 0;
+      let ingredientYieldDurationMs = 0;
+      for (let i = 0; i < ingredients.length; i++) {
+        const ingredient = ingredients[i];
+        const displayName = pluralIngredientName(ingredient.id, 2, undefined, t) ?? ingredient.name;
+        byName.set(displayName, {
+          name: displayName,
+          kind: 'ingredient',
+          department: classifyShoppingDepartment(displayName),
+          // Suggestion for the shopping list: quantity and unit to buy, falling back to the portion
+          unit: toSelectableUnit(ingredient.purchase_unit || ingredient.default_unit),
+          defaultAmount: ingredient.purchase_amount ?? 1,
+        });
+        if ((i + 1) % CHUNK_SIZE === 0) {
+          const yieldStartedAt = Date.now();
+          await new Promise<void>(r => setTimeout(r, 0));
+          ingredientYieldCount++;
+          ingredientYieldDurationMs += Date.now() - yieldStartedAt;
+        }
+      }
+      span.mark('ingredient_suggestions_built', {
+        durationMs: Date.now() - buildStartedAt,
+        ingredientCount: ingredients.length,
+        yieldCount: ingredientYieldCount,
+        yieldDurationMs: ingredientYieldDurationMs,
       });
-    }
-    for (const meal of readyMeals) {
-      if (!byName.has(meal.name)) byName.set(meal.name, {
-        name: meal.name,
-        kind: 'ready',
-        department: classifyShoppingDepartment(meal.name),
-        unit: 'confezione',
-        defaultAmount: 1,
-      });
-    }
-    for (const item of nonFood) {
-      if (!byName.has(item.name)) {
-        byName.set(item.name, {
-          name: item.name,
-          kind: 'non_food',
-          department: item.department,
-          unit: toSelectableUnit(item.default_unit),
-          defaultAmount: item.default_amount ?? 1,
+      const extraOptionsStartedAt = Date.now();
+      for (const meal of readyMeals) {
+        if (!byName.has(meal.name)) byName.set(meal.name, {
+          name: meal.name,
+          kind: 'ready',
+          department: classifyShoppingDepartment(meal.name),
+          unit: 'confezione',
+          defaultAmount: 1,
         });
       }
-    }
-    setCatalog([...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'it')));
-    catalogKeyRef.current = { version, readyKey, nonFoodCount: nonFood.length };
-  };
+      for (const item of nonFood) {
+        if (!byName.has(item.name)) {
+          byName.set(item.name, {
+            name: item.name,
+            kind: 'non_food',
+            department: item.department,
+            unit: toSelectableUnit(item.default_unit),
+            defaultAmount: item.default_amount ?? 1,
+          });
+        }
+      }
+      span.mark('ready_and_non_food_suggestions_added', {
+        durationMs: Date.now() - extraOptionsStartedAt,
+        readyMealCount: readyMeals.length,
+        nonFoodCount: nonFood.length,
+        combinedCount: byName.size,
+      });
+      const finalYieldStartedAt = Date.now();
+      await new Promise<void>(r => setTimeout(r, 0));
+      span.mark('final_catalog_yield_complete', { durationMs: Date.now() - finalYieldStartedAt });
+      const sortStartedAt = Date.now();
+      const italianCollator = new Intl.Collator('it');
+      const sortedCatalog = [...byName.values()].sort((a, b) => italianCollator.compare(a.name, b.name));
+      span.mark('catalog_sorted', { durationMs: Date.now() - sortStartedAt, suggestionCount: sortedCatalog.length });
+      catalogRef.current = sortedCatalog;
+      setCatalog(sortedCatalog);
+      catalogKeyRef.current = { version, readyKey, nonFoodCount: nonFood.length };
+      span.mark('catalog_built_and_sorted', { durationMs: Date.now() - buildStartedAt, suggestionCount: sortedCatalog.length });
+      span.finish({
+        cacheHit: false,
+        ingredientCacheVersion: version,
+        ingredientCount: ingredients.length,
+        readyMealCount: readyMeals.length,
+        nonFoodCount: nonFood.length,
+        suggestionCount: sortedCatalog.length,
+      });
+    })().catch(error => {
+      span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
+      console.warn('Caricamento suggerimenti spesa non riuscito', error);
+    }).finally(() => {
+      catalogLoadingRef.current = null;
+      catalogReadyRef.current = true;
+      setCatalogReady(true);
+      setCatalogLoading(false);
+    });
+    catalogLoadingRef.current = promise;
+    return promise;
+  }, [t]);
+
+  const handleCatalogFocus = useCallback(() => {
+    const focusedAt = Date.now();
+    logPerformanceEvent('shopping', 'suggestion_input_focused', {
+      sinceScreenMountMs: screenMountedAtRef.current === null ? null : focusedAt - screenMountedAtRef.current,
+    });
+    void loadCatalog(focusedAt, 'search_input_focus');
+  }, [loadCatalog]);
+
+  const scheduleSuggestionsPreload = useCallback(() => {
+    if (
+      !shoppingFocusedRef.current ||
+      catalogReadyRef.current ||
+      catalogLoadingRef.current ||
+      catalogPreloadCancelRef.current
+    ) return;
+
+    const scheduledAt = Date.now();
+    logPerformanceEvent('shopping', 'suggestion_catalog_preload_scheduled', {});
+    catalogPreloadCancelRef.current = scheduleIdle(() => {
+      catalogPreloadCancelRef.current = null;
+      const startedAt = Date.now();
+      logPerformanceEvent('shopping', 'suggestion_catalog_preload_started', {
+        scheduledToStartMs: startedAt - scheduledAt,
+      });
+      void loadCatalog(startedAt, 'shopping_screen_idle_preload');
+    });
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    if (!pageLoading) scheduleSuggestionsPreload();
+  }, [pageLoading, scheduleSuggestionsPreload]);
 
   const handleRefresh = async () => {
+    const span = startPerformanceSpan('shopping', 'manual_refresh');
     setRefreshing(true);
-    // Consolidates local items first, then sends/receives changes and reloads the list
-    await consolidateShoppingList();
-    await syncNow().catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
-    await loadItems(true);
-    setRefreshing(false);
-    showToast(t('shopping.updatedToast'));
+    try {
+      // Consolidates local items first, then sends/receives changes and reloads the list
+      await consolidateShoppingList('manual_refresh');
+      span.mark('consolidation_complete');
+      await syncNow('shopping_manual_refresh').catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
+      span.mark('sync_complete');
+      await loadItems(false, 'manual_refresh');
+      span.mark('list_reload_complete');
+      showToast(t('shopping.updatedToast'));
+      span.finish({ ok: true });
+    } catch (error) {
+      span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    } finally {
+      setRefreshing(false);
+    }
   };
 
-  // Reconsolidates only on first open; on returns to the screen it just reads the list
+  // The initial database read runs after navigation has settled. Follow-up database work is fire-and-forget.
+  const initialLoadStartedRef = useRef(false);
   const consolidatedRef = useRef(false);
   // The list changed on another device: reload it (the sync applied shopping rows)
-  useEffect(() => onSyncApplied(entity => { if (entity === 'shopping_item') void loadItems(); }), [loadItems]);
+  useEffect(() => onSyncApplied(entity => {
+    if (entity === 'shopping_item') {
+      logPerformanceEvent('shopping', 'shopping_sync_change_received', {});
+      void loadItems(false, 'sync_applied').catch(error => console.warn('Aggiornamento lista sincronizzata non riuscito', error));
+    }
+  }), [loadItems]);
 
   useFocusEffect(
     useCallback(() => {
-      if (consolidatedRef.current) {
-        loadItems(true);
-        return;
-      }
-      consolidatedRef.current = true;
-      // Consolidation starts in idle, after the tab transition (InteractionManager is removed in RN 0.88).
-      // No cancel: consolidation is not lost if the screen is left right away
-      scheduleIdle(() => {
-        loadItems(true);
+      const shouldConsolidate = !consolidatedRef.current;
+      const focusId = ++focusSequenceRef.current;
+      const focusedAt = Date.now();
+      shoppingFocusedRef.current = true;
+      logPerformanceEvent('shopping', 'screen_focused', {
+        focusId,
+        sinceScreenMountMs: screenMountedAtRef.current === null ? null : focusedAt - screenMountedAtRef.current,
+        initialLoadStarted: initialLoadStartedRef.current,
       });
-    }, [loadItems])
+      if (!initialLoadStartedRef.current) {
+        initialLoadStartedRef.current = true;
+        let started = false;
+        const idleScheduledAt = Date.now();
+        logPerformanceEvent('shopping', 'initial_list_load_scheduled_idle', {
+          focusId,
+          sinceFocusMs: idleScheduledAt - focusedAt,
+        });
+        const cancelIdle = scheduleIdle(() => {
+          started = true;
+          const loadStartedAt = Date.now();
+          logPerformanceEvent('shopping', 'initial_list_load_idle_callback', {
+            focusId,
+            sinceFocusMs: loadStartedAt - focusedAt,
+            idleWaitMs: loadStartedAt - idleScheduledAt,
+          });
+          if (shouldConsolidate) consolidatedRef.current = true;
+          void loadItems(shouldConsolidate, 'initial_focus', focusedAt, focusId)
+            .catch(error => console.warn('Caricamento lista della spesa non riuscito', error))
+            .finally(() => {
+              pageLoadingRef.current = false;
+              setPageLoading(false);
+              logPerformanceEvent('shopping', 'initial_page_loading_finished', {
+                focusId,
+                sinceFocusMs: Date.now() - focusedAt,
+              });
+            });
+        });
+        return () => {
+          cancelIdle();
+          shoppingFocusedRef.current = false;
+          if (catalogPreloadCancelRef.current) {
+            catalogPreloadCancelRef.current();
+            catalogPreloadCancelRef.current = null;
+            logPerformanceEvent('shopping', 'suggestion_catalog_preload_cancelled_on_blur', { focusId });
+          }
+          if (!started) {
+            logPerformanceEvent('shopping', 'initial_list_load_idle_cancelled', {
+              focusId,
+              sinceFocusMs: Date.now() - focusedAt,
+            });
+          }
+          if (!started) initialLoadStartedRef.current = false;
+        };
+      }
+
+      if (shouldConsolidate) consolidatedRef.current = true;
+      void loadItems(shouldConsolidate, 'screen_focus', focusedAt, focusId)
+        .catch(error => console.warn('Aggiornamento lista della spesa non riuscito', error));
+      if (!pageLoadingRef.current) scheduleSuggestionsPreload();
+      return () => {
+        shoppingFocusedRef.current = false;
+        if (catalogPreloadCancelRef.current) {
+          catalogPreloadCancelRef.current();
+          catalogPreloadCancelRef.current = null;
+          logPerformanceEvent('shopping', 'suggestion_catalog_preload_cancelled_on_blur', { focusId });
+        }
+      };
+    }, [loadItems, scheduleSuggestionsPreload])
   );
 
   const showToast = (msg: string) => {
@@ -332,7 +816,10 @@ export default function ShoppingScreen() {
     return classifyShoppingDepartment(newItemText.trim());
   }, [newItemText, manualDeptOverride]);
 
-  const completedCount = useMemo(() => items.filter(i => i.checked).length, [items]);
+  const completedCount = useMemo(
+    () => [...checkedByDept.values()].reduce((total, ids) => total + ids.size, 0),
+    [checkedByDept],
+  );
   const detectedColors = departmentColors(detectedDept, isDark);
 
   // Displayed name and quantity computed once per list (not on every render or comparison)
@@ -349,11 +836,7 @@ export default function ShoppingScreen() {
   const itemsByDept = useMemo(() => {
     const map = new Map<ShoppingDepartment, ShoppingItem[]>();
     for (const item of items) {
-      const dept = (
-        SHOPPING_DEPARTMENTS.includes(item.category as any)
-          ? item.category
-          : classifyShoppingDepartment(item.name || item.ingredient_text)
-      ) as ShoppingDepartment;
+      const dept = shoppingItemDepartment(item);
       const entry = item.category === dept ? item : { ...item, category: dept };
       const list = map.get(dept);
       if (list) list.push(entry);
@@ -375,10 +858,10 @@ export default function ShoppingScreen() {
     for (const dept of SHOPPING_DEPARTMENTS) {
       const deptItems = itemsByDept.get(dept);
       if (deptItems && deptItems.length > 0) {
-        const checked = deptItems.filter(i => i.checked).length;
+        const checked = checkedByDept.get(dept)?.size ?? 0;
         sections.push({
           department: dept,
-          data: collapsedDepts[dept] ? [] : deptItems,
+          data: deptItems,
           total: deptItems.length,
           checkedCount: checked,
           isAllChecked: checked === deptItems.length,
@@ -386,7 +869,7 @@ export default function ShoppingScreen() {
       }
     }
     return sections;
-  }, [itemsByDept, collapsedDepts]);
+  }, [itemsByDept, checkedByDept]);
 
   // Sections filtered by the selected pill
   const displayedSections = useMemo(() => {
@@ -399,34 +882,138 @@ export default function ShoppingScreen() {
   // Active department statistics
   const activeDepartmentsCount = groupedSections.length;
 
-  const handleToggle = useCallback(async (id: string) => {
-    // Immediate optimistic update at 60fps
-    setItems(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
-    await toggleShoppingItem(id);
+  const checkedFlushCallbackRef = useRef<() => void>(() => {});
+  const scheduleCheckedFlush = useCallback(() => {
+    if (checkedFlushTimerRef.current || checkedFlushInProgressRef.current) return;
+    checkedFlushTimerRef.current = setTimeout(() => {
+      checkedFlushTimerRef.current = null;
+      checkedFlushCallbackRef.current();
+    }, 50);
   }, []);
 
+  const flushCheckedChanges = useCallback(() => {
+    if (checkedFlushInProgressRef.current || pendingCheckedRef.current.size === 0) return;
+
+    checkedFlushInProgressRef.current = true;
+    const changes = [...pendingCheckedRef.current].map(([id, change]) => ({ id, checked: change.checked }));
+    const firstTapAt = checkedBatchFirstAtRef.current;
+    checkedBatchFirstAtRef.current = null;
+    const span = startPerformanceSpan('shopping', 'persist_checked_batch', {
+      changedItemCount: changes.length,
+      firstTapToFlushMs: firstTapAt === null ? null : Date.now() - firstTapAt,
+    });
+    void setShoppingItemsChecked(changes).then(() => {
+      for (const change of changes) {
+        if (pendingCheckedRef.current.get(change.id)?.checked === change.checked) {
+          pendingCheckedRef.current.delete(change.id);
+        }
+      }
+      span.finish({ ok: true, changedItemCount: changes.length });
+    }).catch(() => {
+      for (const change of changes) {
+        if (pendingCheckedRef.current.get(change.id)?.checked === change.checked) {
+          pendingCheckedRef.current.delete(change.id);
+        }
+      }
+      span.finish({ ok: false, changedItemCount: changes.length });
+      void loadItems(false, 'checkbox_persist_failed').catch(error => console.warn('Aggiornamento lista dopo selezione non riuscito', error));
+    }).finally(() => {
+      checkedFlushInProgressRef.current = false;
+      if (pendingCheckedRef.current.size > 0) scheduleCheckedFlush();
+    });
+  }, [loadItems, scheduleCheckedFlush]);
+
+  useEffect(() => {
+    checkedFlushCallbackRef.current = flushCheckedChanges;
+  }, [flushCheckedChanges]);
+
+  const handleToggle = useCallback((id: string) => {
+    const handlerStartedAt = Date.now();
+    const department = itemDepartmentByIdRef.current.get(id);
+    if (!department) return;
+
+    const currentIds = checkedByDeptRef.current.get(department) ?? EMPTY_CHECKED_IDS;
+    const checked = !currentIds.has(id);
+    const nextIds = new Set(currentIds);
+    if (checked) nextIds.add(id);
+    else nextIds.delete(id);
+
+    const nextCheckedByDept = new Map(checkedByDeptRef.current);
+    if (nextIds.size > 0) nextCheckedByDept.set(department, nextIds);
+    else nextCheckedByDept.delete(department);
+    checkedByDeptRef.current = nextCheckedByDept;
+    setCheckedByDept(nextCheckedByDept);
+
+    if (pendingCheckedRef.current.size === 0 && !checkedFlushInProgressRef.current) {
+      checkedBatchFirstAtRef.current = Date.now();
+    }
+    pendingCheckedRef.current.set(id, { checked });
+    scheduleCheckedFlush();
+    logPerformanceEvent('shopping', 'checkbox_toggled_optimistically', {
+      handlerMs: Date.now() - handlerStartedAt,
+      pendingChangeCount: pendingCheckedRef.current.size,
+    });
+  }, [scheduleCheckedFlush]);
+
   const handleDelete = useCallback(async (id: string) => {
+    const span = startPerformanceSpan('shopping', 'delete_item');
     // Immediate optimistic update
     setItems(prev => prev.filter(item => item.id !== id));
+    const department = itemDepartmentByIdRef.current.get(id);
+    if (department) {
+      const currentIds = checkedByDeptRef.current.get(department);
+      if (currentIds?.has(id)) {
+        const nextIds = new Set(currentIds);
+        nextIds.delete(id);
+        const nextCheckedByDept = new Map(checkedByDeptRef.current);
+        if (nextIds.size > 0) nextCheckedByDept.set(department, nextIds);
+        else nextCheckedByDept.delete(department);
+        checkedByDeptRef.current = nextCheckedByDept;
+        setCheckedByDept(nextCheckedByDept);
+      }
+      itemDepartmentByIdRef.current.delete(id);
+    }
+    pendingCheckedRef.current.delete(id);
     await deleteShoppingItem(id);
+    span.finish({ ok: true });
   }, []);
 
   const performClearCompleted = async () => {
-    setItems(prev => prev.filter(item => !item.checked));
+    const span = startPerformanceSpan('shopping', 'clear_completed_items');
+    const checkedByDeptNow = checkedByDeptRef.current;
+    const checkedIds = new Set([...checkedByDeptNow.values()].flatMap(ids => [...ids]));
+    setItems(prev => prev.filter(item => !checkedIds.has(item.id)));
+    for (const id of checkedIds) itemDepartmentByIdRef.current.delete(id);
+    pendingCheckedRef.current.clear();
+    checkedByDeptRef.current = new Map();
+    setCheckedByDept(checkedByDeptRef.current);
     await clearCheckedShoppingItems();
     showToast(t('shopping.removeCompleted'));
+    span.finish({ ok: true, deletedCount: checkedIds.size });
   };
 
   const performClearAll = async () => {
+    const deletedCount = items.length;
+    const span = startPerformanceSpan('shopping', 'clear_all_items', { itemCount: deletedCount });
     setItems([]);
+    itemDepartmentByIdRef.current.clear();
+    pendingCheckedRef.current.clear();
+    checkedByDeptRef.current = new Map();
+    setCheckedByDept(checkedByDeptRef.current);
     await clearAllShoppingItems();
     setSelectedDeptFilter(ALL_OPTION);
     showToast(t('shopping.clearedToast'));
+    span.finish({ ok: true, deletedCount });
   };
 
   const addItemByName = async (rawName: string, amount: number | null = null, unit = '') => {
     const trimmed = rawName.trim();
     if (!trimmed) return;
+    const span = startPerformanceSpan('shopping', 'add_item', {
+      nameLength: trimmed.length,
+      hasAmount: amount !== null,
+      hasUnit: Boolean(unit),
+    });
 
     const chosenDept = manualDeptOverride || classifyShoppingDepartment(trimmed);
     const ingredientText = (amount === null ? trimmed : `${amount} ${unit} ${trimmed}`).replace(/\s+/g, ' ').trim();
@@ -443,8 +1030,12 @@ export default function ShoppingScreen() {
 
     setNewItemText('');
     setManualDeptOverride(null);
-    loadItems(true);
-    showToast(t('shopping.addedToDept', { dept: chosenDept }));
+    span.mark('database_add_and_consolidation_complete');
+    void loadItems(false, 'item_added').catch(error => console.warn('Aggiornamento lista dopo aggiunta non riuscito', error));
+    showToast(t('shopping.addedToDept', {
+      dept: t('shoppingDepartments.' + chosenDept, { defaultValue: chosenDept }),
+    }));
+    span.finish({ ok: true });
   };
 
   // A typed name opens the quantity prompt (default 1, no unit)
@@ -453,7 +1044,6 @@ export default function ShoppingScreen() {
     if (!trimmed) return;
     setQtyAmountText('1');
     setQtyUnitText('');
-    setUnitMenuOpen(false);
     setQuantityTarget({ mode: 'add', name: trimmed, unit: '' });
   };
 
@@ -461,58 +1051,159 @@ export default function ShoppingScreen() {
   const openQuantityAdd = (entry: CatalogSuggestion) => {
     setQtyAmountText(String(entry.defaultAmount));
     setQtyUnitText(toSelectableUnit(entry.unit));
-    setUnitMenuOpen(false);
     setQuantityTarget({ mode: 'add', name: entry.name, unit: entry.unit });
   };
 
   const openQuantityEdit = useCallback((item: ShoppingItem) => {
     setQtyAmountText(item.amount != null ? String(item.amount) : '');
     setQtyUnitText(item.unit ?? '');
-    setUnitMenuOpen(false);
     setQuantityTarget({ mode: 'edit', item });
   }, []);
 
+  const adjustQuantityAmount = (delta: -1 | 1) => {
+    const currentAmount = parseQuantityText(qtyAmountText) ?? 0;
+    const decimalPlaces = qtyAmountText.trim().replace(',', '.').split('.')[1]?.length ?? 0;
+    const precision = 10 ** Math.min(decimalPlaces, 10);
+    const nextAmount = Math.max(0, currentAmount + delta);
+    setQtyAmountText(String(Math.round(nextAmount * precision) / precision));
+  };
+
   const confirmQuantity = async () => {
     if (!quantityTarget) return;
+    const span = startPerformanceSpan('shopping', 'confirm_quantity', { mode: quantityTarget.mode });
     const amount = parseQuantityText(qtyAmountText);
     const unit = qtyUnitText.trim();
     setQuantityTarget(null);
-    setUnitMenuOpen(false);
     if (quantityTarget.mode === 'add') {
       await addItemByName(quantityTarget.name, amount, unit);
+      span.finish({ ok: true, mode: 'add' });
       return;
     }
     await updateShoppingItemQuantity(quantityTarget.item.id, quantityTarget.item.name, amount, unit);
-    loadItems(true);
+    span.mark('quantity_update_complete');
+    void loadItems(true, 'quantity_updated').catch(error => console.warn('Aggiornamento quantità lista non riuscito', error));
+    span.finish({ ok: true, mode: 'edit' });
   };
 
-  // A pill immediately adds the product with the chosen quantity and unit
-  const addWithQuickQuantity = async (name: string, amount: number, unit: string) => {
-    setQuantityTarget(null);
-    setUnitMenuOpen(false);
-    await addItemByName(name, amount, unit);
+  // A preset fills the editable fields; the item is added only after confirmation.
+  const selectQuickQuantity = (amount: number, unit: string) => {
+    setQtyAmountText(String(amount));
+    setQtyUnitText(toSelectableUnit(unit));
   };
 
-  // Suggestions filtered on the typed characters: first those starting with the query, then those containing it
-  const suggestions = useMemo(() => {
-    const query = newItemText.trim().toLowerCase();
-    if (!query) return [];
-    const startsWith: CatalogSuggestion[] = [];
-    const contains: CatalogSuggestion[] = [];
-    for (const entry of catalog) {
-      const name = entry.name.toLowerCase();
-      if (name.startsWith(query)) startsWith.push(entry);
-      else if (name.includes(query)) contains.push(entry);
+  // Search in batches so typing and navigation stay responsive while the catalog is scanned.
+  const suggestionQuery = newItemText.trim().toLowerCase();
+  useEffect(() => {
+    if (!suggestionQuery || !catalogReady || catalogLoading) return;
+    let cancelled = false;
+    let scanStarted = false;
+    let scanFinished = false;
+    const searchId = ++searchSequenceRef.current;
+    const inputChangedAt = searchChangedAtRef.current ?? Date.now();
+    const span = startPerformanceSpan('shopping', 'search_suggestions', {
+      searchId,
+      queryLength: suggestionQuery.length,
+      catalogCount: catalog.length,
+      inputToEffectMs: Date.now() - inputChangedAt,
+    });
+    const debounceScheduledAt = Date.now();
+    const timeout = setTimeout(() => {
+      scanStarted = true;
+      span.mark('debounce_finished_scan_started', {
+        configuredDebounceMs: SUGGESTION_SEARCH_DEBOUNCE_MS,
+        actualDebounceMs: Date.now() - debounceScheduledAt,
+        inputToScanMs: Date.now() - inputChangedAt,
+      });
+      void findCatalogSuggestions(catalog, suggestionQuery)
+        .then(result => {
+          if (!cancelled) setSuggestionResult({ query: suggestionQuery, catalog, items: result.items });
+          scanFinished = true;
+          span.finish({
+            ok: true,
+            cancelled,
+            scannedCount: result.scannedCount,
+            stoppedAtLimit: result.stoppedAtLimit,
+            resultCount: result.items.length,
+          });
+        })
+        .catch(error => {
+          console.warn('Ricerca suggerimenti spesa non riuscita', error);
+          if (!cancelled) setSuggestionResult({ query: suggestionQuery, catalog, items: [] });
+          scanFinished = true;
+          span.finish({ ok: false, cancelled, error: error instanceof Error ? error.message : String(error) });
+        });
+    }, SUGGESTION_SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+      if (!scanStarted) span.finish({ cancelledBeforeScan: true, inputToCancelMs: Date.now() - inputChangedAt });
+      else if (!scanFinished) logPerformanceEvent('shopping', 'search_superseded_while_scanning', { searchId });
+    };
+  }, [suggestionQuery, catalog, catalogReady, catalogLoading]);
+  const hasCurrentSuggestionResult = (
+    suggestionResult.query === suggestionQuery && suggestionResult.catalog === catalog
+  );
+  const suggestions = hasCurrentSuggestionResult ? suggestionResult.items : [];
+  const suggestionsLoading = !!suggestionQuery && (
+    !catalogReady || catalogLoading || !hasCurrentSuggestionResult
+  );
+  const pageOverlayVisible = pageLoading && !suggestionQuery;
+
+  useEffect(() => {
+    if (pageOverlayVisible) {
+      overlaySuppressedRef.current = false;
+      if (overlayShownAtRef.current === null) {
+        overlayShownAtRef.current = Date.now();
+        logPerformanceEvent('shopping', 'page_loading_overlay_shown', {
+          sinceScreenMountMs: screenMountedAtRef.current === null ? null : Date.now() - screenMountedAtRef.current,
+        });
+      }
+      return;
     }
-    return [...startsWith, ...contains].slice(0, MAX_SUGGESTIONS);
-  }, [newItemText, catalog]);
+    if (overlayShownAtRef.current !== null) {
+      logPerformanceEvent('shopping', 'page_loading_overlay_hidden', {
+        visibleForMs: Date.now() - overlayShownAtRef.current,
+      });
+      overlayShownAtRef.current = null;
+    } else if (pageLoading && suggestionQuery) {
+      if (!overlaySuppressedRef.current) {
+        logPerformanceEvent('shopping', 'page_loading_overlay_suppressed_for_search', {
+          queryLength: suggestionQuery.length,
+        });
+      }
+      overlaySuppressedRef.current = true;
+    } else {
+      overlaySuppressedRef.current = false;
+    }
+  }, [pageOverlayVisible, pageLoading, suggestionQuery]);
 
-  const toggleCollapse = (dept: string) => {
+  useEffect(() => {
+    if (suggestionsLoading) {
+      if (suggestionSpinnerShownAtRef.current === null) {
+        suggestionSpinnerShownAtRef.current = Date.now();
+        logPerformanceEvent('shopping', 'suggestion_spinner_shown', {
+          queryLength: suggestionQuery.length,
+          catalogReady,
+          catalogLoading,
+        });
+      }
+      return;
+    }
+    if (suggestionSpinnerShownAtRef.current !== null) {
+      logPerformanceEvent('shopping', 'suggestion_spinner_hidden', {
+        visibleForMs: Date.now() - suggestionSpinnerShownAtRef.current,
+      });
+      suggestionSpinnerShownAtRef.current = null;
+    }
+  }, [suggestionsLoading, suggestionQuery.length, catalogReady, catalogLoading]);
+
+  const toggleCollapse = useCallback((dept: string) => {
     setCollapsedDepts(prev => ({
       ...prev,
       [dept]: !prev[dept],
     }));
-  };
+  }, []);
 
   const handleShare = async () => {
     if (items.length === 0) {
@@ -520,7 +1211,10 @@ export default function ShoppingScreen() {
       return;
     }
 
-    const shareText = formatShoppingListShareText(items);
+    const shareText = formatShoppingListShareText(items.map(item => ({
+      ...item,
+      checked: checkedByDept.get(shoppingItemDepartment(item))?.has(item.id) ?? false,
+    })));
     const shared = await shareNative(t('shopping.shareTitle'), shareText);
     if (!shared) {
       await copyRecipeToClipboard(shareText);
@@ -543,22 +1237,32 @@ export default function ShoppingScreen() {
     if (action === 'clearAll') await performClearAll();
   };
 
-  // List row: stable callbacks and precomputed texts, so a tap does not re-render all rows
-  const renderShoppingItem = useCallback(({ item }: { item: ShoppingItem }) => {
-    const { displayName, displayQuantity } = displayById.get(item.id) ?? { displayName: item.name, displayQuantity: '' };
-    return (
-      <ShoppingItemRow
-        item={item}
-        displayName={displayName}
-        displayQuantity={displayQuantity}
-        onToggle={handleToggle}
-        onEditQuantity={openQuantityEdit}
-        onDelete={handleDelete}
-      />
-    );
-  }, [displayById, handleToggle, openQuantityEdit, handleDelete]);
+  // One virtualized list row per department, with its accordion and ingredient rows in the same card.
+  const renderDepartmentCard = useCallback(({ item: section }: { item: DepartmentSection }) => (
+    <ShoppingDepartmentCard
+      section={section}
+      checkedIds={checkedByDept.get(section.department) ?? EMPTY_CHECKED_IDS}
+      displayById={displayById}
+      collapsed={Boolean(collapsedDepts[section.department])}
+      first={displayedSections[0]?.department === section.department}
+      onToggleCollapse={toggleCollapse}
+      onToggle={handleToggle}
+      onEditQuantity={openQuantityEdit}
+      onDelete={handleDelete}
+    />
+  ), [
+    collapsedDepts,
+    checkedByDept,
+    displayedSections,
+    displayById,
+    handleDelete,
+    handleToggle,
+    openQuantityEdit,
+    toggleCollapse,
+  ]);
 
   return (
+    <Profiler id="shopping_screen" onRender={onShoppingScreenRender}>
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.mainWrapper}>
         {/* Header */}
@@ -618,11 +1322,12 @@ export default function ShoppingScreen() {
                 placeholder={t('shopping.addCustomPlaceholder')}
                 value={newItemText}
                 onChangeText={text => {
+                  searchChangedAtRef.current = Date.now();
                   setNewItemText(text);
                   // Resets the manual override if the text is cleared
                   if (!text.trim()) setManualDeptOverride(null);
                 }}
-                onFocus={loadCatalog}
+                onFocus={handleCatalogFocus}
                 onSubmitEditing={handleAddManual}
                 returnKeyType="done"
               />
@@ -636,7 +1341,11 @@ export default function ShoppingScreen() {
             </View>
 
             {/* Suggestions from ingredients and ready meals, while typing */}
-            {suggestions.length > 0 && (
+            {newItemText.trim().length > 0 && suggestionsLoading ? (
+              <View style={[styles.suggestionsList, styles.suggestionsLoading]}>
+                <Spinner icon="cart" />
+              </View>
+            ) : suggestions.length > 0 ? (
               <View style={styles.suggestionsList}>
                 {suggestions.map(entry => (
                   <TouchableOpacity
@@ -657,7 +1366,7 @@ export default function ShoppingScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
-            )}
+            ) : null}
 
             {/* Smart department badge indicator with change button */}
             {newItemText.trim().length > 0 && (
@@ -713,12 +1422,11 @@ export default function ShoppingScreen() {
           )}
         </View>
 
-        {/* SectionList divided by Departments */}
-        <TabSectionList
-          sections={displayedSections}
-          keyExtractor={item => item.id}
+        {/* One card per department, with its accordion and shopping items together */}
+        <TabFlatList
+          data={displayedSections}
+          keyExtractor={section => section.department}
           contentContainerStyle={styles.listContent}
-          stickySectionHeadersEnabled={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
@@ -726,55 +1434,10 @@ export default function ShoppingScreen() {
               onRefresh={handleRefresh}
               tintColor={colors.primary}
               colors={[colors.primary]}
+              progressBackgroundColor={colors.surface}
             />
           }
-          renderSectionHeader={({ section }) => {
-            const deptColors = departmentColors(section.department, isDark);
-            const iconName =
-              (DEPARTMENT_ICONS[section.department] as any) || 'basket-outline';
-            const isCollapsed = Boolean(collapsedDepts[section.department]);
-
-            return (
-              <View style={[styles.sectionHeaderWrapper, displayedSections[0]?.department === section.department && { marginTop: 0 }]}>
-                <TouchableOpacity
-                  style={[
-                    styles.sectionHeader,
-                    section.isAllChecked && styles.sectionHeaderAllChecked,
-                  ]}
-                  onPress={() => toggleCollapse(section.department)}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.sectionIconCircle, { backgroundColor: deptColors.bg }]}>
-                    <Ionicons name={iconName} size={icon.md} color={deptColors.text} />
-                  </View>
-
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.sectionTitleRow}>
-                      <Text style={styles.sectionTitle}>{t('shoppingDepartments.' + section.department, { defaultValue: section.department })}</Text>
-                      {section.isAllChecked && (
-                        <View style={styles.completedBadge}>
-                          <Ionicons name="checkmark" size={11} color={colors.onPrimary} />
-                          <Text style={styles.completedBadgeText}>{t('shopping.completed')}</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text style={styles.sectionSubtitle}>
-                      {t('shopping.itemsTaken', { checked: section.checkedCount, total: section.total })}
-                    </Text>
-                  </View>
-
-                  <View style={styles.collapseBtn}>
-                    <Ionicons
-                      name={isCollapsed ? 'chevron-down' : 'chevron-up'}
-                      size={icon.md}
-                      color={colors.textMuted}
-                    />
-                  </View>
-                </TouchableOpacity>
-              </View>
-            );
-          }}
-          renderItem={renderShoppingItem}
+          renderItem={renderDepartmentCard}
           ListEmptyComponent={
             <EmptyState
               icon="basket-outline"
@@ -848,6 +1511,8 @@ export default function ShoppingScreen() {
         {/* Floating Toast Notification */}
         {feedbackToast && <Toast message={feedbackToast} />}
       </View>
+      {/* Keep the typed query and its loading feedback visible while the first list read is pending. */}
+      {pageOverlayVisible && <PageLoadingOverlay icon="cart-outline" />}
       <CenterDialog visible={pendingAction !== null} onClose={() => setPendingAction(null)}>
         <View style={styles.confirmSheet}>
           <Text style={styles.confirmTitle}>
@@ -883,62 +1548,66 @@ export default function ShoppingScreen() {
                 return (
                   <Pill
                     key={`${quick.amount}-${quick.unit}`}
-                    label={`${quick.amount} ${quickUnit}`}
+                    label={quickUnit ? `${quick.amount} ${quickUnit}` : String(quick.amount)}
                     size="M"
-                    onPress={() => addWithQuickQuantity(quantityTarget.name, quick.amount, quick.unit)}
+                    onPress={() => selectQuickQuantity(quick.amount, quick.unit)}
                   />
                 );
               })}
             </View>
           )}
-          <View style={styles.qtyInputRow}>
-            <AppTextField
-              style={styles.qtyAmountInput}
-              value={qtyAmountText}
-              onChangeText={setQtyAmountText}
-              keyboardType="decimal-pad"
-              placeholder="1"
-            />
-            <TouchableOpacity
-              style={[styles.input, styles.qtyUnitInput, styles.qtyUnitSelect]}
-              onPress={() => setUnitMenuOpen(open => !open)}
-              activeOpacity={0.7}
+          <Card elevation={1} padding="lg" style={styles.quantityManualCard}>
+            <Text style={styles.manualQuantityHint}>{t('shopping.manualQuantityHint')}</Text>
+            <View style={styles.qtyInputRow}>
+              <CircleButton
+                icon="remove"
+                size="S"
+                variant="outline"
+                onPress={() => adjustQuantityAmount(-1)}
+                disabled={parsedQtyAmount === null || parsedQtyAmount <= 0}
+                accessibilityLabel={t('common.decrease')}
+              />
+              <AppTextField
+                style={styles.qtyAmountInput}
+                value={qtyAmountText}
+                onChangeText={setQtyAmountText}
+                keyboardType="decimal-pad"
+                placeholder="1"
+              />
+              <CircleButton
+                icon="add"
+                size="S"
+                variant="outline"
+                onPress={() => adjustQuantityAmount(1)}
+                accessibilityLabel={t('common.increase')}
+              />
+            </View>
+            <Select
+              value={qtyUnitText}
+              options={sortUnitOptions(['', ...SHOPPING_UNITS].map(unit => ({
+                value: unit,
+                label: unitLabel(unit, t, unitCount(parsedQtyAmount)) || t('shopping.unitNone'),
+              })), i18n.language)}
+              onChange={setQtyUnitText}
               accessibilityLabel={t('shopping.quantityUnit')}
-            >
-              <Text style={styles.qtyUnitText} numberOfLines={1}>
-                {unitLabel(qtyUnitText, t) || t('shopping.unitNone')}
-              </Text>
-              <Ionicons name={unitMenuOpen ? 'chevron-up' : 'chevron-down'} size={icon.xs} color={colors.textMuted} />
-            </TouchableOpacity>
+              size="M"
+              sheet
+              sheetTitle={t('shopping.quantityUnit')}
+            />
+          </Card>
+          <View style={styles.quantityActions}>
             <Button
+              size="XL"
+              variant="primary"
               label={quantityTarget?.mode === 'add' ? t('common.add') : t('shopping.quantitySave')}
               onPress={confirmQuantity}
             />
-          </View>
-          {unitMenuOpen && (
-            <ScrollView style={styles.unitMenu} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-              {['', ...SHOPPING_UNITS].map(unit => {
-                const active = qtyUnitText === unit;
-                return (
-                  <TouchableOpacity
-                    key={unit || 'none'}
-                    style={[styles.unitOption, active && styles.unitOptionActive]}
-                    onPress={() => {
-                      setQtyUnitText(unit);
-                      setUnitMenuOpen(false);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[styles.unitOptionText, active && styles.unitOptionTextActive]}>
-                      {unitLabel(unit, t) || t('shopping.unitNone')}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          )}
-          <View style={styles.confirmRow}>
-            <Button variant="secondary" label={t('common.cancel')} onPress={() => setQuantityTarget(null)} />
+            <Button
+              size="XL"
+              variant="ghost"
+              label={t('common.cancel')}
+              onPress={() => setQuantityTarget(null)}
+            />
           </View>
         </View>
       </CenterDialog>
@@ -948,6 +1617,7 @@ export default function ShoppingScreen() {
         onSaved={loadItems}
       />
     </SafeAreaView>
+    </Profiler>
   );
 }
 
@@ -994,6 +1664,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surfaceAlt,
     overflow: 'hidden',
+  },
+  suggestionsLoading: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   suggestionRow: {
     flexDirection: 'row',
@@ -1043,24 +1718,24 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingBottom: 36,
     paddingTop: space.xs,
   },
-  sectionHeaderWrapper: {
-    marginTop: space.xl,
-    marginBottom: space.sm,
+  departmentCard: {
+    marginTop: space.md,
+    marginBottom: space.md,
+    overflow: 'hidden',
+  },
+  firstDepartmentCard: {
+    marginTop: 0,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.lg,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
     paddingVertical: 9,
     paddingHorizontal: space.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   sectionHeaderAllChecked: {
     backgroundColor: colors.surfaceAlt,
-    borderColor: colors.borderStrong,
   },
   sectionIconCircle: {
     width: 32,
@@ -1103,16 +1778,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   collapseBtn: {
     padding: space.xs,
   },
-  itemCard: {
+  itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: space.xxl,
     paddingHorizontal: space.xxxl,
-    marginBottom: space.md,
   },
-  itemCardChecked: {
+  itemRowChecked: {
     backgroundColor: colors.surfaceAlt,
-    borderColor: colors.border,
+  },
+  itemRowSeparated: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   checkArea: {
     flexDirection: 'row',
@@ -1161,17 +1838,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   qtyProductName: { fontSize: text.page, fontWeight: '800', color: colors.text, marginBottom: space.md },
   quickPillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.huge },
-  qtyInputRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.huge },
-  // Fixed height: no vertical padding from the base button, otherwise the text drops relative to the center
-  qtyAmountInput: { width: 96 },
-  qtyUnitInput: { flex: 1, height: 44 },
-  qtyUnitSelect: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.xl },
-  qtyUnitText: { fontSize: text.body, color: colors.text, flexShrink: 1 },
-  unitMenu: { maxHeight: 240, marginTop: -12, marginBottom: space.xxxl, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  unitOption: { paddingHorizontal: space.xxl, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  unitOptionActive: { backgroundColor: colors.primarySoft },
-  unitOptionText: { fontSize: text.body, color: colors.text },
-  unitOptionTextActive: { fontWeight: '700', color: colors.primaryText },
+  quantityManualCard: { marginBottom: space.huge },
+  manualQuantityHint: { fontSize: text.caption, color: colors.textMuted, marginBottom: space.md },
+  qtyInputRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md },
+  qtyAmountInput: { flex: 1 },
   // Same width and height for both empty-state buttons
   modalCard: { padding: 18 },
   modalHeader: {
@@ -1216,4 +1886,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   confirmTitle: { fontSize: text.page, fontWeight: '700', color: colors.text, marginBottom: space.md },
   confirmBody: { fontSize: text.body, lineHeight: 20, color: colors.textSecondary, marginBottom: space.huge },
   confirmRow: { flexDirection: 'row', gap: space.lg, justifyContent: 'flex-end' },
+  quantityActions: { gap: space.md },
 });

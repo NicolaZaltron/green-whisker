@@ -249,28 +249,74 @@ export default function ExploreScreen() {
   // Debounced search query for butter-smooth typing on mobile
   const debouncedQuery = useDebounce(searchQuery, 150);
 
-  // Filter recipes using Fuse.js fuzzy engine + category + advanced filters
-  const filteredRecipes = useMemo(() => {
-    const combinedFilters: AdvancedFilterOptions = {
-      ...filters,
-      sottocategoria: selectedSubCategory !== ALL_OPTION ? selectedSubCategory : (filters.sottocategoria || null),
-      mealSlot: mealSlotFilter !== ALL_OPTION ? mealSlotFilter as AdvancedFilterOptions['mealSlot'] : null,
-    };
-    const matched = searchRecipes(debouncedQuery, selectedCategory, combinedFilters)
-      .filter(r => originFilter === ALL_OPTION || (r.origin ?? 'file') === originFilter)
-      .filter(r => sourceFilter === ALL_OPTION || r.source === sourceFilter)
-      .filter(r => seasonFilter === ALL_OPTION || (Array.isArray(r.seasons) && r.seasons.includes(seasonFilter as any)))
-      .filter(r => matchesDiet(r, variantsByBase.get(r.id) ?? [], dietFilter))
-      .filter(r => !favoritesOnly || isFavorite(r.id));
-    // While searching the results keep the relevance order; otherwise the chosen order applies
-    return debouncedQuery.trim() ? matched : sortRecipes(matched, recipeSort);
-  // catalogVersion: the catalog is updated in place, the dependency forces recomputation
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, selectedCategory, selectedSubCategory, filters, dietFilter, originFilter, sourceFilter, seasonFilter, mealSlotFilter, catalogVersion, variantsByBase, recipeSort, favoritesOnly, isFavorite]);
+  // Defer the inputs, not only the rendered list: Fuse and the filters themselves run over the catalog.
+  const recipeFilterRequest = useMemo(() => ({
+    query: debouncedQuery,
+    category: selectedCategory,
+    subcategory: selectedSubCategory,
+    filters,
+    dietFilter,
+    originFilter,
+    sourceFilter,
+    seasonFilter,
+    mealSlotFilter,
+    catalogVersion,
+    variantsByBase,
+    recipeSort,
+    favoritesOnly,
+    isFavorite,
+  }), [
+    debouncedQuery,
+    selectedCategory,
+    selectedSubCategory,
+    filters,
+    dietFilter,
+    originFilter,
+    sourceFilter,
+    seasonFilter,
+    mealSlotFilter,
+    catalogVersion,
+    variantsByBase,
+    recipeSort,
+    favoritesOnly,
+    isFavorite,
+  ]);
+  const deferredFilterRequest = useDeferredValue(recipeFilterRequest);
 
-  // The list follows the filters with lower priority, so touches on selectors stay responsive
-  const deferredRecipes = useDeferredValue(filteredRecipes);
-  const listLoading = deferredRecipes !== filteredRecipes;
+  const filteredRecipes = useMemo(() => {
+    const {
+      query,
+      category,
+      subcategory,
+      filters: requestedFilters,
+      dietFilter: requestedDiet,
+      originFilter: requestedOrigin,
+      sourceFilter: requestedSource,
+      seasonFilter: requestedSeason,
+      mealSlotFilter: requestedMealSlot,
+      variantsByBase: requestedVariants,
+      recipeSort: requestedSort,
+      favoritesOnly: requestedFavoritesOnly,
+      isFavorite: checkFavorite,
+    } = deferredFilterRequest;
+    const combinedFilters: AdvancedFilterOptions = {
+      ...requestedFilters,
+      sottocategoria: subcategory !== ALL_OPTION ? subcategory : (requestedFilters.sottocategoria || null),
+      mealSlot: requestedMealSlot !== ALL_OPTION ? requestedMealSlot as AdvancedFilterOptions['mealSlot'] : null,
+    };
+    const matched = searchRecipes(query, category, combinedFilters)
+      .filter(r => requestedOrigin === ALL_OPTION || (r.origin ?? 'file') === requestedOrigin)
+      .filter(r => requestedSource === ALL_OPTION || r.source === requestedSource)
+      .filter(r => requestedSeason === ALL_OPTION || (Array.isArray(r.seasons) && r.seasons.includes(requestedSeason as any)))
+      .filter(r => matchesDiet(r, requestedVariants.get(r.id) ?? [], requestedDiet))
+      .filter(r => !requestedFavoritesOnly || checkFavorite(r.id));
+    // While searching the results keep the relevance order; otherwise the chosen order applies
+    return query.trim() ? matched : sortRecipes(matched, requestedSort);
+  }, [deferredFilterRequest]);
+
+  // Filtering and rendering update at lower priority, so selectors remain responsive on large catalogs.
+  const deferredRecipes = filteredRecipes;
+  const listLoading = deferredFilterRequest !== recipeFilterRequest;
 
   // Responsive column count calculation
   const numColumns = useMemo(() => {

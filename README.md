@@ -226,8 +226,25 @@ npm install -g eas-cli
 eas login
 
 # 3. Trigger the preview build
-eas build -p android --profile preview
+npx eas-cli@latest build -p android --profile preview
 ```
+
+### Environment Variables (`.env` / Supabase & Gemini)
+
+Because `.env` is gitignored, **EAS cloud builds do not include `EXPO_PUBLIC_*` keys by default**:
+
+- **APK without keys (recommended)**: run `npx eas-cli@latest build --profile preview`. Configure Supabase/Gemini later in-app (via **Settings → Cloud Sync → Upload JSON config** or **Backup & Restore**).
+- **APK with keys baked in (EAS cloud)**: push the variables to EAS for the `preview` environment first, then build:
+  ```bash
+  npx eas-cli@latest env:create --name EXPO_PUBLIC_SUPABASE_URL --value "https://..." --environment preview --visibility plaintext
+  npx eas-cli@latest env:create --name EXPO_PUBLIC_SUPABASE_KEY --value "..." --environment preview --visibility plaintext
+  npx eas-cli@latest env:create --name EXPO_PUBLIC_GEMINI_API_KEY --value "..." --environment preview --visibility sensitive
+  npx eas-cli@latest build --profile preview
+  ```
+- **Local build (reads local `.env`)**:
+  ```bash
+  npx eas-cli@latest build --profile preview --local
+  ```
 
 ---
 

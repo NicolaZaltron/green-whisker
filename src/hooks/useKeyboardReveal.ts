@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import type { FocusEvent } from 'react-native';
+import { ANDROID_KEYBOARD_SUGGESTION_BAR_CLEARANCE } from '../constants/keyboard';
 import { space } from '../theme/tokens';
 
 type Scroller = { scrollTo: (opts: { y: number; animated: boolean }) => void };
@@ -18,7 +19,8 @@ export function useKeyboardReveal(scrollRef: React.RefObject<Scroller | null>) {
     const keyboardTop = keyboardTopRef.current;
     if (!field || keyboardTop === null) return;
     field.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h - keyboardTop;
+      const keyboardClearance = Platform.OS === 'android' ? ANDROID_KEYBOARD_SUGGESTION_BAR_CLEARANCE : 0;
+      const overlap = y + h - (keyboardTop - keyboardClearance);
       if (overlap > 0) scrollRef.current?.scrollTo({ y: scrollYRef.current + overlap + space.xxl, animated: true });
     });
   }, [scrollRef]);

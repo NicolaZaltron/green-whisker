@@ -6,6 +6,8 @@ import { ModalHeader } from '../ui/ModalHeader';
 import { ListRow } from '../ui/ListRow';
 import { Toggle } from '../ui/Toggle';
 import { Button } from '../ui/Button';
+import { Select } from '../ui/Select';
+import { Card } from '../ui/Card';
 import { InlineNotice } from '../ui/InlineNotice';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -13,6 +15,7 @@ import { space, text } from '../../theme/tokens';
 import type { Reminder, ReminderPresetId } from '../../types/reminder';
 import type { RemindersController } from '../../hooks/useReminders';
 import { createB12Preset, createOmega3Preset, createWaterPreset, createCustomReminder } from '../../services/remindersService';
+import { getReengagementPreferences, saveReengagementPreferences, type ReengagementPreferences } from '../../services/reengagementService';
 import { ReminderEditorView } from './ReminderEditorView';
 
 export interface RemindersModalProps {
@@ -34,6 +37,7 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const [view, setView] = useState<ViewState>(LIST_VIEW);
+  const [reengagementPrefs, setReengagementPrefs] = useState<ReengagementPreferences>({ enabled: true, days: 2 });
 
   // Reset to the list when the modal closes (state adjusted during render, not in an effect)
   const [prevVisible, setPrevVisible] = useState(visible);
@@ -62,8 +66,12 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
     if (!visible) return;
     let cancelled = false;
     void (async () => {
-      const list = await controllerRef.current.refresh();
+      const [list, rPrefs] = await Promise.all([
+        controllerRef.current.refresh(),
+        getReengagementPreferences(),
+      ]);
       if (cancelled) return;
+      setReengagementPrefs(rPrefs);
       if (initialPreset) {
         const existing = list.find(r => r.presetId === initialPreset);
         setView(
@@ -151,6 +159,70 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
               </InlineNotice>
             ) : null}
 
+            <View style={styles.reengagementSection}>
+              <Card elevation={1} padding="none">
+                <ListRow
+                  variant="divider"
+                  title={t('reengagement.settings.title')}
+                  subtitle={t('reengagement.settings.subtitle')}
+                  trailing={
+                    <Toggle
+                      value={reengagementPrefs.enabled}
+                      onValueChange={enabled => {
+                        setReengagementPrefs(prev => ({ ...prev, enabled }));
+                        void saveReengagementPreferences({ enabled });
+                      }}
+                      accessibilityLabel={t('reengagement.settings.title')}
+                    />
+                  }
+                />
+                {reengagementPrefs.enabled && (
+                  <View style={styles.daysRow}>
+                    <Text style={styles.daysLabel}>{t('reengagement.settings.daysLabel')}</Text>
+                    <Select
+                      value={String(reengagementPrefs.days)}
+                      options={[1, 2, 3, 5, 7].map(days => ({
+                        value: String(days),
+                        label: t('reengagement.settings.daysOption', { count: days }),
+                      }))}
+                      onChange={value => {
+                        const days = Number(value);
+                        setReengagementPrefs(prev => ({ ...prev, days }));
+                        void saveReengagementPreferences({ days });
+                      }}
+                      accessibilityLabel={t('reengagement.settings.daysLabel')}
+                      size="M"
+                    />
+                  </View>
+                )}
+              </Card>
+            </View>
+
+            {/* List of reminders */}
+            {reminders.length === 0 ? (
+              <Text style={styles.emptyText}>{t('nutrition.reminders.empty')}</Text>
+            ) : (
+              <View style={styles.list}>
+                {reminders.map(r => (
+                  <ListRow
+                    key={r.id}
+                    title={r.name}
+                    subtitle={formatSubtitle(r)}
+                    onPress={() => openEditor(r, false)}
+                    trailing={
+                      <Toggle
+                        value={r.enabled}
+                        onValueChange={enabled => {
+                          void controller.toggle(r.id, enabled);
+                        }}
+                        accessibilityLabel={`${r.name} toggle`}
+                      />
+                    }
+                  />
+                ))}
+              </View>
+            )}
+
             {/* Quick presets, only for those not configured yet */}
             <View style={styles.presetsRow}>
               {!reminders.some(r => r.presetId === 'b12') ? (
@@ -180,33 +252,6 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
                   onPress={() => openEditor(makePreset('water'), true)}
                 />
               ) : null}
-            </View>
-
-            {/* List of reminders */}
-            {reminders.length === 0 ? (
-              <Text style={styles.emptyText}>{t('nutrition.reminders.empty')}</Text>
-            ) : (
-              <View style={styles.list}>
-                {reminders.map(r => (
-                  <ListRow
-                    key={r.id}
-                    title={r.name}
-                    subtitle={formatSubtitle(r)}
-                    onPress={() => openEditor(r, false)}
-                    trailing={
-                      <Toggle
-                        value={r.enabled}
-                        onValueChange={enabled => {
-                          void controller.toggle(r.id, enabled);
-                        }}
-                        accessibilityLabel={`${r.name} toggle`}
-                      />
-                    }
-                  />
-                ))}
-              </View>
-            )}
-
             <Button
               variant="primary"
               size="M"
@@ -214,6 +259,7 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
               label={t('nutrition.reminders.add')}
               onPress={() => openEditor(createCustomReminder(''), true)}
             />
+            </View>
           </ScrollView>
         </>
       )}
@@ -228,14 +274,11 @@ const makeStyles = (colors: Palette) =>
       paddingBottom: space.huge,
       gap: space.xl,
     },
-    // Button has its own horizontal padding (space.huge): pull it back so its label aligns with the notice text
     noticeAction: {
-      alignSelf: 'flex-start',
-      marginLeft: -space.huge,
+      alignSelf: 'center',
     },
     presetsRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+      flexDirection: 'column',
       gap: space.md,
     },
     emptyText: {
@@ -247,4 +290,7 @@ const makeStyles = (colors: Palette) =>
     list: {
       gap: space.md,
     },
+    reengagementSection: { marginTop: space.md },
+    daysRow: { gap: space.md, paddingHorizontal: space.xxxl, paddingVertical: space.xl },
+    daysLabel: { fontSize: text.caption, color: colors.textMuted, fontWeight: '600' },
   });

@@ -285,7 +285,7 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
 
         {loading ? (
           <View style={styles.center}>
-            <Spinner />
+            <Spinner icon="cart" />
           </View>
         ) : rows.length === 0 || !hasPlannedMeals ? (
           <View style={styles.center}>

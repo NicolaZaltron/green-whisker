@@ -32,7 +32,6 @@ interface SeedJsonEntryWithId extends SeedJsonEntry {
 }
 
 function loadSeedItems(): (IngredientInput & { id: string })[] {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const SEED = require('../data/ingredients.seed.json') as SeedJsonEntryWithId[];
   return SEED.map(entry => ({
     id: entry.id,
@@ -51,6 +50,7 @@ function loadSeedItems(): (IngredientInput & { id: string })[] {
   }));
 }
 
+// v21: adds mozzarellina with mozzarella's nutrition values.
 // v19: many ingredients updated with edible alone tag.
 // v18: 36 ingredients updated, 34 of them now edible alone (vegetables such as potato, pumpkin, spinach, eggplant).
 // v17: revised seed with nutrients per 100 g and per serving, 980 ingredients, provenance and reliability.
@@ -60,7 +60,7 @@ function loadSeedItems(): (IngredientInput & { id: string })[] {
 // v10: curated stable ids (readable), aliases and i18n translations for ingredients.
 // Note: the v11 reseed deletes planned meals linked to ingredients (the ingredient_ids change).
 // Version of this seed in seed_meta: bump it when the seed changes
-export const INGREDIENTS_SEED_VERSION = 20;
+export const INGREDIENTS_SEED_VERSION = 21;
 
 /**
  * Upserts the seed ingredients by id when the seed version changes. Nothing is deleted: planned entries and

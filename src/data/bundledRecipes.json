@@ -4913,6 +4913,95 @@
     "origin": "bundled"
   },
   {
+    "id": "gnocchi-al-gorgonzola-e-noci",
+    "title": "Gnocchi al gorgonzola e noci",
+    "source": "Green Whisker",
+    "url": null,
+    "image": null,
+    "category": "CAT_GNOCCHI",
+    "macro_category": "MACRO_PRIMI_E_CEREALI",
+    "subcategory": "CAT_GNOCCHI",
+    "difficulty": "easy",
+    "servings": 2,
+    "servings_text": "2 porzioni",
+    "times": {
+      "total_minutes": 20,
+      "prep_time": null,
+      "cook_time": null,
+      "display_time": "20 minuti"
+    },
+    "ingredients": [
+      "350 grammi Gnocchi di patate",
+      "120 grammi Gorgonzola",
+      "30 grammi Noci",
+      "50 millilitri Panna da cucina",
+      "q.b. Pepe nero"
+    ],
+    "detailed_ingredients": [
+      {
+        "section": "Principale",
+        "text": "350 grammi Gnocchi di patate",
+        "amount": 350,
+        "unit": "grammi",
+        "ingredient": "Gnocchi di patate",
+        "ingredient_id": "potato_gnocchi"
+      },
+      {
+        "section": "Principale",
+        "text": "120 grammi Gorgonzola",
+        "amount": 120,
+        "unit": "grammi",
+        "ingredient": "Gorgonzola",
+        "ingredient_id": "gorgonzola"
+      },
+      {
+        "section": "Principale",
+        "text": "30 grammi Noci",
+        "amount": 30,
+        "unit": "grammi",
+        "ingredient": "Noci",
+        "ingredient_id": "walnut"
+      },
+      {
+        "section": "Principale",
+        "text": "50 millilitri Panna da cucina",
+        "amount": 50,
+        "unit": "millilitri",
+        "ingredient": "Panna da cucina",
+        "ingredient_id": "cooking_cream"
+      },
+      {
+        "section": "Principale",
+        "text": "q.b. Pepe nero",
+        "amount": null,
+        "unit": "",
+        "ingredient": "Pepe nero",
+        "ingredient_id": "black_pepper"
+      }
+    ],
+    "instructions": [
+      "Tritate grossolanamente le noci e tostatele per un paio di minuti in una padella asciutta, poi tenetele da parte.",
+      "Scaldate la panna a fuoco basso, unite il gorgonzola a pezzetti e mescolate finché si scioglie. Spegnete senza far bollire la salsa.",
+      "Cuocete gli gnocchi in acqua bollente salata; quando vengono a galla trasferiteli nella padella con la salsa. Mescolate, aggiungendo poca acqua di cottura se serve, completate con pepe e noci e servite subito."
+    ],
+    "tips": [
+      "Assaggiate la salsa prima di aggiungere sale: il gorgonzola è già saporito."
+    ],
+    "tags": [
+      "VEGETARIANO",
+      "PASTA FRESCA"
+    ],
+    "recommended_slot": "pranzo_cena",
+    "is_complete_plate": false,
+    "seasons": [
+      "inverno",
+      "primavera",
+      "estate",
+      "autunno"
+    ],
+    "origin": "bundled"
+  },
+  {
     "id": "spatzle-con-panna-e-speck",
     "title": "Spatzle con panna e speck",
     "source": "Green Whisker",

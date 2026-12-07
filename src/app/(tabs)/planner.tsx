@@ -18,6 +18,7 @@ import { Button } from '../../components/ui/Button';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { Spinner } from '../../components/ui/Spinner';
+import { PageLoadingOverlay } from '../../components/ui/PageLoadingOverlay';
 import { Toast } from '../../components/ui/Toast';
 import { cardRadius, radius, size as sizes, space, text, icon as iconSize } from '../../theme/tokens';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +36,8 @@ import {
   updateMealPlanEntryDetailed,
   deleteMealPlanEntry,
   deleteMealPlanForDates,
+  deleteAllMealPlans,
+  getMealPlanCount,
   type MealPlanDetailInput,
 } from '../../db/database';
 import { listIngredients } from '../../db/ingredientsDb';
@@ -107,8 +110,13 @@ export default function PlannerScreen() {
   const todayStr = useMemo(() => toLocalDateString(new Date()), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [plans, setPlans] = useState<MealPlanEntry[]>([]);
+  const [hasAnyPlan, setHasAnyPlan] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [readyMeals, setReadyMeals] = useState<ReadyMeal[]>([]);
+  const [plansReady, setPlansReady] = useState(false);
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const pageLoading = !plansReady || !preferencesReady;
+  const hasFocusedPlannerRef = useRef(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showConfirmRegen, setShowConfirmRegen] = useState(false);
@@ -137,8 +145,12 @@ export default function PlannerScreen() {
   const rangeFrom = weekDays[0]?.dateString;
   const rangeTo = weekDays[weekDays.length - 1]?.dateString;
   const loadPlans = useCallback(async () => {
-    const list = await getMealPlans(rangeFrom && rangeTo ? { fromDate: rangeFrom, toDate: rangeTo } : undefined);
+    const [list, planCount] = await Promise.all([
+      getMealPlans(rangeFrom && rangeTo ? { fromDate: rangeFrom, toDate: rangeTo } : undefined),
+      getMealPlanCount(),
+    ]);
     setPlans(prev => (sameEntries(prev, list) ? prev : list));
+    setHasAnyPlan(planCount > 0);
     return list;
   }, [rangeFrom, rangeTo]);
   const loadPlansRef = useRef(loadPlans);
@@ -148,8 +160,20 @@ export default function PlannerScreen() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const list = await getMealPlans(rangeFrom && rangeTo ? { fromDate: rangeFrom, toDate: rangeTo } : undefined);
-      if (active) setPlans(prev => (sameEntries(prev, list) ? prev : list));
+      try {
+        const [list, planCount] = await Promise.all([
+          getMealPlans(rangeFrom && rangeTo ? { fromDate: rangeFrom, toDate: rangeTo } : undefined),
+          getMealPlanCount(),
+        ]);
+        if (active) {
+          setPlans(prev => (sameEntries(prev, list) ? prev : list));
+          setHasAnyPlan(planCount > 0);
+        }
+      } catch (e) {
+        console.warn('Caricamento piano settimanale non riuscito', e);
+      } finally {
+        if (active) setPlansReady(true);
+      }
     })();
     return () => { active = false; };
   }, [rangeFrom, rangeTo]);
@@ -173,47 +197,73 @@ export default function PlannerScreen() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
 
-  // Ingredients and ready meals: loaded on mount and reloaded on every catalog change.
-  // IngredientsModal (menu) calls refreshCatalog via onChanged, which increments catalogVersion.
+  // Supplementary planner data loads in idle time; weekly entries don't depend on it.
   useEffect(() => {
     let active = true;
-    (async () => {
-      const [ings, meals] = await Promise.all([listIngredients(), listReadyMeals()]);
-      if (!active) return;
-      // Loaded only on mount or on catalog change: the new reference is enough
-      setIngredients(ings);
-      setReadyMeals(meals);
-    })();
-    return () => { active = false; };
+    const cancelIdle = scheduleIdle(() => {
+      void (async () => {
+        try {
+          const [ings, meals] = await Promise.all([listIngredients(), listReadyMeals()]);
+          if (!active) return;
+          setIngredients(ings);
+          setReadyMeals(meals);
+        } catch (e) {
+          console.warn('Caricamento del catalogo planner non riuscito', e);
+        }
+      })();
+    });
+    return () => {
+      active = false;
+      cancelIdle();
+    };
   }, [catalogVersion]);
 
   // The planner changed on another device: reload the visible range (the sync applied meal_plan rows)
-  useEffect(() => onSyncApplied(entity => { if (entity === 'meal_plan') void loadPlansRef.current(); }), []);
+  useEffect(() => onSyncApplied(entity => {
+    if (entity === 'meal_plan') {
+      void loadPlansRef.current().catch(e => console.warn('Aggiornamento piano sincronizzato non riuscito', e));
+    }
+  }), []);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      // After the tab transition (InteractionManager was removed in RN 0.88), so it does not block the animation
-      const cancelIdle = scheduleIdle(() => {
-        (async () => {
-          const [, p] = await Promise.all([
-            loadPlansRef.current(),
-            getPlannerPreferences(),
-          ]);
-          if (!active) return;
-          setPrefs(p);
+      let cancelAutoGeneration = () => {};
+      if (hasFocusedPlannerRef.current) {
+        void loadPlansRef.current().catch(e => console.warn('Aggiornamento planner al ritorno non riuscito', e));
+      } else {
+        hasFocusedPlannerRef.current = true;
+      }
 
-          // Auto-generate on Monday (reads the plan by itself only if needed)
-          const result = await checkAndAutoGeneratePlan();
-          if (result.generated && active) {
-            await loadPlansRef.current();
-            showToast(t('planner.autoBanner', { count: result.entriesCount }));
+      // Read preferences after the transition; the current week is loaded separately by the range effect.
+      const cancelIdle = scheduleIdle(() => {
+        void (async () => {
+          try {
+            const p = await getPlannerPreferences();
+            if (!active) return;
+            setPrefs(p);
+            setPreferencesReady(true);
+
+            // Monday generation is non-essential for the first render: defer it to idle time.
+            cancelAutoGeneration = scheduleIdle(() => {
+              void checkAndAutoGeneratePlan()
+                .then(async result => {
+                  if (!result.generated || !active) return;
+                  await loadPlansRef.current();
+                  if (active) showToast(t('planner.autoBanner', { count: result.entriesCount }));
+                })
+                .catch(e => console.warn('Generazione automatica piano non riuscita', e));
+            });
+          } catch (e) {
+            console.warn('Inizializzazione planner non riuscita', e);
+            if (active) setPreferencesReady(true);
           }
         })();
       });
       return () => {
         active = false;
         cancelIdle();
+        cancelAutoGeneration();
       };
     }, [showToast, t])
   );
@@ -427,7 +477,7 @@ export default function PlannerScreen() {
   const [plannerRefreshing, setPlannerRefreshing] = useState(false);
   const handlePlannerRefresh = async () => {
     setPlannerRefreshing(true);
-    await syncNow().catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
+    await syncNow('planner_manual_refresh').catch(e => console.warn('Sincronizzazione manuale non riuscita', e));
     await loadPlans();
     setPlannerRefreshing(false);
   };
@@ -437,41 +487,48 @@ export default function PlannerScreen() {
       <View style={styles.mainWrapper}>
 
         {/* ─── Header ─── */}
-        <View style={styles.header}>
+        <View style={[styles.header, !(prefs?.showProgressBar ?? true) && styles.headerCompact]}>
           <ScreenHeader
             title={t('planner.title')}
             subtitle={weekLabel}
             actions={
-              <CircleButton size="M" variant="plain" icon="settings-outline" onPress={() => setShowPrefsModal(true)} accessibilityLabel={t('planner.preferencesModal.title')} />
+              <>
+                <CircleButton
+                  size="S"
+                  variant="plain"
+                  icon="chevron-back"
+                  onPress={() => setWeekOffset(o => Math.max(-1, o - 1))}
+                  disabled={weekOffset <= -1}
+                  accessibilityLabel={t('planner.prevWeek')}
+                />
+                <CircleButton
+                  size="S"
+                  variant="plain"
+                  icon="chevron-forward"
+                  onPress={() => setWeekOffset(o => Math.min(1, o + 1))}
+                  disabled={weekOffset >= 1}
+                  accessibilityLabel={t('planner.nextWeek')}
+                />
+                <CircleButton
+                  size="M"
+                  variant="plain"
+                  icon="settings-outline"
+                  onPress={() => setShowPrefsModal(true)}
+                  accessibilityLabel={t('planner.preferencesModal.title')}
+                />
+              </>
             }
           />
 
           {/* Progress bar */}
-          <View style={styles.progressRow}>
-            <View style={styles.progressBar}>
-              <ProgressBar value={maxMeals > 0 ? weekPlansCount / maxMeals : 0} />
+          {(prefs?.showProgressBar ?? true) && (
+            <View style={styles.progressRow}>
+              <View style={styles.progressBar}>
+                <ProgressBar value={maxMeals > 0 ? weekPlansCount / maxMeals : 0} />
+              </View>
+              <Text style={styles.progressLabel}>{t('planner.mealsCount', { count: weekPlansCount, max: maxMeals })}</Text>
             </View>
-            <Text style={styles.progressLabel}>{t('planner.mealsCount', { count: weekPlansCount, max: maxMeals })}</Text>
-          </View>
-        </View>
-
-        {/* ─── Week Navigation ─── */}
-        <View style={styles.weekNav}>
-          <CircleButton
-            size="S"
-            icon="chevron-back"
-            onPress={() => setWeekOffset(o => Math.max(-1, o - 1))}
-            disabled={weekOffset <= -1}
-            accessibilityLabel={t('planner.prevWeek')}
-          />
-          <Text style={styles.weekNavLabel}>{weekLabel}</Text>
-          <CircleButton
-            size="S"
-            icon="chevron-forward"
-            onPress={() => setWeekOffset(o => Math.min(1, o + 1))}
-            disabled={weekOffset >= 1}
-            accessibilityLabel={t('planner.nextWeek')}
-          />
+          )}
         </View>
 
         {/* ─── Days Bar ─── */}
@@ -525,40 +582,47 @@ export default function PlannerScreen() {
               </Text>
             </View>
 
-          {/* Plan / Delete buttons for current week */}
-          {weekOffset === 0 && (
-              <View style={styles.dayActionsInline}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'center' }}>
-                {isGenerating ? (
-                  <View style={styles.generatingBox}>
-                    <Spinner tone="onPrimary" />
-                  </View>
-                ) : (
-                  <Button
-                    icon="restaurant-outline"
-                    label={t('planner.planBtn')}
-                    onPress={() => setShowConfirmRegen(true)}
-                  />
-                )}
-                {weekPlansCount > 0 && (
-                  <Button
-                    variant="danger"
-                    icon="trash-outline"
-                    label={t('planner.deleteBtn')}
-                    onPress={() => setShowDeleteModal(true)}
-                    disabled={isGenerating}
-                  />
-                )}
-              </View>
+          {/* Plan this week, and delete options for any date range that has planned meals */}
+          <View style={styles.dayActionsInline}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'center' }}>
+              {weekOffset === 0 && (isGenerating ? (
+                <View style={styles.generatingBox}>
+                  <Spinner tone="onPrimary" />
+                </View>
+              ) : (
+                <Button
+                  icon="restaurant-outline"
+                  label={t('planner.planBtn')}
+                  onPress={() => setShowConfirmRegen(true)}
+                />
+              ))}
+              {(weekPlansCount > 0 || hasAnyPlan) && (
+                <CircleButton
+                  size="M"
+                  variant="danger"
+                  icon="trash-outline"
+                  accessibilityLabel={t('planner.deleteBtn')}
+                  onPress={() => setShowDeleteModal(true)}
+                  disabled={isGenerating}
+                />
+              )}
             </View>
-          )}
+          </View>
           </View>
         </View>
 
         <TabScrollView
           style={styles.scrollContent}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={plannerRefreshing} onRefresh={handlePlannerRefresh} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={plannerRefreshing}
+              onRefresh={handlePlannerRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+              progressBackgroundColor={colors.surface}
+            />
+          }
         >
           {/* All 4 slots of the day in canonical order */}
           {SLOT_ORDER.map(slot => {
@@ -598,11 +662,13 @@ export default function PlannerScreen() {
         {/* ─── Delete Modal ─── */}
         <PlannerDeleteModal
           visible={showDeleteModal}
+          canDeleteDay={selectedDayEntries > 0}
+          canDeleteWeek={weekPlansCount > 0}
           onDeleteDay={async () => {
             try {
               await deleteMealPlanForDates([selectedDate]);
               setShowDeleteModal(false);
-              loadPlans();
+              await loadPlans();
               showToast(t('planner.dayClearedToast'));
             } catch (e) {
               console.error('delete day error', e);
@@ -613,10 +679,21 @@ export default function PlannerScreen() {
             try {
               await deleteMealPlanForDates(weekDays.map(d => d.dateString));
               setShowDeleteModal(false);
-              loadPlans();
+              await loadPlans();
               showToast(t('planner.weekClearedToast'));
             } catch (e) {
               console.error('delete week error', e);
+              showToast(t('common.error'));
+            }
+          }}
+          onDeleteAll={async () => {
+            try {
+              await deleteAllMealPlans();
+              setShowDeleteModal(false);
+              await loadPlans();
+              showToast(t('planner.allClearedToast'));
+            } catch (e) {
+              console.error('delete all plan error', e);
               showToast(t('common.error'));
             }
           }}
@@ -692,6 +769,7 @@ export default function PlannerScreen() {
           <Toast message={toastMessage} />
         </Animated.View>
       )}
+      {pageLoading && <PageLoadingOverlay />}
     </SafeAreaView>
   );
 }
@@ -784,17 +862,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   mainWrapper: { flex: 1, width: '100%', maxWidth: 1200, alignSelf: 'center' },
 
   header: { paddingBottom: space.md },
+  headerCompact: { paddingBottom: 0 },
 
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.lg, marginHorizontal: space.xxxl },
   progressBar: { flex: 1 },
   progressLabel: { fontSize: text.label, color: colors.textMuted, fontWeight: '600' },
 
-
-  weekNav: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: space.huge, paddingVertical: space.sm,
-  },
-  weekNavLabel: { fontSize: text.caption, fontWeight: '700', color: colors.text },
 
   daysBarWrapper: { paddingVertical: space.xs },
   daysBar: { flexDirection: 'row', paddingHorizontal: space.xxxl, gap: space.sm },

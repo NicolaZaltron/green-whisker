@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, Platform, ScrollView, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
@@ -7,30 +9,43 @@ import { AppTextField } from './ui/AppTextField';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { SectionTitle } from './ui/SectionTitle';
+import { ListRow } from './ui/ListRow';
+import { IconBadge } from './ui/IconBadge';
+import { CircleButton } from './ui/CircleButton';
+import { ModalHeader } from './ui/ModalHeader';
+import { SheetModal } from './SheetModal';
 import { cardRadius, space, text } from '../theme/tokens';
 import {
   SyncError,
   SyncState,
   activateSync,
+  claimHouseholdOwnership,
   createHousehold,
   createInviteCode,
   deactivateSync,
   deleteHousehold,
   getSyncState,
+  getHouseholdMembers,
   joinHousehold,
   leaveHousehold,
+  renameHousehold,
+  removeHouseholdMember,
+  transferHouseholdOwnership,
+  type HouseholdMember,
   signInWithEmail,
   signOutAccount,
   signUpWithEmail,
 } from '../services/syncAccount';
 import { getDeferredDetails, getLastSyncStatus, syncNow, type DeferredItem } from '../services/syncEngine';
+import { pickJsonText } from '../services/jsonFiles';
+import { saveSupabaseConfig, testSupabaseConfig } from '../services/supabaseClient';
 
 interface SyncAccountSectionProps {
   // Reload the state every time this turns true (the settings page opens)
   visible: boolean;
 }
 
-type Confirmation = 'signOut' | 'leave' | 'delete' | null;
+type Confirmation = 'signOut' | 'leave' | 'delete' | 'transfer' | 'remove' | null;
 
 // Optional cloud sync, in three groups: the user's account, the household, and the sync of this device.
 // Nothing here is needed to use the app offline.
@@ -39,6 +54,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [state, setState] = useState<SyncState | null>(null);
+  const householdId = state?.householdId;
   // Signed-out form: one action at a time, the link below switches between the two
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -46,7 +62,16 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
   const [householdName, setHouseholdName] = useState('');
   const [inviteInput, setInviteInput] = useState('');
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+  const [manageHouseholdOpen, setManageHouseholdOpen] = useState(false);
+  const [members, setMembers] = useState<HouseholdMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState(false);
+  const [manageMessage, setManageMessage] = useState('');
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [selectedMember, setSelectedMember] = useState<HouseholdMember | null>(null);
   const [deferredList, setDeferredList] = useState<DeferredItem[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -83,6 +108,87 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
     }
   };
 
+  const loadMembers = async (id: string) => {
+    setMembersLoading(true);
+    try {
+      setMembers(await getHouseholdMembers(id));
+      setMembersError(false);
+    } catch (e) {
+      setMembersError(true);
+      const code = e instanceof SyncError ? e.code : 'generic';
+      setManageMessage(t(`sync.errors.${code}`, { defaultValue: t('sync.errors.generic') }));
+    } finally {
+      setMembersLoading(false);
+    }
+  };
+
+  const openHouseholdManager = () => {
+    if (!householdId) return;
+    setManageMessage('');
+    setRenameOpen(false);
+    setManageHouseholdOpen(true);
+    setMembersLoading(true);
+    setMembersError(false);
+    void getSyncState()
+      .then(async updated => {
+        setState(updated);
+        if (!updated.householdId) {
+          setMembers([]);
+          setManageHouseholdOpen(false);
+          return;
+        }
+        setRenameDraft(updated.householdName ?? '');
+        setMembers(await getHouseholdMembers(updated.householdId));
+        setMembersError(false);
+      })
+      .catch(e => {
+        setMembersError(true);
+        const code = e instanceof SyncError ? e.code : 'generic';
+        setManageMessage(t(`sync.errors.${code}`, { defaultValue: t('sync.errors.generic') }));
+      })
+      .finally(() => setMembersLoading(false));
+  };
+
+  const runManagement = async (action: () => Promise<unknown>, okMessage: string, returnToManager = false): Promise<boolean> => {
+    setBusy(true);
+    setManageMessage('');
+    try {
+      await action();
+      setManageMessage(okMessage);
+      const updated = await getSyncState();
+      setState(updated);
+      if (updated.householdId) {
+        await loadMembers(updated.householdId);
+        if (returnToManager) setManageHouseholdOpen(true);
+      }
+      else {
+        setMembers([]);
+        setManageHouseholdOpen(false);
+      }
+      return true;
+    } catch (e) {
+      const code = e instanceof SyncError ? e.code : 'generic';
+      setManageMessage(t(`sync.errors.${code}`, { defaultValue: t('sync.errors.generic') }));
+      if (returnToManager) {
+        setManageHouseholdOpen(true);
+        if (householdId) void loadMembers(householdId);
+      }
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyInviteCode = async () => {
+    if (!inviteCode) return;
+    try {
+      const copied = await Clipboard.setStringAsync(inviteCode);
+      setInviteCopied(copied);
+    } catch {
+      setInviteCopied(false);
+    }
+  };
+
   if (Platform.OS === 'web') return <Text style={styles.hint}>{t('sync.webUnavailable')}</Text>;
   // The state could not be read yet (or failed): say so and offer a retry, instead of an empty page
   if (!state) {
@@ -93,9 +199,44 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
       </View>
     );
   }
-  if (!state.configured) return <Text style={styles.hint}>{t('sync.notConfigured')}</Text>;
+  const handleImportConfig = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const raw = await pickJsonText();
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const url = parsed.EXPO_PUBLIC_SUPABASE_URL ?? parsed.supabaseUrl ?? parsed.url;
+      const key = parsed.EXPO_PUBLIC_SUPABASE_KEY ?? parsed.supabaseKey ?? parsed.key ?? parsed.anonKey;
+      if (typeof url !== 'string' || !url.trim() || typeof key !== 'string' || !key.trim()) {
+        setMessage(t('sync.importConfigInvalid'));
+        return;
+      }
+      const ok = await testSupabaseConfig(url, key);
+      if (!ok) {
+        setMessage(t('sync.importConfigUnreachable'));
+        return;
+      }
+      await saveSupabaseConfig(url, key);
+      setMessage(t('sync.importConfigSuccess'));
+      await refresh();
+    } catch {
+      setMessage(t('sync.importConfigInvalid'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  const householdId = state.householdId;
+  if (!state.configured) {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.hint}>{t('sync.notConfigured')}</Text>
+        <Button label={t('sync.importConfig')} variant="secondary" disabled={busy} onPress={handleImportConfig} />
+        {!!message && <Text style={styles.message}>{message}</Text>}
+      </View>
+    );
+  }
+
   const feedback = !!message && <Text style={styles.message}>{message}</Text>;
 
   // ----- Not signed in: only the account group -----
@@ -155,6 +296,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
 
   // ----- Signed in: account, household and sync groups -----
   const hasHousehold = !!householdId;
+  const ownerlessHousehold = hasHousehold && state.role === 'member' && !membersLoading && !membersError && !members.some(member => member.role === 'owner');
   return (
     <View>
       {feedback}
@@ -173,9 +315,9 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
       </View>
 
       <SectionTitle title={t('sync.householdSection')} subtitle={t('sync.householdSectionDesc')} />
-      <View style={styles.card}>
+      <View style={hasHousehold ? styles.householdGroup : undefined}>
         {!hasHousehold && (
-          <>
+          <View style={styles.card}>
             <Text style={styles.hint}>{t('sync.noHouseholdHint')}</Text>
             <AppTextField
               value={householdName}
@@ -209,48 +351,168 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
               disabled={busy || !inviteInput.trim()}
               onPress={() => run(() => joinHousehold(inviteInput))}
             />
-          </>
+          </View>
         )}
 
         {hasHousehold && (
           <>
-            <Text style={styles.householdName}>{state.householdName ?? ''}</Text>
-            <Text style={styles.hint}>{t(state.role === 'owner' ? 'sync.roleOwner' : 'sync.roleMember')}</Text>
-            <Button
-              label={t('sync.createInvite')}
-              variant="secondary"
-              disabled={busy}
-              onPress={() => run(async () => setInviteCode(await createInviteCode(householdId as string)))}
+            <ListRow
+              title={state.householdName ?? ''}
+              subtitle={t(state.role === 'owner' ? 'sync.roleOwner' : 'sync.roleMember')}
+              leading={<IconBadge icon="happy-outline" />}
+              trailing={<Ionicons name="chevron-forward" size={20} color={colors.textMuted} />}
+              onPress={openHouseholdManager}
+              accessibilityLabel={t('sync.manageHousehold')}
             />
-            {!!inviteCode && (
-              <>
-                <Text style={styles.hint}>{t('sync.inviteHint')}</Text>
-                <Text style={styles.code} selectable>{inviteCode}</Text>
-              </>
-            )}
-            <View style={styles.gap} />
-            <Button
-              label={t('sync.leaveHousehold')}
-              icon="exit-outline"
-              variant="secondary"
-              disabled={busy}
-              onPress={() => setConfirmation('leave')}
+            <View style={styles.card}>
+              <Button
+                label={t('sync.createInvite')}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => run(async () => {
+                  setInviteCode(await createInviteCode(householdId as string));
+                  setInviteCopied(false);
+                })}
+              />
+              {!!inviteCode && (
+                <View style={styles.inviteDetails}>
+                  <Text style={styles.hint}>{t('sync.inviteHint')}</Text>
+                  <Pressable
+                    style={({ pressed }) => [styles.codeButton, pressed && styles.codePressed]}
+                    onPress={() => { void copyInviteCode(); }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('sync.copyInviteCode')}
+                  >
+                    <Text style={styles.code}>{inviteCode}</Text>
+                  </Pressable>
+                  {inviteCopied && <Text style={styles.inviteCopied}>{t('sync.inviteCopied')}</Text>}
+                </View>
+              )}
+            </View>
+          </>
+        )}
+      </View>
+
+      <SheetModal visible={manageHouseholdOpen} onClose={() => setManageHouseholdOpen(false)} fullScreen>
+        <View style={styles.managePage}>
+          <ModalHeader title={t('sync.manageHouseholdTitle')} onClose={() => setManageHouseholdOpen(false)} closeLabel={t('common.close')} />
+          <ScrollView contentContainerStyle={styles.manageContent} keyboardShouldPersistTaps="handled">
+            <ListRow
+              title={state.householdName ?? ''}
+              subtitle={t(state.role === 'owner' ? 'sync.roleOwner' : 'sync.roleMember')}
+              leading={<IconBadge icon="happy-outline" />}
+              variant="card"
             />
+
             {state.role === 'owner' && (
-              <>
-                <View style={styles.gap} />
+              <View style={styles.manageSection}>
+                <SectionTitle title={t('sync.householdNameLabel')} />
+                {!renameOpen ? (
+                  <Button
+                    label={t('sync.renameHousehold')}
+                    icon="pencil-outline"
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => { setRenameDraft(state.householdName ?? ''); setRenameOpen(true); }}
+                  />
+                ) : (
+                  <View style={styles.card}>
+                    <AppTextField value={renameDraft} onChangeText={setRenameDraft} placeholder={t('sync.renameHouseholdPlaceholder')} />
+                    <View style={styles.gap} />
+                    <Button
+                      label={t('sync.saveHouseholdName')}
+                      disabled={busy || !renameDraft.trim() || renameDraft.trim().length > 80 || renameDraft.trim() === state.householdName}
+                      onPress={() => void runManagement(
+                        () => renameHousehold(householdId as string, renameDraft),
+                        t('sync.householdRenamed'),
+                      ).then(succeeded => { if (succeeded) setRenameOpen(false); })}
+                    />
+                    <Button label={t('common.cancel')} variant="ghost" disabled={busy} onPress={() => setRenameOpen(false)} />
+                  </View>
+                )}
+              </View>
+            )}
+
+            <View style={styles.manageSection}>
+              <SectionTitle title={t('sync.otherMembers')} />
+              {!!manageMessage && <Text style={styles.message}>{manageMessage}</Text>}
+              {ownerlessHousehold && (
+                <View style={styles.card}>
+                  <Text style={styles.hint}>{t('sync.ownerMissingHint')}</Text>
+                  <Button
+                    label={busy ? t('sync.claimingOwnership') : t('sync.claimOwnership')}
+                    icon="ribbon-outline"
+                    disabled={busy}
+                    onPress={() => {
+                      if (!householdId) return;
+                      void runManagement(
+                        () => claimHouseholdOwnership(householdId),
+                        t('sync.ownershipClaimed'),
+                        true,
+                      );
+                    }}
+                  />
+                </View>
+              )}
+              {membersLoading ? (
+                <Text style={styles.hint}>{t('sync.loading')}</Text>
+              ) : membersError ? (
+                <Button
+                  label={t('sync.retry')}
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={() => { if (householdId) void loadMembers(householdId); }}
+                />
+              ) : members.length === 0 ? (
+                <View style={styles.card}><Text style={styles.hint}>{t('sync.noOtherMembers')}</Text></View>
+              ) : members.map(member => (
+                <View key={member.userId} style={styles.memberCard}>
+                  <View style={styles.memberText}>
+                    <Text style={styles.memberEmail}>{member.email || t('sync.unknownMember')}</Text>
+                    <Text style={styles.hint}>{t(member.role === 'owner' ? 'sync.memberRoleOwner' : 'sync.memberRoleMember')}</Text>
+                  </View>
+                  {state.role === 'owner' && member.role === 'member' && (
+                    <View style={styles.memberActions}>
+                      <CircleButton
+                        icon="ribbon-outline"
+                        accessibilityLabel={t('sync.transferOwnership')}
+                        disabled={busy}
+                        onPress={() => { setSelectedMember(member); setManageHouseholdOpen(false); setConfirmation('transfer'); }}
+                      />
+                      <CircleButton
+                        icon="trash-outline"
+                        variant="danger"
+                        accessibilityLabel={t('sync.removeMember')}
+                        disabled={busy}
+                        onPress={() => { setSelectedMember(member); setManageHouseholdOpen(false); setConfirmation('remove'); }}
+                      />
+                    </View>
+                  )}
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.manageSection}>
+              <Button
+                label={t('sync.leaveHousehold')}
+                icon="exit-outline"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => { setManageHouseholdOpen(false); setConfirmation('leave'); }}
+              />
+              {state.role === 'owner' && (
                 <Button
                   label={t('sync.deleteHousehold')}
                   icon="trash-outline"
                   variant="danger"
                   disabled={busy}
-                  onPress={() => setConfirmation('delete')}
+                  onPress={() => { setManageHouseholdOpen(false); setConfirmation('delete'); }}
                 />
-              </>
-            )}
-          </>
-        )}
-      </View>
+              )}
+            </View>
+          </ScrollView>
+        </View>
+      </SheetModal>
 
       {hasHousehold && (
         <>
@@ -281,7 +543,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                 <Button
                   label={t('sync.activate')}
                   disabled={busy}
-                  onPress={() => run(async () => { await activateSync(); await syncNow(); }, t('sync.activatedOk'))}
+                  onPress={() => run(async () => { await activateSync(); await syncNow('sync_settings'); }, t('sync.activatedOk'))}
                 />
               </>
             )}
@@ -309,9 +571,9 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
         cancelLabel={t('sync.cancel')}
         onConfirm={() => {
           setConfirmation(null);
-          void run(() => leaveHousehold(householdId as string), t('sync.leftOk'));
+          void runManagement(() => leaveHousehold(householdId as string), t('sync.leftOk'), true);
         }}
-        onCancel={() => setConfirmation(null)}
+        onCancel={() => { setConfirmation(null); openHouseholdManager(); }}
       />
       <ConfirmDialog
         visible={confirmation === 'delete'}
@@ -323,9 +585,50 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
         cancelLabel={t('sync.cancel')}
         onConfirm={() => {
           setConfirmation(null);
-          void run(() => deleteHousehold(householdId as string), t('sync.deletedOk'));
+          void runManagement(() => deleteHousehold(householdId as string), t('sync.deletedOk'), true);
         }}
-        onCancel={() => setConfirmation(null)}
+        onCancel={() => { setConfirmation(null); openHouseholdManager(); }}
+      />
+      <ConfirmDialog
+        visible={confirmation === 'transfer' && !!selectedMember}
+        icon="ribbon-outline"
+        title={t('sync.transferOwnershipTitle')}
+        body={t('sync.transferOwnershipBody', { email: selectedMember?.email || t('sync.unknownMember') })}
+        confirmLabel={t('sync.transferOwnership')}
+        cancelLabel={t('sync.cancel')}
+        onConfirm={() => {
+          const member = selectedMember;
+          setConfirmation(null);
+          setSelectedMember(null);
+          if (!member || !householdId) return;
+          void runManagement(
+            () => transferHouseholdOwnership(householdId, member.userId),
+            t('sync.ownershipTransferred'),
+            true,
+          );
+        }}
+        onCancel={() => { setConfirmation(null); setSelectedMember(null); openHouseholdManager(); }}
+      />
+      <ConfirmDialog
+        visible={confirmation === 'remove' && !!selectedMember}
+        variant="destructive"
+        icon="trash-outline"
+        title={t('sync.removeMemberTitle')}
+        body={t('sync.removeMemberBody', { email: selectedMember?.email || t('sync.unknownMember') })}
+        confirmLabel={t('sync.removeMember')}
+        cancelLabel={t('sync.cancel')}
+        onConfirm={() => {
+          const member = selectedMember;
+          setConfirmation(null);
+          setSelectedMember(null);
+          if (!member || !householdId) return;
+          void runManagement(
+            () => removeHouseholdMember(householdId, member.userId),
+            t('sync.memberRemoved'),
+            true,
+          );
+        }}
+        onCancel={() => { setConfirmation(null); setSelectedMember(null); openHouseholdManager(); }}
       />
     </View>
   );
@@ -357,7 +660,22 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   body: { fontSize: text.body, color: colors.text },
   label: { fontSize: text.caption, fontWeight: '700', color: colors.textSecondary, marginTop: space.xl, marginBottom: space.md },
   gap: { height: space.md },
-  householdName: { fontSize: text.body, fontWeight: '800', color: colors.text, marginBottom: space.xs },
-  code: { fontSize: text.body, fontWeight: '800', color: colors.text, marginTop: space.md, letterSpacing: 2 },
-  message: { fontSize: text.caption, fontWeight: '700', color: colors.primaryText, marginBottom: space.md },
+  householdGroup: { gap: space.xl, marginBottom: space.xl },
+  inviteDetails: { marginTop: space.xl },
+  codeButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: space.xs },
+  codePressed: { opacity: 0.7 },
+  code: { width: '100%', fontSize: text.heading, fontWeight: '800', color: colors.text, textAlign: 'center', letterSpacing: 3 },
+  inviteCopied: { fontSize: text.caption, color: colors.primaryText, textAlign: 'center', marginTop: space.xs },
+  message: { fontSize: text.caption, fontWeight: '700', color: colors.primaryText, marginTop: space.md, marginBottom: space.md },
+  managePage: { flex: 1, backgroundColor: colors.background },
+  manageContent: { padding: space.xxxl, paddingTop: space.md, gap: space.xl, paddingBottom: space.huge },
+  manageSection: { gap: space.md },
+  memberCard: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md,
+    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: cardRadius, padding: space.lg,
+  },
+  memberText: { flex: 1, gap: space.xs },
+  memberEmail: { fontSize: text.body, fontWeight: '700', color: colors.text },
+  memberActions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

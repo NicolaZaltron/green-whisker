@@ -8,9 +8,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  KeyboardAvoidingView,
   Linking,
-  Platform
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
@@ -46,7 +44,7 @@ import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
 import { AppTextField } from './ui/AppTextField';
 import { Select } from './ui/Select';
-import { SHOPPING_UNITS } from '../constants/shoppingUnits';
+import { SHOPPING_UNITS, sortUnitOptions } from '../constants/shoppingUnits';
 import { unitCount, unitLabel } from '../constants/simpleTags';
 import { parseQuantity } from '../utils/servingsScaler';
 import { QB_UNIT } from '../utils/importResolution';
@@ -115,7 +113,7 @@ export function MagicRecipeImporterModal({
   review,
   initialUrl,
 }: MagicRecipeImporterModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
   const [activeTab, setActiveTab] = useState<'text' | 'photo'>('text');
@@ -147,6 +145,7 @@ export function MagicRecipeImporterModal({
   const [editTotalTime, setEditTotalTime] = useState('30');
   const [editDifficulty, setEditDifficulty] = useState<'Facile' | 'Media' | 'Difficile'>('Facile');
   const [editImageUrl, setEditImageUrl] = useState('');
+  const [editSource, setEditSource] = useState('');
   const [imageLoadError, setImageLoadError] = useState(false);
   const [editIngredients, setEditIngredients] = useState<IngredientDraftRow[]>([]);
   // Row to focus after "add ingredient"
@@ -354,6 +353,7 @@ export function MagicRecipeImporterModal({
     setEditDifficulty(recipe.difficulty === 'hard' || recipe.difficulty === 'Difficile' ? 'Difficile' : recipe.difficulty === 'medium' || recipe.difficulty === 'Media' ? 'Media' : 'Facile');
     const image = recipe.image || fallbackImage;
     setEditImageUrl(isBlockedImage(image) ? '' : image);
+    setEditSource(recipe.source || '');
     setImageLoadError(false);
     setEditIngredients(draftRowsFromRecipe(recipe));
     setFocusRowId(null);
@@ -411,6 +411,7 @@ export function MagicRecipeImporterModal({
       servings_text: `${porz} porzioni`,
       difficulty: editDifficulty,
       image: isBlockedImage(editImageUrl.trim()) ? '' : editImageUrl.trim(),
+      source: editSource.trim() || parsedRecipe?.source || '',
       times: {
         total_minutes: totTime,
         prep_time: `${Math.round(totTime * 0.4)} minuti`,
@@ -534,12 +535,14 @@ export function MagicRecipeImporterModal({
   }
 
   return (
-    <SheetModal visible={visible} onClose={onClose} fullScreen>
+    <SheetModal
+      visible={visible}
+      onClose={onClose}
+      fullScreen
+      keyboardAware={pickerRow === null && pendingIngredients === null}
+    >
       <View style={styles.safeArea}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <View style={{ flex: 1 }}>
           {/* Header */}
           <ModalHeader
             title={review ? review.title : editingRecipe ? t('recipeImporter.editTitle') : 'Magic Importer AI'}
@@ -907,6 +910,16 @@ export function MagicRecipeImporterModal({
                 </Card>
               )}
 
+              {/* Source */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>{t('recipeImporter.fields.source')}</Text>
+                <AppTextField
+                  value={editSource}
+                  onChangeText={setEditSource}
+                  placeholder="es. Giallo Zafferano"
+                />
+              </View>
+
               {/* Image URL */}
               <View style={styles.fieldGroup}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
@@ -1034,7 +1047,7 @@ export function MagicRecipeImporterModal({
                               sheet
                               sheetTitle={t('shopping.quantityUnit')}
                               value={item.unit}
-                              options={['', QB_UNIT, ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unit === QB_UNIT ? QB_UNIT : (unitLabel(unit, t, unitCount(item.amount.trim() ? parseQuantity(item.amount) : null)) || t('shopping.unitNone')) }))}
+                              options={sortUnitOptions(['', QB_UNIT, ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unit === QB_UNIT ? QB_UNIT : (unitLabel(unit, t, unitCount(item.amount.trim() ? parseQuantity(item.amount) : null)) || t('shopping.unitNone')) })), i18n.language)}
                               onChange={unit => updateIngredientRow(item.id, { unit })}
                               accessibilityLabel={t('shopping.quantityUnit')}
                             />
@@ -1152,7 +1165,7 @@ export function MagicRecipeImporterModal({
               </View>
             </View>
           )}
-        </KeyboardAvoidingView>
+        </View>
       </View>
       <IngredientPickerSheet
         visible={pickerRow !== null}

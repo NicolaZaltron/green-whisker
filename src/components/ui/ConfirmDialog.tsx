@@ -25,6 +25,8 @@ export interface ConfirmDialogProps {
   children?: React.ReactNode;
   /** Optional second action under the confirm one (same variant unless set). */
   extraAction?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost' };
+  /** Further actions shown below the optional second action. */
+  additionalActions?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost' }[];
 }
 
 // Confirmation: title, text, actions. Built on CenterDialog (tap outside or back cancels)
@@ -40,6 +42,7 @@ export function ConfirmDialog({
   icon,
   children,
   extraAction,
+  additionalActions,
 }: ConfirmDialogProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -67,6 +70,15 @@ export function ConfirmDialog({
               variant={extraAction.variant ?? confirmVariant}
             />
           ) : null}
+          {additionalActions?.map((action, index) => (
+            <Button
+              key={`${action.label}-${index}`}
+              label={action.label}
+              onPress={action.onPress}
+              size="L"
+              variant={action.variant ?? confirmVariant}
+            />
+          ))}
           {cancelLabel ? <Button label={cancelLabel} onPress={onCancel} size="M" variant="ghost" /> : null}
         </View>
       </View>

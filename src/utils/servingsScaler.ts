@@ -38,6 +38,8 @@ const UNIT_PLURALS: Record<string, { singular: string; plural: string }> = {
   panetti: { singular: 'panetto', plural: 'panetti' },
   barattolo: { singular: 'barattolo', plural: 'barattoli' },
   barattoli: { singular: 'barattolo', plural: 'barattoli' },
+  bottiglia: { singular: 'bottiglia', plural: 'bottiglie' },
+  bottiglie: { singular: 'bottiglia', plural: 'bottiglie' },
   bustina_lievito: { singular: 'bustina', plural: 'bustine' }
 };
 
@@ -261,7 +263,7 @@ const KNOWN_UNITS = new Set([
   ...Object.keys(UNIT_PLURALS),
   'g', 'gr', 'grammi', 'kg', 'ml', 'millilitri', 'cl', 'l', 'litro', 'litri',
   'lattina', 'lattine', 'tazza', 'tazze',
-  'barattolo', 'barattoli', 'confezione', 'confezioni', 'goccia', 'gocce', 'costa', 'coste',
+  'barattolo', 'barattoli', 'bottiglia', 'bottiglie', 'confezione', 'confezioni', 'goccia', 'gocce', 'costa', 'coste',
   'pezzo', 'pezzi', 'rametto', 'rametti', 'millilitro',
 ]);
 

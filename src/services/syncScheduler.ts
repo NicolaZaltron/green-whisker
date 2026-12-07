@@ -23,7 +23,7 @@ export function startSyncScheduler(): () => void {
   });
 
   const runQuietly = () => {
-    syncNow().catch(e => console.warn('Sincronizzazione non riuscita', e));
+    syncNow('foreground_scheduler').catch(e => console.warn('Sincronizzazione non riuscita', e));
   };
   const start = () => {
     // On every open: keep the project awake and move the reopen nudge two days ahead

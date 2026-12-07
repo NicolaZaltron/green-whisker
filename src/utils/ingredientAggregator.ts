@@ -62,6 +62,8 @@ const DISCRETE_UNITS: Record<string, { singular: string; plural: string }> = {
   vasetti: { singular: 'vasetto', plural: 'vasetti' },
   barattolo: { singular: 'barattolo', plural: 'barattoli' },
   barattoli: { singular: 'barattolo', plural: 'barattoli' },
+  bottiglia: { singular: 'bottiglia', plural: 'bottiglie' },
+  bottiglie: { singular: 'bottiglia', plural: 'bottiglie' },
   scatoletta: { singular: 'scatoletta', plural: 'scatolette' },
   scatolette: { singular: 'scatoletta', plural: 'scatolette' },
   lattina: { singular: 'lattina', plural: 'lattine' },
@@ -76,7 +78,7 @@ const DISCRETE_UNITS: Record<string, { singular: string; plural: string }> = {
   spicchi: { singular: 'spicchio', plural: 'spicchi' },
 };
 
-const KITCHEN_MEASURE_REGEX = /^(?:(?:un|uno|una|mezzo|mezza|due|tre|\d+(?:[.,]\d+)?|\d+\/\d+)\s+)?(?:cucchiaini|cucchiaino|cucchiai|cucchiaio|pizzichi|pizzico|spicchi\s*o|spicchi|spicchio|foglioline|fogliolina|foglie|foglia|ciuffi|ciuffo|rametti|rametto|mazzetti|mazzetto|gambi|gambo|bustine|bustina|fili|filo|gocce|goccia|prese|presa|manciate|manciata|tazze|tazza|tazzine|tazzina|bicchieri|bicchiere|cubetti|cubetto|fette|fetta|rotoli|rotolo|panetti|panetto|vasetti|vasetto|barattoli|barattolo|scatolette|scatoletta|lattine|lattina)\s*(?:di|d'|del|della|dei|degli|delle|da)?\s*/i;
+const KITCHEN_MEASURE_REGEX = /^(?:(?:un|uno|una|mezzo|mezza|due|tre|\d+(?:[.,]\d+)?|\d+\/\d+)\s+)?(?:cucchiaini|cucchiaino|cucchiai|cucchiaio|pizzichi|pizzico|spicchi\s*o|spicchi|spicchio|foglioline|fogliolina|foglie|foglia|ciuffi|ciuffo|rametti|rametto|mazzetti|mazzetto|gambi|gambo|bustine|bustina|fili|filo|gocce|goccia|prese|presa|manciate|manciata|tazze|tazza|tazzine|tazzina|bicchieri|bicchiere|cubetti|cubetto|fette|fetta|rotoli|rotolo|panetti|panetto|vasetti|vasetto|barattoli|barattolo|bottiglie|bottiglia|scatolette|scatoletta|lattine|lattina)\s*(?:di|d'|del|della|dei|degli|delle|da)?\s*/i;
 
 /**
  * Unit family for grouping: count units (pack, piece, roll...) are not summed
@@ -148,11 +150,21 @@ export function cleanSupermarketIngredientName(raw: string): string {
     }
   }
 
-  // 10. Remove adjectives of shape, processing, cuts and recipe formats
-  name = name.replace(
-    /\b(rotonda|rettangolare|al naturale|da montare|da cucina|sgocciolat[oaei]|scolat[oaei]|lessat[oaei]|cott[oaei]|in barattolo|in scatola|in polvere|a cubetti|a fette|a pezzetti|a fettine|a spicchi|tritat[oaei]|sminuzzat[oaei]|grattugiat[oaei]|lavat[oaei]|pelat[oaei]|a piacere|facoltativo|opzionale|fresc[oaei]|secch[oaei]|ammollat[oaei]|buonissim[oaei]|raso|colmo|ben matur[oaei]|matur[oaei]|tagliat[oaei]|affettat[oaei]|sbucciat[oaei])\b/gi,
-    ' '
-  );
+  // Keep the defining preparation/container for canned tomatoes; these words distinguish
+  // the product from fresh tomatoes and must survive shopping-list consolidation.
+  const isCannedTomato = /\bpomodor(?:o|i)\b/i.test(name) &&
+    /\b(?:pelat[oaei]|in\s+(?:scatola|barattolo|lattina))\b/i.test(name);
+  const supermarketDescriptors = [
+    'rotonda', 'rettangolare', 'al naturale', 'da montare', 'da cucina', 'sgocciolat[oaei]',
+    'scolat[oaei]', 'lessat[oaei]', 'cott[oaei]',
+    ...(!isCannedTomato ? ['in barattolo', 'in scatola', 'pelat[oaei]'] : []),
+    'in polvere', 'a cubetti', 'a fette', 'a pezzetti', 'a fettine', 'a spicchi',
+    'tritat[oaei]', 'sminuzzat[oaei]', 'grattugiat[oaei]', 'lavat[oaei]', 'a piacere',
+    'facoltativo', 'opzionale', 'fresc[oaei]', 'secch[oaei]', 'ammollat[oaei]',
+    'buonissim[oaei]', 'raso', 'colmo', 'ben matur[oaei]', 'matur[oaei]',
+    'tagliat[oaei]', 'affettat[oaei]', 'sbucciat[oaei]',
+  ];
+  name = name.replace(new RegExp(`\\b(?:${supermarketDescriptors.join('|')})\\b`, 'gi'), ' ');
 
   // 10b. Remove recipe uses and purposes (e.g. "per sfumare", "per la teglia", "per spennellare")
   name = name.replace(/\b(?:per\s+sfumare|per\s+spennellare|per\s+la\s+teglia|per\s+dorare|per\s+friggere|per\s+guarnire|per\s+decorare)\b/gi, ' ');
@@ -277,7 +289,10 @@ export function normalizeIngredientKey(name: string): string {
   if (/\b(tahina|tahine|tahini|tahin)\b/.test(norm)) return 'tahina';
 
   // Preserves and legumes
-  if (/\b(pomodori\s+pelati|pelati|polpa\s+di\s+pomodoro|passata\s+di\s+pomodoro)\b/.test(norm)) return 'passata di pomodoro';
+  if (/\b(?:pomodor[oi]\s+pelat[ioae](?:\s+in\s+(?:scatola|barattolo|lattina))?|pomodor[oi]\s+in\s+(?:scatola|barattolo|lattina)|pelati)\b/.test(norm)) {
+    return 'pomodori pelati in scatola';
+  }
+  if (/\b(polpa\s+di\s+pomodoro|passata\s+di\s+pomodoro)\b/.test(norm)) return 'passata di pomodoro';
   if (/\b(pomodorini|pomodori\s+secchi|pomodorini\s+secchi|pomodori\s+ciliegino|pomodori\s+piccadilly)\b/.test(norm)) return 'pomodorini';
   if (/\b(pomodori|pomodoro)\b/.test(norm)) return 'pomodori';
   if (/\b(ceci\s+cotti|ceci\s+lessati|ceci\s+in\s+barattolo|ceci)\b/.test(norm)) return 'ceci';
@@ -378,7 +393,7 @@ export function accumulateSupermarketItem(
 
   // If the amount is null or missing but the text contains dose and unit (e.g. '50 g Basilico', '250 ml Latte')
   if ((effectiveAmount === null || effectiveAmount === undefined) && rawText) {
-    const match = rawText.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+)\s*(g|gr|grammi|kg|chili|chilo|ml|millilitri|l|litri|rotolo|rotoli|panetto|panetti|confezione|confezioni|barattolo|barattoli|vasetto|vasetti|scatoletta|scatolette|lattina|lattine|bustina|bustine|fetta|fette|spicchio|spicchi)?\b/i);
+    const match = rawText.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+)\s*(g|gr|grammi|kg|chili|chilo|ml|millilitri|l|litri|rotolo|rotoli|panetto|panetti|confezione|confezioni|barattolo|barattoli|bottiglia|bottiglie|vasetto|vasetti|scatoletta|scatolette|lattina|lattine|bustina|bustine|fetta|fette|spicchio|spicchi)?\b/i);
     if (match) {
       const numStr = match[1];
       if (numStr.includes('/')) {

@@ -18,7 +18,7 @@ import {
 } from '../types/catalog';
 import type { SimpleSlot } from '../types/recipe';
 import { formatTagLabel, unitLabel } from '../constants/simpleTags';
-import { SHOPPING_UNITS } from '../constants/shoppingUnits';
+import { SHOPPING_UNITS, sortUnitOptions } from '../constants/shoppingUnits';
 import { ALL_OPTION } from '../constants/filters';
 import { ALL_SIMPLE_SLOTS } from '../utils/simpleSlots';
 import { deleteIngredient, listIngredients, saveIngredient } from '../db/ingredientsDb';
@@ -165,7 +165,7 @@ const ReadyListRow = memo(function ReadyListRow({ item, onOpen }: { item: ReadyM
 });
 
 export default function IngredientsModal({ visible, onClose, onChanged }: IngredientsModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -490,7 +490,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
     <View style={styles.fieldSpacing}>
       <Select
         value={value}
-        options={['', ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unitLabel(unit, t) || t('shopping.unitNone') }))}
+        options={sortUnitOptions(['', ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unitLabel(unit, t) || t('shopping.unitNone') })), i18n.language)}
         onChange={onSelect}
         accessibilityLabel={label}
         size="M"
@@ -567,7 +567,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
   // Ingredient editor
   if (ingEditing !== null) {
     return (
-      <SheetModal visible={visible} onClose={handleDismiss} fullScreen>
+      <SheetModal visible={visible} onClose={handleDismiss} fullScreen keyboardAware>
         {header}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.listContent}>
           <Text style={styles.label}>{t('ingredients.name')}</Text>
@@ -670,7 +670,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
   // Ready meal editor
   if (readyEditing !== null) {
     return (
-      <SheetModal visible={visible} onClose={handleDismiss} fullScreen>
+      <SheetModal visible={visible} onClose={handleDismiss} fullScreen keyboardAware>
         {header}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.listContent}>
           <Text style={styles.label}>{t('ingredients.name')}</Text>
@@ -733,7 +733,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
   // Ingredients list
   if (tab === 'ingredients') {
     return (
-      <SheetModal visible={visible} onClose={handleDismiss} fullScreen>
+      <SheetModal visible={visible} onClose={handleDismiss} fullScreen keyboardAware>
         {header}
         {tabRow}
         <FlatList
@@ -771,7 +771,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
   if (outEditing !== null) {
     const isNew = outEditing === 'new';
     return (
-      <SheetModal visible={visible} onClose={handleDismiss} fullScreen>
+      <SheetModal visible={visible} onClose={handleDismiss} fullScreen keyboardAware>
         {header}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.listContent}>
           <Text style={styles.label}>{t('ingredients.name')}</Text>
@@ -811,7 +811,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
   // Out-of-home options list
   if (tab === 'outOfHome') {
     return (
-      <SheetModal visible={visible} onClose={handleDismiss} fullScreen>
+      <SheetModal visible={visible} onClose={handleDismiss} fullScreen keyboardAware>
         {header}
         {tabRow}
         <View style={[styles.stickyHeader, { paddingHorizontal: space.xxxl }]}>{searchField}</View>
@@ -829,7 +829,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
 
   // Ready meals list
   return (
-    <SheetModal visible={visible} onClose={handleDismiss} fullScreen>
+    <SheetModal visible={visible} onClose={handleDismiss} fullScreen keyboardAware>
       {header}
       {tabRow}
       <FlatList

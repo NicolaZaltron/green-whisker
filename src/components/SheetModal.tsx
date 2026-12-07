@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
 import { cardRadius, space } from '../theme/tokens';
+import { KeyboardResponsiveView } from './ui/KeyboardResponsiveView';
 
 // Card that rises from the bottom, with the same rounded corners and background as the advanced filters.
 // A tap outside the card closes it; the space below is that of the system bar.
@@ -11,12 +12,16 @@ import { cardRadius, space } from '../theme/tokens';
 export function SheetModal({
   visible,
   onClose,
+  onShow,
   fullScreen = false,
+  keyboardAware = false,
   children,
 }: {
   visible: boolean;
   onClose: () => void;
+  onShow?: () => void;
   fullScreen?: boolean;
+  keyboardAware?: boolean;
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -32,16 +37,23 @@ export function SheetModal({
         statusBarTranslucent
         navigationBarTranslucent
         onRequestClose={onClose}
+        onShow={onShow}
       >
         <View style={[styles.fullScreen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-          <View style={styles.fullScreenContent}>{children}</View>
+          {keyboardAware ? (
+            <KeyboardResponsiveView style={styles.fullScreenContent} enabled={visible}>
+              {children}
+            </KeyboardResponsiveView>
+          ) : (
+            <View style={styles.fullScreenContent}>{children}</View>
+          )}
         </View>
       </Modal>
     );
   }
   // Bottom sheet: the window stops above the system bars (no translucent bars), so nothing needs an inset
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} onShow={onShow}>
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, styles.sheetAuto, width >= 768 && styles.sheetTablet]}>

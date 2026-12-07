@@ -9,7 +9,7 @@ import { Select } from '../ui/Select';
 import { Button } from '../ui/Button';
 import { space, text } from '../../theme/tokens';
 import { unitLabel } from '../../constants/simpleTags';
-import { SHOPPING_UNITS } from '../../constants/shoppingUnits';
+import { SHOPPING_UNITS, sortUnitOptions } from '../../constants/shoppingUnits';
 
 export interface FoodQuantityStepProps {
   // Name of the item: omitted when the step sits under its own row, which already shows it
@@ -50,7 +50,7 @@ export function FoodQuantityStep({
   confirmLabel,
   attached = false,
 }: FoodQuantityStepProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -72,7 +72,7 @@ export function FoodQuantityStep({
               <Select
                 key={ingredientId}
                 value={unitText}
-                options={['', ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unitLabel(unit, t) || t('shopping.unitNone') }))}
+                options={sortUnitOptions(['', ...SHOPPING_UNITS].map(unit => ({ value: unit, label: unitLabel(unit, t) || t('shopping.unitNone') })), i18n.language)}
                 onChange={onChangeUnit}
                 accessibilityLabel={t('shopping.quantityUnit')}
                 size="M"

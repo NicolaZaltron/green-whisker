@@ -43,7 +43,7 @@ const UNIT_ALIASES: Record<string, string> = {
   pizzichi: 'pizzico', foglie: 'foglia', rametti: 'rametto', bustine: 'bustina',
   confezioni: 'confezione', fette: 'fetta', tazze: 'tazza', bicchieri: 'bicchiere',
   ciuffi: 'ciuffo', mazzi: 'mazzo', gambi: 'gambo', pezzi: 'pezzo', scatole: 'scatola',
-  lattine: 'lattina', barattoli: 'barattolo', cubetti: 'cubetto', noci: 'noce', gr: 'g',
+  lattine: 'lattina', barattoli: 'barattolo', bottiglie: 'bottiglia', cubetti: 'cubetto', noci: 'noce', gr: 'g',
 };
 
 function unitKey(unit: string): string {

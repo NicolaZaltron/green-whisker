@@ -4,17 +4,25 @@ import { WEB_STORAGE_KEYS, getWebData, setWebData } from './webStorage';
 import { classifyShoppingDepartment } from '../utils/shoppingClassifier';
 import { roundedWeightAmount, roundedVolumeAmount } from '../utils/shoppingAmounts';
 import { newId } from '../utils/ids';
+import { yieldToEventLoop } from '../utils/idle';
 import { normalizeIngredientKey, cleanSupermarketIngredientName, formatSupermarketIngredientText, accumulateSupermarketItem, unitGroupKey } from '../utils/ingredientAggregator';
+import { startPerformanceSpan } from '../utils/performanceLogging';
 import type { ShoppingItem } from '../types/recipe';
 
 // --- SHOPPING LIST ---
 export async function getShoppingItems(): Promise<ShoppingItem[]> {
   if (isWebMode()) {
     const items = getWebData<ShoppingItem[]>(WEB_STORAGE_KEYS.SHOPPING, []);
-    return items.map(item => ({
-      ...item,
-      category: classifyShoppingDepartment(item.name || item.ingredient_text, item.category)
-    }));
+    const normalized: ShoppingItem[] = [];
+    for (let index = 0; index < items.length; index++) {
+      const item = items[index];
+      normalized.push({
+        ...item,
+        category: classifyShoppingDepartment(item.name || item.ingredient_text, item.category),
+      });
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
+    return normalized;
   }
 
   try {
@@ -48,6 +56,7 @@ export async function addShoppingItems(items: {
   category?: string;
 }[]): Promise<void> {
   if (!items || items.length === 0) return;
+  const span = startPerformanceSpan('shopping_db', 'add_items', { requestedCount: items.length });
 
   const rawNewItems: ShoppingItem[] = items
     .filter(item => {
@@ -74,15 +83,25 @@ export async function addShoppingItems(items: {
     });
 
   if (isWebMode()) {
-    const existing = getWebData<ShoppingItem[]>(WEB_STORAGE_KEYS.SHOPPING, []);
-    setWebData(WEB_STORAGE_KEYS.SHOPPING, [...rawNewItems, ...existing]);
-    await consolidateShoppingList();
+    try {
+      const writeStartedAt = Date.now();
+      const existing = getWebData<ShoppingItem[]>(WEB_STORAGE_KEYS.SHOPPING, []);
+      setWebData(WEB_STORAGE_KEYS.SHOPPING, [...rawNewItems, ...existing]);
+      span.mark('items_inserted', { durationMs: Date.now() - writeStartedAt, insertedCount: rawNewItems.length });
+      await consolidateShoppingList('add_items');
+      span.mark('consolidation_complete');
+      span.finish({ ok: true, insertedCount: rawNewItems.length, storage: 'web' });
+    } catch (error) {
+      span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    }
     return;
   }
 
   try {
     // Inserts and consolidation in the same queued transaction (no nested queued function)
     const insertAndConsolidate = async () => {
+      const insertStartedAt = Date.now();
       for (const item of rawNewItems) {
         await getDatabase().runAsync(
           `INSERT INTO shopping_item (id, recipe_id, recipe_title, ingredient_text, name, amount, unit, checked, category, created_at)
@@ -101,8 +120,10 @@ export async function addShoppingItems(items: {
           ]
         );
       }
+      span.mark('items_inserted', { durationMs: Date.now() - insertStartedAt, insertedCount: rawNewItems.length });
       // Consolidates and sums immediately to avoid duplicates and kitchen units
-      await consolidateShoppingListInTx(getDatabase());
+      await consolidateShoppingListInTx(getDatabase(), 'add_items');
+      span.mark('consolidation_complete');
     };
 
     if (typeof (getDatabase() as any).withTransactionAsync === 'function') {
@@ -110,7 +131,9 @@ export async function addShoppingItems(items: {
     } else {
       await insertAndConsolidate();
     }
+    span.finish({ ok: true, insertedCount: rawNewItems.length, storage: 'sqlite' });
   } catch (e) {
+    span.finish({ ok: false, error: e instanceof Error ? e.message : String(e) });
     console.error('addShoppingItems error', e);
   }
 }
@@ -129,21 +152,50 @@ async function readShoppingItemsRaw(db: any): Promise<ShoppingItem[]> {
     FROM shopping_item
     ORDER BY checked ASC, created_at DESC
   `);
-  return rows.map((r: any) => ({
-    ...r,
-    checked: Boolean(r.checked),
-    category: classifyShoppingDepartment(r.name || r.ingredient_text, r.category)
-  }));
+  const items: ShoppingItem[] = [];
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    items.push({
+      ...row,
+      checked: Boolean(row.checked),
+      category: classifyShoppingDepartment(row.name || row.ingredient_text, row.category),
+    });
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
+  }
+  return items;
 }
 
 // Read, compute and write in the same context: call only inside a queued transaction
 // (db null = web, localStorage). Never call from inside another runQueuedTransaction.
-async function consolidateShoppingListInTx(db: any | null): Promise<number> {
-  const all = db ? await readShoppingItemsRaw(db) : await getShoppingItems();
-  if (all.length === 0) return 0;
+async function consolidateShoppingListInTx(db: any | null, source = 'unspecified'): Promise<number> {
+  const span = startPerformanceSpan('shopping_db', 'consolidate_list', { source, storage: db ? 'sqlite' : 'web' });
+  try {
+    return await consolidateShoppingListWork(db, span);
+  } catch (error) {
+    span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
+    throw error;
+  }
+}
 
-  const unchecked = all.filter(i => !i.checked);
-  const checked = all.filter(i => i.checked);
+async function consolidateShoppingListWork(
+  db: any | null,
+  span: ReturnType<typeof startPerformanceSpan>,
+): Promise<number> {
+  const readStartedAt = Date.now();
+  const all = db ? await readShoppingItemsRaw(db) : await getShoppingItems();
+  span.mark('list_read_complete', { durationMs: Date.now() - readStartedAt, itemCount: all.length });
+  if (all.length === 0) {
+    span.finish({ changed: false, itemCount: 0 });
+    return 0;
+  }
+
+  const unchecked: ShoppingItem[] = [];
+  const checked: ShoppingItem[] = [];
+  for (let index = 0; index < all.length; index++) {
+    const item = all[index];
+    (item.checked ? checked : unchecked).push(item);
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
+  }
 
   const groupMap = new Map<string, {
     id?: string;
@@ -157,32 +209,41 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
     hasKitchenUnitOnly: boolean;
   }>();
 
+  const ingredientsStartedAt = Date.now();
   const ingredients = await listIngredients();
+  span.mark('ingredients_loaded', { durationMs: Date.now() - ingredientsStartedAt, ingredientCount: ingredients.length });
   const unitWeightByKey = new Map<string, number>();
-  for (const ing of ingredients) {
+  for (let index = 0; index < ingredients.length; index++) {
+    const ing = ingredients[index];
     if (typeof ing.unit_weight_g === 'number' && ing.unit_weight_g > 0) {
       unitWeightByKey.set(normalizeIngredientKey(ing.name), ing.unit_weight_g);
     }
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
   }
   if (unitWeightByKey.size === 0) {
     const seed = require('../data/ingredients.seed.json') as { name: string; unit_weight_g?: number | null }[];
-    for (const ing of seed) {
+    for (let index = 0; index < seed.length; index++) {
+      const ing = seed[index];
       if (typeof ing.unit_weight_g === 'number' && ing.unit_weight_g > 0) {
         unitWeightByKey.set(normalizeIngredientKey(ing.name), ing.unit_weight_g);
       }
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
     }
   }
 
   const hasMassForBaseKey = new Set<string>();
-  for (const item of unchecked) {
+  for (let index = 0; index < unchecked.length; index++) {
+    const item = unchecked[index];
     const cleanName = cleanSupermarketIngredientName(item.name || item.ingredient_text);
     const baseKey = normalizeIngredientKey(cleanName);
     if (unitGroupKey(item.unit) === 'mass') {
       hasMassForBaseKey.add(baseKey);
     }
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
   }
 
-  for (const item of unchecked) {
+  for (let index = 0; index < unchecked.length; index++) {
+    const item = unchecked[index];
     const cleanName = cleanSupermarketIngredientName(item.name || item.ingredient_text);
     const baseKey = normalizeIngredientKey(cleanName);
     if (isNonPurchasableItem(cleanName, baseKey)) {
@@ -230,9 +291,11 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
       item.recipe_title,
       item.ingredient_text || item.name
     );
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
   }
 
   const consolidatedNewItems: ShoppingItem[] = [];
+  let groupIndex = 0;
   for (const group of groupMap.values()) {
     // Same rounding as roundedWeightAmount / roundedVolumeAmount (25 g/ml, minimum 50 g),
     // so the row text uses the same weights as amount and unit
@@ -275,24 +338,47 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
       created_at: Date.now(),
       recipe_title: group.recipeTitles.length > 0 ? group.recipeTitles.join(', ') : undefined,
     });
+    groupIndex++;
+    if (groupIndex % 100 === 0) await yieldToEventLoop();
   }
+  span.mark('groups_computed', {
+    uncheckedCount: unchecked.length,
+    checkedCount: checked.length,
+    groupCount: groupMap.size,
+    consolidatedCount: consolidatedNewItems.length,
+  });
 
   // Compared by id (not by index) on all visible fields: if nothing changes nothing is written
-  const uncheckedById = new Map(unchecked.map(u => [u.id, u]));
-  const hasChanges = unchecked.length !== consolidatedNewItems.length ||
-    consolidatedNewItems.some(c => {
-      const u = uncheckedById.get(c.id);
-      return !u ||
-        c.name !== u.name ||
-        (c.amount ?? null) !== (u.amount ?? null) ||
-        (c.unit || '') !== (u.unit || '') ||
-        c.ingredient_text !== u.ingredient_text ||
-        c.category !== u.category ||
-        c.checked !== Boolean(u.checked);
-    });
+  const uncheckedById = new Map<string, ShoppingItem>();
+  for (let index = 0; index < unchecked.length; index++) {
+    const item = unchecked[index];
+    uncheckedById.set(item.id, item);
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
+  }
+  let hasChanges = unchecked.length !== consolidatedNewItems.length;
+  if (!hasChanges) {
+    for (let index = 0; index < consolidatedNewItems.length; index++) {
+      const item = consolidatedNewItems[index];
+      const original = uncheckedById.get(item.id);
+      if (
+        !original ||
+        item.name !== original.name ||
+        (item.amount ?? null) !== (original.amount ?? null) ||
+        (item.unit || '') !== (original.unit || '') ||
+        item.ingredient_text !== original.ingredient_text ||
+        item.category !== original.category ||
+        item.checked !== Boolean(original.checked)
+      ) {
+        hasChanges = true;
+        break;
+      }
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
+  }
 
   // Early return before any DELETE
   if (!hasChanges) {
+    span.finish({ changed: false, itemCount: all.length, consolidatedCount: consolidatedNewItems.length });
     return consolidatedNewItems.length;
   }
 
@@ -300,11 +386,13 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
 
   if (!db) {
     setWebData(WEB_STORAGE_KEYS.SHOPPING, fullConsolidated);
+    span.finish({ changed: true, itemCount: all.length, consolidatedCount: consolidatedNewItems.length });
     return consolidatedNewItems.length;
   }
 
   // 1. Delete ONLY unchecked items that are subject to consolidation
   // Checked cart items remain untouched and 100% protected
+  const writeStartedAt = Date.now();
   await db.runAsync('DELETE FROM shopping_item WHERE checked = 0');
 
   // 2. Insert new consolidated items
@@ -327,20 +415,26 @@ async function consolidateShoppingListInTx(db: any | null): Promise<number> {
     );
   }
 
+  span.mark('database_rewrite_complete', {
+    durationMs: Date.now() - writeStartedAt,
+    deletedUncheckedCount: unchecked.length,
+    insertedCount: consolidatedNewItems.length,
+  });
+  span.finish({ changed: true, itemCount: all.length, consolidatedCount: consolidatedNewItems.length });
   return consolidatedNewItems.length;
 }
 
-export async function consolidateShoppingList(): Promise<number> {
+export async function consolidateShoppingList(source = 'direct'): Promise<number> {
   if (isWebMode()) {
-    return consolidateShoppingListInTx(null);
+    return consolidateShoppingListInTx(null, source);
   }
 
   try {
     if (typeof (getDatabase() as any).withTransactionAsync === 'function') {
       // Read, compute and write in the same queued transaction: no TOCTOU
-      return await runQueuedTransaction(getDatabase(), () => consolidateShoppingListInTx(getDatabase()));
+      return await runQueuedTransaction(getDatabase(), () => consolidateShoppingListInTx(getDatabase(), source));
     }
-    return await consolidateShoppingListInTx(getDatabase());
+    return await consolidateShoppingListInTx(getDatabase(), source);
   } catch (e) {
     console.error('consolidateShoppingList error', e);
     return 0;
@@ -368,19 +462,43 @@ export async function updateShoppingItemQuantity(id: string, name: string, amoun
   }
 }
 
-export async function toggleShoppingItem(id: string): Promise<void> {
+export async function setShoppingItemsChecked(changes: { id: string; checked: boolean }[]): Promise<void> {
+  if (changes.length === 0) return;
+
   if (isWebMode()) {
     const existing = getWebData<ShoppingItem[]>(WEB_STORAGE_KEYS.SHOPPING, []);
-    const updated = existing.map(item => item.id === id ? { ...item, checked: !item.checked } : item);
+    const checkedById = new Map(changes.map(change => [change.id, change.checked]));
+    const updated = existing.map(item => checkedById.has(item.id)
+      ? { ...item, checked: checkedById.get(item.id)! }
+      : item);
     setWebData(WEB_STORAGE_KEYS.SHOPPING, updated);
     return;
   }
 
   try {
-    await runWrite(() => getDatabase().runAsync(`UPDATE shopping_item SET checked = 1 - checked WHERE id = ?`, [id]));
+    // Keep the SQL below SQLite's 999-parameter limit (three parameters per item).
+    await runWrite(async () => {
+      const db = getDatabase();
+      const batchSize = 300;
+      for (let offset = 0; offset < changes.length; offset += batchSize) {
+        const batch = changes.slice(offset, offset + batchSize);
+        const cases = batch.map(() => 'WHEN ? THEN ?').join(' ');
+        const ids = batch.map(() => '?').join(', ');
+        const values = batch.flatMap(change => [change.id, change.checked ? 1 : 0]);
+        await db.runAsync(
+          `UPDATE shopping_item SET checked = CASE id ${cases} ELSE checked END WHERE id IN (${ids})`,
+          [...values, ...batch.map(change => change.id)],
+        );
+      }
+    });
   } catch (e) {
-    console.error('toggleShoppingItem error', e);
+    console.error('setShoppingItemsChecked error', e);
+    throw e;
   }
+}
+
+export async function setShoppingItemChecked(id: string, checked: boolean): Promise<void> {
+  await setShoppingItemsChecked([{ id, checked }]);
 }
 
 export async function deleteShoppingItem(id: string): Promise<void> {

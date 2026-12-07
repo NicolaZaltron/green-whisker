@@ -26,6 +26,20 @@ export async function getMealPlans(range?: { fromDate: string; toDate: string })
   }
 }
 
+export async function getMealPlanCount(): Promise<number> {
+  if (isWebMode()) {
+    return getWebData<MealPlanEntry[]>(WEB_STORAGE_KEYS.PLANNER, []).length;
+  }
+
+  try {
+    const row = await getDatabase().getFirstAsync('SELECT COUNT(*) AS n FROM meal_plan') as { n: number } | null;
+    return row?.n ?? 0;
+  } catch (e) {
+    console.error('getMealPlanCount error', e);
+    return 0;
+  }
+}
+
 // Planned entries that feed the shopping list: from a date on, without the servings already prepared
 // ('ready' recipes do not need shopping). The filter is in SQL, the shopping preview repeats it as a guard.
 export async function getShoppingPlanEntries(fromDate: string): Promise<MealPlanEntry[]> {
@@ -262,6 +276,23 @@ export async function deleteMealPlanForDates(dates: string[]): Promise<number> {
     return row?.n ?? 0;
   } catch (e) {
     console.error('deleteMealPlanForDates error', e);
+    throw e;
+  }
+}
+
+/** Deletes every planned meal, regardless of date. Returns the number of removed entries. */
+export async function deleteAllMealPlans(): Promise<number> {
+  if (isWebMode()) {
+    const plans = getWebData<MealPlanEntry[]>(WEB_STORAGE_KEYS.PLANNER, []);
+    setWebData(WEB_STORAGE_KEYS.PLANNER, []);
+    return plans.length;
+  }
+
+  try {
+    const result = await runWrite(() => getDatabase().runAsync('DELETE FROM meal_plan')) as { changes?: number };
+    return result?.changes ?? 0;
+  } catch (e) {
+    console.error('deleteAllMealPlans error', e);
     throw e;
   }
 }

@@ -4,11 +4,59 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
 import i18n from '../i18n';
-import { FOOD_COUNT, HOOK_COUNT, nextReengagementDate, randomIndex } from '../utils/reengagementTiming';
+import { FOOD_COUNT, HOOK_COUNT, nextReengagementDate, randomIndex, REENGAGEMENT_DAYS } from '../utils/reengagementTiming';
 
 const REENGAGEMENT_ID = 'reengagement';
 const CHANNEL_ID = 'reengagement';
+const PREFS_KEY = 'gw_reengagement_prefs';
+
+export interface ReengagementPreferences {
+  enabled: boolean;
+  days: number;
+}
+
+const DEFAULT_REENGAGEMENT_PREFS: ReengagementPreferences = {
+  enabled: true,
+  days: REENGAGEMENT_DAYS,
+};
+
+export async function getReengagementPreferences(): Promise<ReengagementPreferences> {
+  try {
+    const raw =
+      Platform.OS === 'web'
+        ? window.localStorage.getItem(PREFS_KEY)
+        : await SecureStore.getItemAsync(PREFS_KEY);
+    if (!raw) return DEFAULT_REENGAGEMENT_PREFS;
+    const parsed = JSON.parse(raw) as Partial<ReengagementPreferences>;
+    return {
+      enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : DEFAULT_REENGAGEMENT_PREFS.enabled,
+      days: typeof parsed.days === 'number' && parsed.days >= 1 ? Math.round(parsed.days) : DEFAULT_REENGAGEMENT_PREFS.days,
+    };
+  } catch {
+    return DEFAULT_REENGAGEMENT_PREFS;
+  }
+}
+
+export async function saveReengagementPreferences(
+  patch: Partial<ReengagementPreferences>,
+): Promise<ReengagementPreferences> {
+  const current = await getReengagementPreferences();
+  const next: ReengagementPreferences = {
+    enabled: patch.enabled ?? current.enabled,
+    days: patch.days !== undefined ? Math.max(1, Math.round(patch.days)) : current.days,
+  };
+  try {
+    const raw = JSON.stringify(next);
+    if (Platform.OS === 'web') window.localStorage.setItem(PREFS_KEY, raw);
+    else await SecureStore.setItemAsync(PREFS_KEY, raw);
+  } catch {
+    // Ignore storage errors
+  }
+  await scheduleReengagement();
+  return next;
+}
 // IosAuthorizationStatus.PROVISIONAL: iOS delivers quietly without asking. The user never approved it, so it does not count
 const IOS_PROVISIONAL = 3;
 
@@ -21,8 +69,9 @@ async function userAllowedNotifications(): Promise<boolean> {
 export async function scheduleReengagement(now: Date = new Date()): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
-    if (!(await userAllowedNotifications())) {
-      // Not allowed (or never asked): no nudge is scheduled, and an old one is removed
+    const prefs = await getReengagementPreferences();
+    if (!prefs.enabled || !(await userAllowedNotifications())) {
+      // Disabled or not allowed: no nudge is scheduled, and an old one is removed
       await Notifications.cancelScheduledNotificationAsync(REENGAGEMENT_ID).catch(() => undefined);
       return;
     }
@@ -47,7 +96,7 @@ export async function scheduleReengagement(now: Date = new Date()): Promise<void
       },
       trigger: {
         type: 'date' as Notifications.SchedulableTriggerInputTypes.DATE,
-        date: nextReengagementDate(now),
+        date: nextReengagementDate(now, Math.random, prefs.days),
         channelId: CHANNEL_ID,
       },
     });

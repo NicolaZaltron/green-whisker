@@ -9,10 +9,10 @@ export function randomIndex(count: number, random: () => number = Math.random): 
   return Math.min(count - 1, Math.floor(random() * count));
 }
 
-/** The moment of the nudge: REENGAGEMENT_DAYS after `from`, between 11:00 and 21:59 local time. */
-export function nextReengagementDate(from: Date, random: () => number = Math.random): Date {
+/** The moment of the nudge: `days` after `from`, between 11:00 and 21:59 local time. */
+export function nextReengagementDate(from: Date, random: () => number = Math.random, days: number = REENGAGEMENT_DAYS): Date {
   const date = new Date(from);
-  date.setDate(date.getDate() + REENGAGEMENT_DAYS);
+  date.setDate(date.getDate() + Math.max(1, Math.round(days)));
   const hour = 11 + randomIndex(11, random); // 11..21
   const minute = randomIndex(60, random);
   date.setHours(hour, minute, 0, 0);

@@ -19,7 +19,7 @@ export interface CircleButtonProps {
    * filled: solid primary, outline: border only, neutral: soft surface,
    * plain: icon only (no background, border or shadow), same look as the ingredients close X
    */
-  variant?: 'filled' | 'outline' | 'neutral' | 'plain';
+  variant?: 'filled' | 'outline' | 'neutral' | 'plain' | 'danger';
   disabled?: boolean;
   testID?: string;
 }
@@ -50,7 +50,7 @@ export function CircleButton({
   const slop = Math.max(0, Math.ceil((sizes.touchMin - footprint) / 2));
   const iconSize = label ? LABELED_ICON_SIZE : isPlain ? PLAIN_ICON_SIZE : ICON_SIZE[size];
   const iconColor =
-    variant === 'filled'
+    variant === 'filled' || variant === 'danger'
       ? colors.onPrimary
       : variant === 'outline' || isPlain
         ? colors.primaryText
@@ -87,6 +87,7 @@ const makeStyles = (colors: Palette) =>
       justifyContent: 'center',
     },
     filled: { backgroundColor: colors.primary },
+    danger: { backgroundColor: colors.danger },
     outline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primary },
     neutral: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
     plain: { padding: PLAIN_PADDING },

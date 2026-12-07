@@ -19,7 +19,7 @@ const AI_STUDIO_KEYS_URL = 'https://aistudio.google.com/api-keys';
 const AI_STUDIO_KEY_NAME = 'Green-Whisker';
 const GEMINI_SIMPLE_MODEL = 'gemini-flash-lite-latest';
 const GEMINI_COMPLEX_MODEL = 'gemini-flash-latest';
-const GEMINI_MODEL_PRESETS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+const GEMINI_MODEL_PRESETS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-4-hydrogen'];
 
 // Default models for the two families of operations of a provider
 function defaultModels(id: AIProvider): { simple: string; complex: string } {

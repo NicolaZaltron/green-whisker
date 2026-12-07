@@ -806,7 +806,7 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
 
               <View style={styles.alertButtons}>
                 <Button size="M" variant="primary" label={t('mealPicker.mealComplete')} onPress={handleClose} />
-                <Button size="M" variant="secondary" label={t('mealPicker.addMore')} onPress={() => setAdded(null)} />
+                <Button size="M" variant="secondary" label={t('mealPicker.addMore')} onPress={() => { setQuery(''); setAdded(null); }} />
               </View>
             </View>
         </SheetModal>

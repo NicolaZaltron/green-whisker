@@ -2,6 +2,7 @@ import { getDatabase, isWebMode, runWrite, runQueuedTransaction } from './connec
 import { WEB_STORAGE_KEYS, getWebData, setWebData } from './webStorage';
 import { Recipe, RecipeSummary, RECIPE_BODY_KEYS, MealPlanEntry } from '../types/recipe';
 import { expandDeletion } from '../services/catalogFormat';
+import { yieldToEventLoop } from '../utils/idle';
 
 // --- CATALOG ---
 // All the phone's recipes (originals and variants). Variants have base_id set.
@@ -53,15 +54,24 @@ function recipeFromRow(row: any): Recipe | null {
 /** Light summaries of all recipes, for the lists, the planner, the picker and the search. */
 export async function getCatalogRecipes(): Promise<RecipeSummary[]> {
   if (isWebMode()) {
-    return getWebData<Recipe[]>(WEB_STORAGE_KEYS.CATALOG, []).map(summaryOf);
+    const recipes = getWebData<Recipe[]>(WEB_STORAGE_KEYS.CATALOG, []);
+    const summaries: RecipeSummary[] = [];
+    for (let index = 0; index < recipes.length; index++) {
+      summaries.push(summaryOf(recipes[index]));
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
+    return summaries;
   }
 
   try {
     const rows = await getDatabase().getAllAsync('SELECT summary_json FROM recipe ORDER BY created_at DESC');
-    return rows.flatMap((r: any) => {
-      const summary = parseJson<RecipeSummary>(r.summary_json);
-      return summary ? [summary] : [];
-    });
+    const summaries: RecipeSummary[] = [];
+    for (let index = 0; index < rows.length; index++) {
+      const summary = parseJson<RecipeSummary>(rows[index].summary_json);
+      if (summary) summaries.push(summary);
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
+    return summaries;
   } catch (e) {
     console.error('getCatalogRecipes error', e);
     return [];

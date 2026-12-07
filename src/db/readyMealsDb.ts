@@ -8,6 +8,7 @@ import { getWebData, isWebMode, requireDb, runInTransaction, runQueuedTransactio
 import { mergeReadyMealIntoSeed } from './ingredientMerge';
 import { isSeedReadyMealId, seedReadyMealIdByName } from './readyMealSeed';
 import { SeedNameConflictError } from './seedNameConflict';
+import { yieldToEventLoop } from '../utils/idle';
 
 
 export type ReadyMealInput = Omit<ReadyMeal, 'id' | 'created_at' | 'updated_at'>;
@@ -87,7 +88,12 @@ export async function listReadyMeals(): Promise<ReadyMeal[]> {
   const db = requireDb();
   try {
     const rows: any[] = await db.getAllAsync('SELECT * FROM ready_meal');
-    return sortByName(rows.map(rowToReadyMeal));
+    const meals: ReadyMeal[] = [];
+    for (let index = 0; index < rows.length; index++) {
+      meals.push(rowToReadyMeal(rows[index]));
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
+    return sortByName(meals);
   } catch (e) {
     console.error('listReadyMeals error', e);
     throw e;

@@ -454,7 +454,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   );
 
   return (
-    <SheetModal visible={visible} onClose={onClose} fullScreen>
+    <SheetModal visible={visible} onClose={onClose} fullScreen keyboardAware>
       <View style={styles.safeArea}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <View style={[styles.modalWrapper, width >= 768 && styles.modalWrapperTablet]}>

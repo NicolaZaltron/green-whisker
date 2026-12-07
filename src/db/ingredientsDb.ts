@@ -9,8 +9,10 @@ import {
 import { mergeUserIntoSeed } from './ingredientMerge';
 import { SeedNameConflictError } from './seedNameConflict';
 import { normalizeNutrients, type Nutrients } from '../utils/nutrientValues';
-import { getWebData, isWebMode, requireDb, runInTransaction, setWebData, WEB_STORAGE_KEYS } from './database';
+import { isWebMode, requireDb, runInTransaction } from './connection';
+import { getWebData, setWebData, WEB_STORAGE_KEYS } from './webStorage';
 import { normalizeIngredientName } from '../utils/catalogNameMatch';
+import { yieldToEventLoop } from '../utils/idle';
 
 export type IngredientInput = Omit<Ingredient, 'id' | 'created_at' | 'updated_at'> & { aliases?: string[] };
 export type SaveIngredientInput = IngredientInput & { id?: string };
@@ -127,9 +129,13 @@ async function insertNutrientRows(db: any, id: string, nutrients: Nutrients): Pr
 }
 
 // Alias keys grouped by ingredient id
-function aliasesByIdOf(rows: any[]): Map<string, string[]> {
+async function aliasesByIdOf(rows: any[]): Promise<Map<string, string[]>> {
   const byId = new Map<string, string[]>();
-  for (const r of rows) byId.set(r.ingredient_id, [...(byId.get(r.ingredient_id) ?? []), r.alias_key]);
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    byId.set(row.ingredient_id, [...(byId.get(row.ingredient_id) ?? []), row.alias_key]);
+    if ((index + 1) % 100 === 0) await yieldToEventLoop();
+  }
   return byId;
 }
 
@@ -174,7 +180,14 @@ async function replaceNutrientRows(db: any, id: string, nutrients: Nutrients): P
 }
 
 export async function listIngredients(): Promise<Ingredient[]> {
-  if (ingredientsCache) return [...ingredientsCache];
+  if (ingredientsCache) {
+    const copy: Ingredient[] = [];
+    for (let index = 0; index < ingredientsCache.length; index++) {
+      copy.push(ingredientsCache[index]);
+      if ((index + 1) % 200 === 0) await yieldToEventLoop();
+    }
+    return copy;
+  }
   const version = ingredientsCacheVersion;
   if (isWebMode()) {
     const list = sortByName(readWeb());
@@ -186,15 +199,30 @@ export async function listIngredients(): Promise<Ingredient[]> {
     const rows: any[] = await db.getAllAsync('SELECT * FROM ingredient');
     const nutrientRows: any[] = await db.getAllAsync('SELECT * FROM ingredient_nutrition');
     const byId = new Map<string, Nutrients>();
-    for (const r of nutrientRows) byId.set(r.ingredient_id, nutrientsOfRow(r));
+    for (let index = 0; index < nutrientRows.length; index++) {
+      const row = nutrientRows[index];
+      byId.set(row.ingredient_id, nutrientsOfRow(row));
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
     const aliasRows: any[] = await db.getAllAsync('SELECT alias_key, ingredient_id FROM ingredient_alias');
-    const aliasesById = aliasesByIdOf(aliasRows);
-    const list = sortByName(rows.map(r => ({
-      ...rowToIngredient(r, byId.get(r.id) ?? {}),
-      aliases: aliasesById.get(r.id) ?? [],
-    })));
+    const aliasesById = await aliasesByIdOf(aliasRows);
+    const list: Ingredient[] = [];
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+      list.push({
+        ...rowToIngredient(row, byId.get(row.id) ?? {}),
+        aliases: aliasesById.get(row.id) ?? [],
+      });
+      if ((index + 1) % 100 === 0) await yieldToEventLoop();
+    }
+    sortByName(list);
     if (version === ingredientsCacheVersion) ingredientsCache = list;
-    return [...list];
+    const copy: Ingredient[] = [];
+    for (let index = 0; index < list.length; index++) {
+      copy.push(list[index]);
+      if ((index + 1) % 200 === 0) await yieldToEventLoop();
+    }
+    return copy;
   } catch (e) {
     console.error('listIngredients error', e);
     throw e;

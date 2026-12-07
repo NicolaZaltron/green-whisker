@@ -31,6 +31,8 @@ export interface PlannerPreferences {
   maxWeekdayLunchMinutes: number | null;
   autoGenerateOnMonday: boolean;
   includeSnacks?: boolean;
+  /** Show the meals count and progress bar in the planner header (default true). */
+  showProgressBar?: boolean;
   /** 'week' = Mon-Sun of the week; 'rolling' = 7 days from today */
   calendarMode: 'week' | 'rolling';
 }
@@ -413,6 +415,7 @@ const DEFAULT_PREFERENCES: PlannerPreferences = {
   includeWeekend: true,
   maxWeekdayLunchMinutes: 30,
   autoGenerateOnMonday: true,
+  showProgressBar: true,
   calendarMode: 'week',
 };
 

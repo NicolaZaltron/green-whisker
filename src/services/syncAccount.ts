@@ -3,7 +3,7 @@
 // sync explicitly. Signing out turns sync off and removes the local side tables.
 import { getDatabase, isWebMode, runWrite } from '../db/database';
 import { disableSync, enableSync, ensureSyncTables, isSyncEnabled } from '../db/syncSchema';
-import { getSupabase } from './supabaseClient';
+import { getSupabase, loadSupabaseConfig } from './supabaseClient';
 
 // Never fails the state read: a missing table counts as zero (ensureSyncTables creates it on the next run)
 async function deferredCountOf(db: any): Promise<number> {
@@ -27,6 +27,13 @@ export interface SyncState {
   deferred: number;
 }
 
+export interface HouseholdMember {
+  userId: string;
+  email: string | null;
+  role: 'owner' | 'member';
+  joinedAt: string;
+}
+
 // Errors from the database functions arrive with their code in the message (e.g. 'invalid_invite')
 export class SyncError extends Error {
   constructor(public readonly code: string) {
@@ -43,7 +50,17 @@ function requireClient() {
 function mapError(error: { message?: string } | null): never {
   const message = error?.message ?? 'unknown';
   // Known codes raised by the functions; anything else is kept as is for the log
-  const known = ['not_authenticated', 'not_a_member', 'not_owner', 'invalid_invite', 'invalid_ttl'];
+  const known = [
+    'not_authenticated',
+    'not_a_member',
+    'not_owner',
+    'invalid_invite',
+    'invalid_ttl',
+    'invalid_member',
+    'invalid_household_name',
+    'owner_state_invalid',
+    'owner_already_exists',
+  ];
   const code = known.find(k => message.includes(k));
   if (code) throw new SyncError(code);
   // Wrong email or password: an expected outcome of signing in, not an error to log
@@ -68,6 +85,7 @@ export async function getSyncState(opts: { maxAgeMs?: number } = {}): Promise<Sy
   if (opts.maxAgeMs !== undefined && cachedState && Date.now() - cachedState.at < opts.maxAgeMs) {
     return cachedState.state;
   }
+  await loadSupabaseConfig();
   const sb = getSupabase();
   if (!sb) return { ...SIGNED_OUT, configured: false };
   const { data } = await sb.auth.getSession();
@@ -83,6 +101,9 @@ export async function getSyncState(opts: { maxAgeMs?: number } = {}): Promise<Sy
   const { data: membership, error } = await sb
     .from('household_member')
     .select('household_id, role, household(name)')
+    // RLS lets a household member read every row in their household; restrict this query
+    // explicitly or the first member by joined_at can be mistaken for the current user.
+    .eq('user_id', user.id)
     .order('joined_at', { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -150,6 +171,51 @@ export async function joinHousehold(code: string): Promise<string> {
   return data as string;
 }
 
+export async function getHouseholdMembers(householdId: string): Promise<HouseholdMember[]> {
+  const { data, error } = await requireClient().rpc('list_household_members', { hid: householdId });
+  if (error) mapError(error);
+  return ((data ?? []) as { user_id: string; email: string | null; role: 'owner' | 'member'; joined_at: string }[])
+    .map(member => ({
+      userId: member.user_id,
+      email: member.email,
+      role: member.role,
+      joinedAt: member.joined_at,
+    }));
+}
+
+export async function renameHousehold(householdId: string, name: string): Promise<void> {
+  invalidateSyncStateCache();
+  const { error } = await requireClient().rpc('rename_household', {
+    hid: householdId,
+    household_name: name.trim(),
+  });
+  if (error) mapError(error);
+}
+
+export async function transferHouseholdOwnership(householdId: string, newOwnerId: string): Promise<void> {
+  invalidateSyncStateCache();
+  const { error } = await requireClient().rpc('transfer_household_owner', {
+    hid: householdId,
+    new_owner_id: newOwnerId,
+  });
+  if (error) mapError(error);
+}
+
+export async function claimHouseholdOwnership(householdId: string): Promise<void> {
+  invalidateSyncStateCache();
+  const { error } = await requireClient().rpc('claim_household_owner', { hid: householdId });
+  if (error) mapError(error);
+}
+
+export async function removeHouseholdMember(householdId: string, memberId: string): Promise<void> {
+  invalidateSyncStateCache();
+  const { error } = await requireClient().rpc('remove_household_member', {
+    hid: householdId,
+    member_id: memberId,
+  });
+  if (error) mapError(error);
+}
+
 // Leaves the household. The data already on this device stays here; sync is turned off once the
 // server has removed the membership (a failure leaves everything as it was).
 export async function leaveHousehold(householdId: string): Promise<void> {
@@ -187,6 +253,7 @@ export async function deactivateSync(): Promise<void> {
 export async function signOutAccount(): Promise<void> {
   invalidateSyncStateCache();
   await deactivateSync();
+  await loadSupabaseConfig();
   const sb = getSupabase();
   if (sb) await sb.auth.signOut();
 }

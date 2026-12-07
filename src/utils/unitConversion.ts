@@ -19,7 +19,7 @@ const ALIASES: Record<string, string> = {
   spicchi: 'spicchio', panetti: 'panetto', fette: 'fetta', rametti: 'rametto',
   foglie: 'foglia', rotoli: 'rotolo', vasetti: 'vasetto', barattoli: 'barattolo',
   bustine: 'bustina', gocce: 'goccia', coste: 'costa', pezzi: 'pezzo',
-  mazzetti: 'mazzetto', ciuffi: 'ciuffo', confezioni: 'confezione',
+  mazzetti: 'mazzetto', ciuffi: 'ciuffo', confezioni: 'confezione', bottiglie: 'bottiglia',
 };
 
 export function normalizeUnit(unit: string): string {

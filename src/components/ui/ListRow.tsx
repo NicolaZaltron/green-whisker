@@ -7,6 +7,8 @@ import { cardRadius, space, text } from '../../theme/tokens';
 export interface ListRowProps {
   title: string;
   subtitle?: string;
+  /** Optional content before the title (icon, avatar). */
+  leading?: React.ReactNode;
   /** Optional content on the right (icon, switch, badge) */
   trailing?: React.ReactNode;
   /** With onPress the row becomes a button */
@@ -21,6 +23,7 @@ export interface ListRowProps {
 export function ListRow({
   title,
   subtitle,
+  leading,
   trailing,
   onPress,
   variant = 'card',
@@ -32,6 +35,7 @@ export function ListRow({
   const style = [styles.base, styles[variant]];
   const content = (
     <>
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.texts}>
         <Text style={styles.title} numberOfLines={1}>
           {title}
@@ -87,6 +91,7 @@ const makeStyles = (colors: Palette) =>
     },
     pressed: { opacity: 0.7 },
     texts: { flex: 1, gap: space.xs },
+    leading: { flexShrink: 0 },
     title: { fontSize: text.title, fontWeight: '600', color: colors.text },
     subtitle: { fontSize: text.caption, color: colors.textSecondary },
     trailing: { flexShrink: 0 },

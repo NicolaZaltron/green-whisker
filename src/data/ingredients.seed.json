@@ -66383,6 +66383,104 @@
     }
   },
   {
+    "id": "mozzarellina",
+    "aliases": [
+      "mozzarellina",
+      "mozzarelline"
+    ],
+    "name": "Mozzarellina",
+    "type": "latticini",
+    "tags": [
+      "vegetariano",
+      "senza_glutine",
+      "gastronomia"
+    ],
+    "edible_alone": true,
+    "default_amount": 125,
+    "default_unit": "g",
+    "purchase_amount": 250,
+    "purchase_unit": "g",
+    "density_g_per_ml": null,
+    "nutrients": {
+      "kcal": 299,
+      "proteine": 22.17,
+      "carboidrati": 2.4,
+      "grassi": 22.14,
+      "grassi_saturi": 13.9,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 1.215,
+      "calcio": 505,
+      "ferro": 0.44,
+      "potassio": 76,
+      "zinco": 2.92,
+      "vitamina_b2": 0.283,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 299,
+        "proteine": 22.17,
+        "carboidrati": 2.4,
+        "grassi": 22.14,
+        "grassi_saturi": 13.9,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 1.215,
+        "omega3": null,
+        "calcio": 505,
+        "ferro": 0.44,
+        "potassio": 76,
+        "zinco": 2.92,
+        "iodio": null,
+        "vitamina_b2": 0.283,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 125,
+        "unit": "g",
+        "edible_grams": 125,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 373.75,
+        "proteine": 27.7125,
+        "carboidrati": 3,
+        "grassi": 27.675,
+        "grassi_saturi": 17.375,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 1.51875,
+        "omega3": null,
+        "calcio": 631.25,
+        "ferro": 0.55,
+        "potassio": 95,
+        "zinco": 3.65,
+        "iodio": null,
+        "vitamina_b2": 0.35375,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [
+        "https://fdc.nal.usda.gov/food-details/170845/nutrients"
+      ],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "USDA SR Legacy numeric values per 100 g edible portion; mass nutrients in g, minerals and vitamins in mg except iodine in micrograms. Missing USDA values stay null.",
+        "Available carbohydrate approximation = USDA carbohydrate by difference minus dietary fibre; differs from a directly measured EU label value.",
+        "Omega-3 is the partial sum of reported explicit n-3 fatty acid components and stearidonic acid, not a verified full total; undifferentiated 18:3 is excluded."
+      ]
+    }
+  },
+  {
     "id": "feta",
     "aliases": [
       "feta"

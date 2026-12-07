@@ -14,7 +14,7 @@ import type { ImportChoice } from '../utils/importResolution';
 
 // Versions of the bundled seeds, stored in seed_meta. Bump a version when its seed file changes.
 const READY_MEALS_SEED_VERSION = 8; // stable slug ids, upserted by id: planned entries survive a new seed
-const BUNDLED_RECIPES_SEED_VERSION = 3; // 3: rewrites bundled recipes with seasons and cleaned fields
+const BUNDLED_RECIPES_SEED_VERSION = 4; // 4: adds new bundled recipes while keeping recipes already present
 const CATEGORY_SET = new Set<string>(READY_MEAL_CATEGORIES);
 
 /** Shape of an entry in src/data/readyMeals.seed.json (JSON types are widened). */
@@ -67,7 +67,7 @@ export async function seedBundledRecipesV1(): Promise<number> {
   const parsed = parseCatalogText(JSON.stringify(BUNDLED_RECIPES));
   const unknown = await findUnresolvedImportIngredients(parsed);
   const choices = new Map<string, ImportChoice>(unknown.map(item => [item.key, { kind: 'new' }]));
-  const result = await applyCatalogImport(parsed, 'overwrite', choices);
+  const result = await applyCatalogImport(parsed, 'keep', choices);
   await setSeedVersion('bundled_recipes', BUNDLED_RECIPES_SEED_VERSION);
   return result.imported;
 }

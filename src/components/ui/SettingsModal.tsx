@@ -17,11 +17,14 @@ import { AISettingsSection } from '../AISettingsModal';
 import { SyncAccountSection } from '../SyncAccountSection';
 import { ConfirmDialog } from './ConfirmDialog';
 import { type IconName } from './CircleButton';
-import { Divider } from './Divider';
 import { ListRow } from './ListRow';
 import { ModalHeader } from './ModalHeader';
 import { SectionTitle } from './SectionTitle';
 import { UserInterfaceSettingsModal } from './UserInterfaceSettingsModal';
+import { PlannerPreferencesModal } from '../planner/PlannerPreferencesModal';
+import { RemindersModal } from '../nutrition/RemindersModal';
+import { getPlannerPreferences, type PlannerPreferences } from '../../services/plannerService';
+import { useReminders } from '../../hooks/useReminders';
 
 type Panel = 'recipeBook' | 'ingredients' | null;
 
@@ -33,11 +36,10 @@ interface SettingsModalProps {
 
 // Full-screen settings page: language, theme, data tools, AI settings and danger zone
 export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsModalProps) {
-  const { t, i18n } = useTranslation();
-  const { mode: themeMode, setMode: setThemeMode, colors } = useTheme();
+  const { t } = useTranslation();
+  const { colors } = useTheme();
   const { reloadPins } = useUiPreferences();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const isEnglish = i18n.language?.startsWith('en');
   const notifyChanged = () => onRecipesChanged?.();
 
   const [panel, setPanel] = useState<Panel>(null);
@@ -46,6 +48,10 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
   const [aiOpen, setAiOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [uiOpen, setUiOpen] = useState(false);
+  const [plannerPrefsOpen, setPlannerPrefsOpen] = useState(false);
+  const [plannerPrefs, setPlannerPrefs] = useState<PlannerPreferences | null>(null);
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const reminders = useReminders();
   const [transfer, setTransfer] = useState<'backup' | null>(null);
   // Backup read from a file, waiting for the restore confirmation, and the result of the last restore
   const [pendingRestore, setPendingRestore] = useState<BackupData | null>(null);
@@ -84,8 +90,15 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
         <ModalHeader title={t('menu.settings')} onClose={onClose} closeLabel={t('common.close')} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.section}>
-            <SectionTitle title={t('menu.section.ui.title')} subtitle={t('menu.section.ui.subtitle')} />
-            {renderRow('color-palette-outline', t('menu.row.ui.title'), t('menu.row.ui.description'), () => setUiOpen(true))}
+            <SectionTitle title={t('menu.section.ui.title')} subtitle={/*t('menu.section.ui.subtitle')*/""} />
+            <View style={styles.list}>
+              {renderRow('color-palette-outline', t('menu.row.ui.title'), t('menu.row.ui.description'), () => setUiOpen(true))}
+              {renderRow('calendar-outline', t('menu.row.planner.title'), t('menu.row.planner.description'), async () => {
+                if (!plannerPrefs) setPlannerPrefs(await getPlannerPreferences());
+                setPlannerPrefsOpen(true);
+              })}
+              {renderRow('notifications-outline', t('menu.row.reminders.title'), t('menu.row.reminders.description'), () => setRemindersOpen(true))}
+            </View>
           </View>
 
           <View style={styles.section}>
@@ -98,18 +111,18 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
           </View>
 
           <View style={styles.section}>
-            <SectionTitle title={t('menu.section.ai.title')} subtitle={t('menu.section.ai.subtitle')} />
+            <SectionTitle title={t('menu.section.ai.title')} subtitle={/*t('menu.section.ai.subtitle')*/""} />
             {renderRow('key-outline', t('menu.row.ai.title'), t('menu.row.ai.description'), () => setAiOpen(true))}
           </View>
 
           <View style={styles.section}>
-            <SectionTitle title={t('menu.section.sync.title')} subtitle={t('menu.section.sync.subtitle')} />
+            <SectionTitle title={t('menu.section.sync.title')} subtitle={/*t('menu.section.sync.subtitle')*/""} />
             {renderRow('cloud-outline', t('menu.row.sync.title'), t('menu.row.sync.description'), () => setSyncOpen(true))}
           </View>
 
-          <Divider marginVertical="lg" />
+          {/*<Divider marginVertical="lg" />*/}
           <View style={styles.section}>
-            <SectionTitle title={t('menu.section.reset.title')} subtitle={t('menu.section.reset.subtitle')} />
+            <SectionTitle title={t('menu.section.reset.title')} subtitle={/*t('menu.section.reset.subtitle')*/""} />
             {renderRow('trash-outline', t('menu.row.resetData.title'), t('menu.row.resetData.description'), () => setResetState('confirm'))}
           </View>
 
@@ -124,6 +137,17 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
         <RecipeBookModal visible={panel === 'recipeBook'} onClose={() => setPanel(null)} onChanged={notifyChanged} />
         <IngredientsModal visible={panel === 'ingredients'} onClose={() => setPanel(null)} onChanged={notifyChanged} />
         <UserInterfaceSettingsModal visible={uiOpen} onClose={() => setUiOpen(false)} />
+        <PlannerPreferencesModal
+          visible={plannerPrefsOpen}
+          prefs={plannerPrefs}
+          onClose={() => setPlannerPrefsOpen(false)}
+          onUpdatePrefs={setPlannerPrefs}
+        />
+        <RemindersModal
+          visible={remindersOpen}
+          controller={reminders}
+          onClose={() => setRemindersOpen(false)}
+        />
         <SheetModal visible={aiOpen} onClose={() => setAiOpen(false)} fullScreen>
           <View style={styles.page}>
             <ModalHeader title={t('aiSettings.title')} onClose={() => setAiOpen(false)} closeLabel={t('common.close')} />
