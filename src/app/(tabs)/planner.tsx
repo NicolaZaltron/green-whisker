@@ -34,6 +34,7 @@ import {
   saveMealPlanEntryDetailed,
   saveMealPlanEntriesBulk,
   updateMealPlanEntryDetailed,
+  updateMealPlanEntrySource,
   deleteMealPlanEntry,
   deleteMealPlanForDates,
   deleteAllMealPlans,
@@ -42,7 +43,7 @@ import {
 } from '../../db/database';
 import { listIngredients } from '../../db/ingredientsDb';
 import { listReadyMeals } from '../../db/readyMealsDb';
-import { buildEntryCopies, type EntryTarget } from '../../utils/plannerCopy';
+import { buildEntryCopies, type EntrySourceUpdate, type EntryTarget } from '../../utils/plannerCopy';
 import { createQuickProduct, createQuickReadyMeal, createQuickRecipe } from '../../services/quickAddService';
 import {
   getPlannerDays,
@@ -388,18 +389,24 @@ export default function PlannerScreen() {
     return null;
   }, [copyEntryId, dayItems]);
 
-  // Applies the copy modal: copies to the days added, removes the entry from the days deselected
-  const handleApplyCopy = useCallback(async (add: EntryTarget[], removeIds: string[]) => {
+  // Applies the copy modal: copies to the days added, updates sources changed, removes the entry from the days deselected
+  const handleApplyCopy = useCallback(async (
+    add: EntryTarget[],
+    removeIds: string[],
+    update: EntrySourceUpdate[] = [],
+  ) => {
     if (!copyItem) return;
     const copies = buildEntryCopies(copyItem.entry, add, Date.now());
     setCopyEntryId(null);
-    if (copies.length === 0 && removeIds.length === 0) return;
+    if (copies.length === 0 && removeIds.length === 0 && update.length === 0) return;
     try {
       for (const id of removeIds) await deleteMealPlanEntry(id);
+      for (const u of update) await updateMealPlanEntrySource(u.id, u.recipeSource);
       if (copies.length > 0) await saveMealPlanEntriesBulk(copies);
       await loadPlans();
       if (copies.length > 0) showToast(t('planner.copiedToast', { count: copies.length }));
-      else showToast(t('planner.copyEntry.removedToast', { count: removeIds.length }));
+      else if (removeIds.length > 0) showToast(t('planner.copyEntry.removedToast', { count: removeIds.length }));
+      else showToast(t('planner.copyEntry.updatedToast'));
     } catch (e) {
       console.error('copy entry error', e);
       showToast(t('common.error'));

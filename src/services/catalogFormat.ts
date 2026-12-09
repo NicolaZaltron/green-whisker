@@ -177,9 +177,9 @@ export function withVariants<T extends RecipeSummary>(selected: T[], all: T[]): 
   return [...selected, ...extra];
 }
 
-/** File name with the filters used, e.g. green-whisker-vegane-2026-11-05.json */
+/** File name with the filters used, e.g. recipes-vegane-2026-11-05.json */
 export function exportFileName(filter: ExportFilter, date: string): string {
-  const parts = ['green-whisker'];
+  const parts = ['recipes'];
   if (filter.scope === 'personal') parts.push('personali');
   if (filter.diet !== 'all') parts.push({ omnivore: 'onnivore', vegetarian: 'vegetariane', vegan: 'vegane' }[filter.diet]);
   if (filter.origin !== 'all') parts.push(filter.origin);

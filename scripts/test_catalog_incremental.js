@@ -28,7 +28,7 @@ const db = require(path.join(ROOT, 'src/db/database.ts'));
 const cat = require(path.join(ROOT, 'src/services/recipeCatalog.ts'));
 
 const mk = (id, title, extra = {}) => ({
-  id, title, source: 'Green Whisker', url: '', image: '',
+  id, title, source: 'App', url: '', image: '',
   category: 'CAT_PRIMI_PIATTI', difficulty: 'easy', servings: 2, times: { total_minutes: 20 },
   ingredients: ['160 grammi Spaghetto'], instructions: ['x'], tips: [], tags: [],
   protein_group: 'legumi_interi', carb_family: 'pasta', veggie_color: 'green', seasons: [], is_complete_plate: false,

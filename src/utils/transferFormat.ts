@@ -23,7 +23,9 @@ export function parseEnvelope(text: string, format: string): unknown[] {
   } catch {
     throw new Error('transfer_invalid_json');
   }
-  if (!data || data.format !== format || data.version !== TRANSFER_VERSION || !Array.isArray(data.items)) {
+  const formatKind = format.split('/').pop();
+  const hasMatchingFormat = typeof data?.format === 'string' && data.format.endsWith(`/${formatKind}`);
+  if (!data || !hasMatchingFormat || data.version !== TRANSFER_VERSION || !Array.isArray(data.items)) {
     throw new Error('transfer_invalid_format');
   }
   return data.items;

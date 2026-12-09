@@ -9,7 +9,7 @@ export interface RecipeSort {
   direction: SortDirection;
 }
 
-export const DEFAULT_RECIPE_SORT: RecipeSort = { key: 'alpha', direction: 'asc' };
+export const DEFAULT_RECIPE_SORT: RecipeSort = { key: 'random', direction: 'asc' };
 
 const collator = new Intl.Collator('it', { sensitivity: 'base', numeric: true });
 

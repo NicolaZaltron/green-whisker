@@ -414,9 +414,9 @@ const DEFAULT_PREFERENCES: PlannerPreferences = {
   servings: 2,
   includeWeekend: true,
   maxWeekdayLunchMinutes: 30,
-  autoGenerateOnMonday: true,
+  autoGenerateOnMonday: false,
   showProgressBar: true,
-  calendarMode: 'week',
+  calendarMode: 'rolling',
 };
 
 const PLANNER_PREFS_KEY = 'gw_planner_prefs';

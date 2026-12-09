@@ -179,7 +179,7 @@
   "explore": {
     "categoriesLabel": "Categorie",
     "subcategoriesLabel": "Sottocategorie",
-    "title": "Green Whisker",
+    "title": "Esplora",
     "subtitle": "Ricette 100% vegetali, semplici e genuine",
     "searchPlaceholder": "Cerca tra le ricette",
     "categories": "Categorie",
@@ -329,10 +329,10 @@
       "from": "Settimana dal {{day}} {{month}}"
     },
     "share": {
-      "title": "Menù Settimanale Green-Whisker",
+      "title": "Menù Settimanale",
       "recipe": "Ricetta",
       "servings": "{{count}} p",
-      "footer": "Generato con Green-Whisker"
+      "footer": "Generato nell’app"
     },
     "plannedMeals": "{{count}} pasti pianificati",
     "planBtn": "Pianifica",
@@ -349,6 +349,8 @@
     "copyEntry": {
       "title": "Pianifica su altri giorni",
       "removedToast": "Rimosso da {{count}} giorni.",
+      "updatedToast": "Pianificazione aggiornata.",
+      "tapHint": "Premi una volta per preparare, due per considerarla pronta, tre per togliere dalla pianificazione.",
       "meal": "Pasto: {{slot}}",
       "days": "Giorni della settimana",
       "cancel": "Annulla",
@@ -424,7 +426,7 @@
     "subtitle": "{{total}} articoli ({{pending}} da acquistare)",
     "emptySubtitle": "Nessun prodotto in lista",
     "copiedToast": "Lista copiata negli appunti!",
-    "shareTitle": "Lista della Spesa Green-Whisker",
+    "shareTitle": "Lista della Spesa",
     "subtitleDetails": "{{completed}} di {{total}} completati • {{departments}} {{deptWord}}",
     "department": "reparto",
     "departments": "reparti",
@@ -878,7 +880,7 @@
       "open": "Apri Google AI Studio",
       "step1": "Accedi con il tuo account Google.",
       "step2": "Premi \"Create API key\" (o \"Crea chiave API\").",
-      "step3": "Dai un nome alla chiave: ti consigliamo Green-Whisker.",
+      "step3": "Scegli un nome facile da riconoscere, ad esempio Importazione ricette.",
       "copyName": "Copia \"{{name}}\"",
       "step4": "Copia la chiave generata e incollala nel campo qui sotto.",
       "copied": "Nome copiato negli appunti."
@@ -1043,10 +1045,10 @@
     "preparation": "PREPARAZIONE",
     "personalNotes": "NOTE PERSONALI",
     "source": "Fonte ricetta",
-    "sharedBy": "Condiviso da Green-Whisker",
+    "sharedBy": "Condiviso tramite l’app",
     "emptyList": "La lista della spesa è vuota.",
-    "listTitle": "LISTA DELLA SPESA GREEN-WHISKER",
-    "generatedBy": "Generata con Green-Whisker"
+    "listTitle": "LISTA DELLA SPESA",
+    "generatedBy": "Generata nell’app"
   },
   "simpleItems": {
     "title": "Piatti semplici",
@@ -3125,7 +3127,7 @@
       "daysOption_one": "{{count}} giorno",
       "daysOption_other": "{{count}} giorni"
     },
-    "title": "Green Whisker",
+    "title": "Notifiche dell’app",
     "channel": "Ritorni in app",
     "hook0": "Ehilà? Che ne dici di aggiungere qualcosa alla lista della spesa?",
     "hook1": "Digiuno prolungato? Ho ottime ricette che aspettano solo te.",

@@ -1,4 +1,4 @@
-# Green Whisker: riferimento per agenti AI
+# App reference for AI agents
 
 Documento di partenza per lavori automatici sull'app (revisione dati, import, test, UI). Descrive lo stato del codice al momento della stesura: quando un dato viene dal codice, il file è indicato tra parentesi. Lingua del prodotto: italiano (i18n in `src/i18n/locales/it.json` e `en.json`).
 

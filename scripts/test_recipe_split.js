@@ -27,7 +27,7 @@ global.window = { localStorage: {
 const db = require(path.join(ROOT, 'src/db/database.ts'));
 
 const recipe = {
-  id: 'pasta-al-pomodoro', title: 'Pasta al pomodoro', source: 'Green Whisker', url: '', image: '',
+  id: 'pasta-al-pomodoro', title: 'Pasta al pomodoro', source: 'App', url: '', image: '',
   category: 'CAT_PRIMI_PIATTI', difficulty: 'easy', servings: 2, times: { total_minutes: 20 },
   ingredients: ['160 grammi Spaghetto'], instructions: ['Cuocete la pasta.'], tips: ['Sale.'], tags: [],
   protein_group: 'legumi_interi', carb_family: 'pasta', veggie_color: 'green', seasons: [], is_complete_plate: false,

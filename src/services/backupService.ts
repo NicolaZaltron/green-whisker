@@ -91,7 +91,7 @@ export async function collectBackup(): Promise<BackupData> {
 export async function exportBackupFile(): Promise<number> {
   const data = await collectBackup();
   const json = JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: new Date().toISOString(), data });
-  await shareJsonFile(json, `green-whisker-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  await shareJsonFile(json, `backup-${new Date().toISOString().slice(0, 10)}.json`);
   return data.recipes.length;
 }
 
@@ -105,7 +105,7 @@ export async function pickBackup(): Promise<BackupData | null> {
   } catch {
     throw new Error('transfer_invalid_json');
   }
-  if (!file || file.format !== BACKUP_FORMAT || file.version !== BACKUP_VERSION || !file.data) {
+  if (!file || typeof file.format !== 'string' || !file.format.endsWith('/backup') || file.version !== BACKUP_VERSION || !file.data) {
     throw new Error('transfer_invalid_format');
   }
   return file.data as BackupData;

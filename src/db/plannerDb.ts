@@ -179,6 +179,19 @@ export async function updateMealPlanEntryDetailed(id: string, input: MealPlanDet
 }
 
 
+export async function updateMealPlanEntrySource(id: string, recipeSource: RecipeSource): Promise<void> {
+  if (isWebMode()) {
+    const existing = getWebData<MealPlanEntry[]>(WEB_STORAGE_KEYS.PLANNER, []);
+    setWebData(WEB_STORAGE_KEYS.PLANNER, existing.map(p => (p.id === id ? { ...p, recipe_source: recipeSource } : p)));
+    return;
+  }
+  try {
+    await runWrite(() => getDatabase().runAsync('UPDATE meal_plan SET recipe_source = ? WHERE id = ?', [recipeSource, id]));
+  } catch (e) {
+    console.error('updateMealPlanEntrySource error', e);
+  }
+}
+
 function entryKind(e: MealPlanEntry): 'recipe' | 'ingredient' | 'ready' | 'out' {
   return e.kind ?? (e.recipe_id ? 'recipe' : e.ready_meal_id ? 'ready' : 'ingredient');
 }

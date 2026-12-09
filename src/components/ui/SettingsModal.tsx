@@ -19,6 +19,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { type IconName } from './CircleButton';
 import { ListRow } from './ListRow';
 import { ModalHeader } from './ModalHeader';
+import { KeyboardResponsiveView } from './KeyboardResponsiveView';
 import { SectionTitle } from './SectionTitle';
 import { UserInterfaceSettingsModal } from './UserInterfaceSettingsModal';
 import { PlannerPreferencesModal } from '../planner/PlannerPreferencesModal';
@@ -149,12 +150,12 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
           onClose={() => setRemindersOpen(false)}
         />
         <SheetModal visible={aiOpen} onClose={() => setAiOpen(false)} fullScreen>
-          <View style={styles.page}>
+          <KeyboardResponsiveView style={styles.page} enabled={aiOpen}>
             <ModalHeader title={t('aiSettings.title')} onClose={() => setAiOpen(false)} closeLabel={t('common.close')} />
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <AISettingsSection visible={aiOpen} />
             </ScrollView>
-          </View>
+          </KeyboardResponsiveView>
         </SheetModal>
         <SheetModal visible={syncOpen} onClose={() => setSyncOpen(false)} fullScreen>
           <View style={styles.page}>

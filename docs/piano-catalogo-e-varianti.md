@@ -115,7 +115,7 @@ Le scritture multiple (import, eliminazione in blocco, migrazione) avvengono in 
 - [ ] Valori di `diet` non validi → ricalcolo automatico.
 - [ ] Riepilogo: nuove, aggiornate, saltate, non valide, varianti.
 - [ ] **Export**: filtri per dieta, origine e tipo (originali / varianti), selezione manuale con checkbox (già presente), opzione "includi le varianti delle ricette scelte".
-- [ ] Nome del file con il filtro, es. `green-whisker-vegane-2026-11-05.json`.
+- [ ] Nome del file con il filtro, es. `recipes-vegane-2026-11-05.json`.
 
 ### Fase 4 – Classificazione della dieta
 

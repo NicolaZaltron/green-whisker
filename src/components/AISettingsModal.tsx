@@ -16,7 +16,7 @@ import { text, cardRadius, space } from '../theme/tokens';
 
 const PROVIDER_IDS = Object.keys(PROVIDER_DEFAULTS) as AIProvider[];
 const AI_STUDIO_KEYS_URL = 'https://aistudio.google.com/api-keys';
-const AI_STUDIO_KEY_NAME = 'Green-Whisker';
+const AI_STUDIO_KEY_NAME = 'Recipe Import';
 const GEMINI_SIMPLE_MODEL = 'gemini-flash-lite-latest';
 const GEMINI_COMPLEX_MODEL = 'gemini-flash-latest';
 const GEMINI_MODEL_PRESETS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-4-hydrogen'];

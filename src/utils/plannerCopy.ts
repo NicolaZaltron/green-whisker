@@ -1,10 +1,16 @@
-import type { MealPlanEntry } from '../types/recipe';
+import type { MealPlanEntry, RecipeSource } from '../types/recipe';
 
 export type EntrySlot = MealPlanEntry['slot'];
 // A day and a meal where the entry is planned
 export interface EntryTarget {
   date: string;
   slot: EntrySlot;
+  recipeSource?: RecipeSource;
+}
+
+export interface EntrySourceUpdate {
+  id: string;
+  recipeSource: RecipeSource;
 }
 
 /**
@@ -19,11 +25,13 @@ export function buildEntryCopies(entry: MealPlanEntry, targets: readonly EntryTa
     seen.add(key);
     return true;
   });
+  const isRecipe = entry.kind === 'recipe' || (!entry.kind && !!entry.recipe_id);
   return unique.map((target, index) => ({
     ...entry,
     id: `plan-${target.date}-${target.slot}-${(now + index).toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     date: target.date,
     slot: target.slot,
+    recipe_source: isRecipe ? (target.recipeSource ?? entry.recipe_source ?? 'prepare') : entry.recipe_source,
     created_at: now + index,
   }));
 }
@@ -45,4 +53,16 @@ export function entriesWithSameEntry(entry: MealPlanEntry, entries: readonly Mea
   const wanted = new Set(dates);
   const key = entryIdentity(entry);
   return entries.filter(e => e.slot === entry.slot && wanted.has(e.date) && entryIdentity(e) === key);
+}
+
+/**
+ * Cycles a day's selection state on tap:
+ * - Recipes: unplanned -> 'prepare' -> 'ready' -> unplanned
+ * - Non-recipes: unplanned -> 'prepare' (planned) -> unplanned
+ */
+export function nextCopyDayState(current: RecipeSource | undefined, isRecipe: boolean): RecipeSource | undefined {
+  if (!isRecipe) return current ? undefined : 'prepare';
+  if (!current) return 'prepare';
+  if (current === 'prepare') return 'ready';
+  return undefined;
 }

@@ -2,7 +2,7 @@
   {
     "id": "insalata-di-farro-con-verdure-miste",
     "title": "Insalata di farro con verdure miste",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_INSALATE_DI_CEREALI",
@@ -88,7 +88,7 @@
   {
     "id": "insalata-di-riso-con-verdure-miste",
     "title": "Insalata di riso con verdure miste",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_INSALATE_DI_CEREALI",
@@ -174,7 +174,7 @@
   {
     "id": "pasta-fredda-con-verdure-miste",
     "title": "Pasta fredda con verdure miste",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_INSALATE_DI_CEREALI",
@@ -257,7 +257,7 @@
   {
     "id": "pasta-fredda-con-pomodorino-mozzarella-e-olive",
     "title": "Pasta fredda con pomodorino, mozzarella e olive",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_INSALATE_DI_CEREALI",
@@ -340,7 +340,7 @@
   {
     "id": "pasta-fredda-con-pesto-mozzarella-e-pomodori-secchi",
     "title": "Pasta fredda con pesto, mozzarella e pomodori secchi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_INSALATE_DI_CEREALI",
@@ -414,7 +414,7 @@
   {
     "id": "chili-con-carne",
     "title": "Chili con carne",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -500,7 +500,7 @@
   {
     "id": "minestrina-di-brodo-con-pastina",
     "title": "Minestrina di brodo con pastina",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -557,7 +557,7 @@
   {
     "id": "minestrone-di-verdure",
     "title": "Minestrone di verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -650,7 +650,7 @@
   {
     "id": "vellutata-di-patate-e-carote",
     "title": "Vellutata di patate e carote",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -725,7 +725,7 @@
   {
     "id": "vellutata-di-piselli",
     "title": "Vellutata di piselli",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -801,7 +801,7 @@
   {
     "id": "vellutata-di-porri",
     "title": "Vellutata di porri",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -876,7 +876,7 @@
   {
     "id": "vellutata-di-zucca",
     "title": "Vellutata di zucca",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -951,7 +951,7 @@
   {
     "id": "zuppa-di-cipolla",
     "title": "Zuppa di cipolla",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -1026,7 +1026,7 @@
   {
     "id": "zuppa-di-verdure-e-legumi-al-curry",
     "title": "Zuppa di verdure e legumi al curry",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_ZUPPE_E_VELLUTATE",
@@ -1111,7 +1111,7 @@
   {
     "id": "farinata-di-ceci",
     "title": "Farinata di ceci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_FARINATE_E_FRITTATE",
@@ -1187,7 +1187,7 @@
   {
     "id": "focaccia",
     "title": "Focaccia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIZZE_E_FOCACCIE",
@@ -1273,7 +1273,7 @@
   {
     "id": "focaccia-barese",
     "title": "Focaccia barese",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIZZE_E_FOCACCIE",
@@ -1359,7 +1359,7 @@
   {
     "id": "peperoni-ripieni-di-carne",
     "title": "Peperoni ripieni di carne",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -1433,7 +1433,7 @@
   {
     "id": "piadina-con-prosciutto-cotto-squaquerone-e-rucola",
     "title": "Piadina con prosciutto cotto, squaquerone e rucola",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIADINE_E_WRAPS",
@@ -1510,7 +1510,7 @@
   {
     "id": "piadina-con-prosciutto-crudo-squaquerone-e-rucola",
     "title": "Piadina con prosciutto crudo, squaquerone e rucola",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIADINE_E_WRAPS",
@@ -1587,7 +1587,7 @@
   {
     "id": "pizza-margherita",
     "title": "Pizza margherita",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIZZE_E_FOCACCIE",
@@ -1700,7 +1700,7 @@
   {
     "id": "pinsa-margherita",
     "title": "Pinsa margherita",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIZZE_E_FOCACCIE",
@@ -1795,7 +1795,7 @@
   {
     "id": "torta-salata",
     "title": "Torta salata",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -1872,7 +1872,7 @@
   {
     "id": "torta-salata-con-peperoni-e-scamorza",
     "title": "Torta salata con peperoni e scamorza",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -1946,7 +1946,7 @@
   {
     "id": "torta-salata-con-porro-e-hummus",
     "title": "Torta salata con porro e hummus",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2023,7 +2023,7 @@
   {
     "id": "torta-salata-con-radicchio",
     "title": "Torta salata con radicchio",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2098,7 +2098,7 @@
   {
     "id": "torta-salata-con-scarola-uvetta-e-olive-taggiasche",
     "title": "Torta salata con scarola, uvetta e olive taggiasche",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2184,7 +2184,7 @@
   {
     "id": "torta-salata-con-zucchine-e-scamorza",
     "title": "Torta salata con zucchine e scamorza",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2258,7 +2258,7 @@
   {
     "id": "torta-salata-con-ricotta-e-spinaci",
     "title": "Torta salata con ricotta e spinaci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2335,7 +2335,7 @@
   {
     "id": "tortino-con-speck-patate-e-taleggio",
     "title": "Tortino con speck, patate e taleggio",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2412,7 +2412,7 @@
   {
     "id": "polpette-di-spinaci-e-ricotta",
     "title": "Polpette di spinaci e ricotta",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -2498,7 +2498,7 @@
   {
     "id": "polpette-di-zucchine",
     "title": "Polpette di zucchine",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -2572,7 +2572,7 @@
   {
     "id": "polpette-di-radicchio-e-ricotta",
     "title": "Polpette di radicchio e ricotta",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -2647,7 +2647,7 @@
   {
     "id": "pomodori-ripieni-di-tonno",
     "title": "Pomodori ripieni di tonno",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_TORTE_SALATE",
@@ -2721,7 +2721,7 @@
   {
     "id": "pasta-all-amatriciana",
     "title": "Pasta all'amatriciana",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -2798,7 +2798,7 @@
   {
     "id": "pasta-con-broccoli-e-formaggio",
     "title": "Pasta con broccoli e formaggio",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -2873,7 +2873,7 @@
   {
     "id": "pasta-alla-carbonara",
     "title": "Pasta alla carbonara",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -2950,7 +2950,7 @@
   {
     "id": "pasta-con-frutti-di-mare",
     "title": "Pasta con frutti di mare",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3027,7 +3027,7 @@
   {
     "id": "pasta-con-pesto",
     "title": "Pasta con pesto",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3086,7 +3086,7 @@
   {
     "id": "pasta-con-pesto-di-verdure",
     "title": "Pasta con pesto di verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3164,7 +3164,7 @@
   {
     "id": "pasta-con-pomodori-secchi",
     "title": "Pasta con pomodori secchi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3239,7 +3239,7 @@
   {
     "id": "pasta-al-pomodoro",
     "title": "Pasta al pomodoro",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3334,7 +3334,7 @@
   {
     "id": "pasta-al-ragu",
     "title": "Pasta al ragù",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3411,7 +3411,7 @@
   {
     "id": "pasta-al-ragu-di-soia",
     "title": "Pasta al ragù di soia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3488,7 +3488,7 @@
   {
     "id": "pasta-al-tonno",
     "title": "Pasta al tonno",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3565,7 +3565,7 @@
   {
     "id": "pasta-al-forno-con-besciamella-e-ragu",
     "title": "Pasta al forno con besciamella e ragù",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PASTA_AL_FORNO",
@@ -3642,7 +3642,7 @@
   {
     "id": "pasta-e-ceci",
     "title": "Pasta e ceci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3719,7 +3719,7 @@
   {
     "id": "pasta-e-fagioli",
     "title": "Pasta e fagioli",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -3796,7 +3796,7 @@
   {
     "id": "riso-basmati",
     "title": "Riso basmati",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -3856,7 +3856,7 @@
   {
     "id": "risotto-agli-asparagi",
     "title": "Risotto agli asparagi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -3939,7 +3939,7 @@
   {
     "id": "risotto-ai-funghi",
     "title": "Risotto ai funghi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4023,7 +4023,7 @@
   {
     "id": "risotto-al-radicchio",
     "title": "Risotto al radicchio",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4107,7 +4107,7 @@
   {
     "id": "risotto-con-funghi-e-salsiccia",
     "title": "Risotto con funghi e salsiccia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4191,7 +4191,7 @@
   {
     "id": "risotto-allo-zafferano",
     "title": "Risotto allo zafferano",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4277,7 +4277,7 @@
   {
     "id": "risotto-con-gorgonzola-e-noci",
     "title": "Risotto con gorgonzola e noci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4363,7 +4363,7 @@
   {
     "id": "risotto-alla-zucca",
     "title": "Risotto alla zucca",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4447,7 +4447,7 @@
   {
     "id": "risotto-alle-zucchine",
     "title": "Risotto alle zucchine",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4530,7 +4530,7 @@
   {
     "id": "risotto-con-porro-e-uvetta",
     "title": "Risotto con porro e uvetta",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_RISOTTI",
@@ -4616,7 +4616,7 @@
   {
     "id": "gnocchi-di-riso-con-verdure",
     "title": "Gnocchi di riso con verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_GNOCCHI",
@@ -4693,7 +4693,7 @@
   {
     "id": "gnocchi-al-pomodoro",
     "title": "Gnocchi al pomodoro",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_GNOCCHI",
@@ -4770,7 +4770,7 @@
   {
     "id": "gnocchi-al-ragu",
     "title": "Gnocchi al ragù",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_GNOCCHI",
@@ -4838,7 +4838,7 @@
   {
     "id": "gnocchi-burro-e-salvia",
     "title": "Gnocchi burro e salvia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_GNOCCHI",
@@ -4915,7 +4915,7 @@
   {
     "id": "gnocchi-al-gorgonzola-e-noci",
     "title": "Gnocchi al gorgonzola e noci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_GNOCCHI",
@@ -5004,7 +5004,7 @@
   {
     "id": "spatzle-con-panna-e-speck",
     "title": "Spatzle con panna e speck",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5072,7 +5072,7 @@
   {
     "id": "tortellini-in-brodo",
     "title": "Tortellini in brodo",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5138,7 +5138,7 @@
   {
     "id": "tortellini-con-panna",
     "title": "Tortellini con panna",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5206,7 +5206,7 @@
   {
     "id": "ravioli-con-panna",
     "title": "Ravioli con panna",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5274,7 +5274,7 @@
   {
     "id": "ravioli-con-burro-e-salvia",
     "title": "Ravioli con burro e salvia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5351,7 +5351,7 @@
   {
     "id": "parmigiana-di-melanzane",
     "title": "Parmigiana di melanzane",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PASTA_AL_FORNO",
@@ -5434,7 +5434,7 @@
   {
     "id": "lasagne-al-ragu",
     "title": "Lasagne al ragù",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PASTA_AL_FORNO",
@@ -5511,7 +5511,7 @@
   {
     "id": "lasagne-con-ricotta-e-spinaci",
     "title": "Lasagne con ricotta e spinaci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PASTA_AL_FORNO",
@@ -5597,7 +5597,7 @@
   {
     "id": "lasagne-alle-verdure",
     "title": "Lasagne alle verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PASTA_AL_FORNO",
@@ -5683,7 +5683,7 @@
   {
     "id": "lasagne-con-zucca-e-funghi",
     "title": "Lasagne con zucca e funghi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PASTA_AL_FORNO",
@@ -5758,7 +5758,7 @@
   {
     "id": "udon-con-zucchine-carote-e-funghi",
     "title": "Udon con zucchine, carote e funghi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5843,7 +5843,7 @@
   {
     "id": "udon-con-zucchine-carote-e-gamberetti",
     "title": "Udon con zucchine, carote e gamberetti",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -5926,7 +5926,7 @@
   {
     "id": "udon-con-zucchine-carote-e-pollo",
     "title": "Udon con zucchine, carote e pollo",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PRIMI_PIATTI",
@@ -6009,7 +6009,7 @@
   {
     "id": "petto-di-pollo-alla-piastra",
     "title": "Petto di pollo alla piastra",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6086,7 +6086,7 @@
   {
     "id": "petto-di-tacchino-alla-piastra",
     "title": "Petto di tacchino alla piastra",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6153,7 +6153,7 @@
   {
     "id": "scaloppine-ai-funghi",
     "title": "Scaloppine ai funghi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6227,7 +6227,7 @@
   {
     "id": "scaloppine-al-limone",
     "title": "Scaloppine al limone",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6303,7 +6303,7 @@
   {
     "id": "scaloppine-all-arancia",
     "title": "Scaloppine all'arancia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6379,7 +6379,7 @@
   {
     "id": "hamburger",
     "title": "Hamburger",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -6446,7 +6446,7 @@
   {
     "id": "polpette-di-carne",
     "title": "Polpette di carne",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -6523,7 +6523,7 @@
   {
     "id": "roast-beef-al-limone",
     "title": "Roast beef al limone",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6590,7 +6590,7 @@
   {
     "id": "salmone-scottato-alla-piastra",
     "title": "Salmone scottato alla piastra",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_PIATTI",
@@ -6657,7 +6657,7 @@
   {
     "id": "radicchio-saltato-con-uvetta-e-noci",
     "title": "Radicchio saltato con uvetta e noci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -6733,7 +6733,7 @@
   {
     "id": "zucchine-saltate-con-feta",
     "title": "Zucchine saltate con feta",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -6798,7 +6798,7 @@
   {
     "id": "insalatona-di-patate-e-fagiolini",
     "title": "Insalatona di patate e fagiolini",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_BOWL",
@@ -6872,7 +6872,7 @@
   {
     "id": "caprese-di-pomodori-e-mozzarella",
     "title": "Caprese di pomodori e mozzarella",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -6946,7 +6946,7 @@
   {
     "id": "asparagi-e-uova",
     "title": "Asparagi e uova",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -7019,7 +7019,7 @@
   {
     "id": "asparagi-e-feta",
     "title": "Asparagi e feta",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -7084,7 +7084,7 @@
   {
     "id": "burger-di-fagioli-pomodori-secchi-e-feta",
     "title": "Burger di fagioli, pomodori secchi e feta",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -7158,7 +7158,7 @@
   {
     "id": "burger-di-ceci-e-rosmarino",
     "title": "Burger di ceci e rosmarino",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -7235,7 +7235,7 @@
   {
     "id": "burger-di-verdure-miste",
     "title": "Burger di verdure miste",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -7312,7 +7312,7 @@
   {
     "id": "polpette-di-verdure-e-legumi",
     "title": "Polpette di verdure e legumi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_POLPETTE_E_BURGER",
@@ -7389,7 +7389,7 @@
   {
     "id": "piadina-con-hummus-e-verdure",
     "title": "Piadina con hummus e verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PIADINE_E_WRAPS",
@@ -7466,7 +7466,7 @@
   {
     "id": "hummus-di-lenticchie",
     "title": "Hummus di lenticchie",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SALSE_E_CONDIMENTI",
@@ -7551,7 +7551,7 @@
   {
     "id": "hummus-di-ceci",
     "title": "Hummus di ceci",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SALSE_E_CONDIMENTI",
@@ -7636,7 +7636,7 @@
   {
     "id": "hummus-di-piselli",
     "title": "Hummus di piselli",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SALSE_E_CONDIMENTI",
@@ -7709,7 +7709,7 @@
   {
     "id": "avocado-toast",
     "title": "Avocado toast",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_PANINI_E_BRUSCHETTE",
@@ -7785,7 +7785,7 @@
   {
     "id": "guacamole",
     "title": "Guacamole",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SALSE_E_CONDIMENTI",
@@ -7861,7 +7861,7 @@
   {
     "id": "tofu-saltato-con-verdure",
     "title": "Tofu saltato con verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_TOFU",
@@ -7947,7 +7947,7 @@
   {
     "id": "tofu-saltato-con-mandorle-e-verdure",
     "title": "Tofu saltato con mandorle e verdure",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_TOFU",
@@ -8033,7 +8033,7 @@
   {
     "id": "involtini-di-riso-con-verdure-e-tofu",
     "title": "Involtini di riso con verdure e tofu",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_BOWL",
@@ -8110,7 +8110,7 @@
   {
     "id": "involtini-di-verza-con-cereali-verdure-e-legumi",
     "title": "Involtini di verza con cereali, verdure e legumi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_BOWL",
@@ -8184,7 +8184,7 @@
   {
     "id": "cotolette-di-sedano-rapa",
     "title": "Cotolette di sedano rapa",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_LEGUMI",
@@ -8261,7 +8261,7 @@
   {
     "id": "scaloppine-di-soia-al-limone",
     "title": "Scaloppine di soia al limone",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_SOIA",
@@ -8338,7 +8338,7 @@
   {
     "id": "scaloppine-di-soia-all-arancia",
     "title": "Scaloppine di soia all'arancia",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_SOIA",
@@ -8415,7 +8415,7 @@
   {
     "id": "scaloppine-di-soia-ai-funghi",
     "title": "Scaloppine di soia ai funghi",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_SOIA",
@@ -8490,7 +8490,7 @@
   {
     "id": "fagioli-all-uccelletto",
     "title": "Fagioli all'uccelletto",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_SECONDI_A_BASE_DI_LEGUMI",
@@ -8576,7 +8576,7 @@
   {
     "id": "insalata-mista",
     "title": "Insalata mista",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -8662,7 +8662,7 @@
   {
     "id": "insalatona-mista-con-crostini",
     "title": "Insalatona mista con crostini",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -8739,7 +8739,7 @@
   {
     "id": "pure-di-patate",
     "title": "Purè di patate",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -8816,7 +8816,7 @@
   {
     "id": "patate-al-forno",
     "title": "Patate al forno",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_VERDURE_AL_FORNO",
@@ -8893,7 +8893,7 @@
   {
     "id": "patate-dolci-al-forno",
     "title": "Patate dolci al forno",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_VERDURE_AL_FORNO",
@@ -8961,7 +8961,7 @@
   {
     "id": "patate-lesse",
     "title": "Patate lesse",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -9020,7 +9020,7 @@
   {
     "id": "patatine-fritte",
     "title": "Patatine fritte",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",
@@ -9088,7 +9088,7 @@
   {
     "id": "peperonata",
     "title": "Peperonata",
-    "source": "Green Whisker",
+    "source": "App",
     "url": null,
     "image": null,
     "category": "CAT_CONTORNI",

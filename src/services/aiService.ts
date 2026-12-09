@@ -312,15 +312,15 @@ const DIFFICULTY_FROM_MODEL = new Map<string, 'easy' | 'medium' | 'hard'>([
 ]);
 
 const RECIPE_TASK_VEGAN = `
-You adapt recipes for the Italian app 'Green Whisker'. Rewrite the source recipe as fully plant-based: replace every animal-derived ingredient (meat, fish, eggs, dairy, honey, gelatin, broth) with suitable plant-based ingredients, adjusting quantities and steps. Keep everything else unchanged. List each replacement in the 'substitutions' array as {"from": "...", "to": "..."}. Return EXCLUSIVELY a valid JSON object matching the required schema.
+You adapt recipes for the app. Rewrite the source recipe as fully plant-based: replace every animal-derived ingredient (meat, fish, eggs, dairy, honey, gelatin, broth) with suitable plant-based ingredients, adjusting quantities and steps. Keep everything else unchanged. List each replacement in the 'substitutions' array as {"from": "...", "to": "..."}. Return EXCLUSIVELY a valid JSON object matching the required schema.
 `;
 
 const RECIPE_TASK_ORIGINAL = `
-You convert recipes for the Italian app 'Green Whisker'. Transcribe the source recipe faithfully into the schema: keep every ingredient, quantity and step; do not substitute, remove or add ingredients. Return EXCLUSIVELY a valid JSON object matching the required schema.
+You convert recipes for the app. Transcribe the source recipe faithfully into the schema: keep every ingredient, quantity and step; do not substitute, remove or add ingredients. Return EXCLUSIVELY a valid JSON object matching the required schema.
 `;
 
 const RECIPE_TASK_VEGETARIAN = `
-You adapt recipes for the Italian app 'Green Whisker'. Rewrite the source recipe as vegetarian: replace meat, fish and their derivatives (broth, anchovies, gelatin) with suitable vegetarian ingredients, adjusting quantities and steps. Keep eggs, dairy and everything else unchanged. List each replacement in the 'substitutions' array as {"from": "...", "to": "..."}. Return EXCLUSIVELY a valid JSON object matching the required schema.
+You adapt recipes for the app. Rewrite the source recipe as vegetarian: replace meat, fish and their derivatives (broth, anchovies, gelatin) with suitable vegetarian ingredients, adjusting quantities and steps. Keep eggs, dairy and everything else unchanged. List each replacement in the 'substitutions' array as {"from": "...", "to": "..."}. Return EXCLUSIVELY a valid JSON object matching the required schema.
 `;
 
 const RECIPE_PROMPT_RULES = `
@@ -336,7 +336,7 @@ CONTENT RULES:
 
 STRICT SCHEMA & PARSING RULES:
 1. "title": Clean Italian recipe title (e.g., "Trofie al Pesto con Patate e Fagiolini"). Do not prepend unnecessary words or brand labels.
-1b. "source": Human-readable source name (e.g., "Giallo Zafferano", "Instagram", "Facebook", "YouTube", or the website/creator name). If no external source or URL is present, use "Green Whisker".
+1b. "source": Human-readable source name (e.g., "Giallo Zafferano", "Instagram", "Facebook", "YouTube", or the website/creator name). If no external source or URL is present, use "App".
 1c. "seasons": Array of applicable Italian seasons from ["inverno", "primavera", "estate", "autunno"] based on the ingredients and dish type. Use all 4 seasons only for year-round dishes.
 2. "macro_category": Exactly one of the 5 canonical Macro IDs:
    - "MACRO_PRIMI_E_CEREALI"
@@ -968,9 +968,9 @@ function normalizeParsedRecipe(rawContent: string, sourceUrl?: string, catalogEn
   const rawSource = typeof parsed.source === 'string' ? parsed.source.trim() : '';
   const resolvedSource = resolvedUrl
     ? inferSourceFromUrl(resolvedUrl)
-    : rawSource && rawSource !== 'Personalizzata (AI)'
+    : rawSource && rawSource !== 'Personalizzata (AI)' && rawSource !== 'Green Whisker'
       ? rawSource
-      : 'Green Whisker';
+      : 'App';
 
   const resolvedTitle = parsed.title || parsed.titolo || '';
   const validParsedSeasons = Array.isArray(parsed.seasons)

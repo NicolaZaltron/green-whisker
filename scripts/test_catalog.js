@@ -104,10 +104,10 @@ check('varianti delle originali selezionate, senza duplicati', () => {
   assert.deepEqual(format.withVariants(sel, catalog).map(r => r.id), ['a', 'b', 'c', 'a--vegana']);
 });
 check('nome file con i filtri', () => {
-  assert.equal(format.exportFileName(f({ diet: 'vegan' }), '2026-11-05'), 'green-whisker-vegane-2026-11-05.json');
+  assert.equal(format.exportFileName(f({ diet: 'vegan' }), '2026-11-05'), 'recipes-vegane-2026-11-05.json');
   assert.equal(format.exportFileName(f({ scope: 'personal', origin: 'ai', kind: 'originals' }), '2026-11-05'),
-    'green-whisker-personali-ai-originali-2026-11-05.json');
-  assert.equal(format.exportFileName(f({}), '2026-11-05'), 'green-whisker-2026-11-05.json');
+    'recipes-personali-ai-originali-2026-11-05.json');
+  assert.equal(format.exportFileName(f({}), '2026-11-05'), 'recipes-2026-11-05.json');
 });
 
 check('normalizzazione: file vecchio riceve i campi del catalogo', () => {

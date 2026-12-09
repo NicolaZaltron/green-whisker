@@ -1,4 +1,4 @@
--- Schema del sync di Green Whisker (Supabase). Fonte unica di verità del database.
+-- Supabase sync schema. Single source of truth for the database.
 -- Ogni modifica allo schema va fatta qui e il file va rieseguito. Vedi docs/plan-sync-supabase.md.
 --
 -- Come si usa: incollare tutto il file nel SQL Editor della dashboard ed eseguire.

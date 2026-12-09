@@ -1,4 +1,4 @@
-// Comparison of the ingredient names produced by the AI with the Green-Whisker catalog names.
+// Comparison of ingredient names produced by the AI with the app catalog names.
 // Pure module (no imports): catalog names come from the caller.
 
 export interface CatalogNameMatch {

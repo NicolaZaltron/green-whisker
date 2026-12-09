@@ -18,11 +18,11 @@ const KNOWN_DOMAINS: [RegExp, string][] = [
 
 /**
  * Infers a human-readable source name from a recipe URL.
- * Returns `'Green Whisker'` when no URL is provided or it cannot be parsed.
+ * Returns a generic app source when no URL is provided or it cannot be parsed.
  */
 export function inferSourceFromUrl(url?: string | null): string {
   const trimmed = typeof url === 'string' ? url.trim() : '';
-  if (!trimmed) return 'Green Whisker';
+  if (!trimmed) return 'App';
 
   for (const [pattern, label] of KNOWN_DOMAINS) {
     if (pattern.test(trimmed)) return label;
@@ -31,10 +31,10 @@ export function inferSourceFromUrl(url?: string | null): string {
   try {
     const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
     const host = parsed.hostname.replace(/^www\./i, '');
-    if (!host) return 'Green Whisker';
+    if (!host) return 'App';
     return host.charAt(0).toUpperCase() + host.slice(1);
   } catch {
-    return 'Green Whisker';
+    return 'App';
   }
 }
 

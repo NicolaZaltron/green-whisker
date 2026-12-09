@@ -179,7 +179,7 @@
   "explore": {
     "categoriesLabel": "Categories",
     "subcategoriesLabel": "Subcategories",
-    "title": "Green Whisker",
+    "title": "Explore",
     "subtitle": "100% plant-based recipes, simple & wholesome",
     "searchPlaceholder": "Search recipes",
     "categories": "Categories",
@@ -329,10 +329,10 @@
       "from": "Week of {{day}} {{month}}"
     },
     "share": {
-      "title": "Green-Whisker Weekly Menu",
+      "title": "Weekly Menu",
       "recipe": "Recipe",
       "servings": "{{count}} serv.",
-      "footer": "Generated with Green-Whisker"
+      "footer": "Generated in the app"
     },
     "plannedMeals": "{{count}} meals planned",
     "planBtn": "Plan",
@@ -349,6 +349,8 @@
     "copyEntry": {
       "title": "Plan on other days",
       "removedToast": "Removed from {{count}} days.",
+      "updatedToast": "Plan updated.",
+      "tapHint": "Tap once to prepare, twice for ready, three times to remove.",
       "meal": "Meal: {{slot}}",
       "days": "Days of the week",
       "cancel": "Cancel",
@@ -424,7 +426,7 @@
     "subtitle": "{{total}} items ({{pending}} to buy)",
     "emptySubtitle": "No items on the list",
     "copiedToast": "List copied to clipboard!",
-    "shareTitle": "Green-Whisker Shopping List",
+    "shareTitle": "Shopping List",
     "subtitleDetails": "{{completed}} of {{total}} completed • {{departments}} {{deptWord}}",
     "department": "aisle",
     "departments": "aisles",
@@ -879,7 +881,7 @@
       "open": "Open Google AI Studio",
       "step1": "Sign in with your Google account.",
       "step2": "Press \"Create API key\".",
-      "step3": "Give the key a name: we suggest Green-Whisker.",
+      "step3": "Choose a name you will recognize, such as Recipe Import.",
       "copyName": "Copy \"{{name}}\"",
       "step4": "Copy the generated key and paste it in the field below.",
       "copied": "Name copied to the clipboard."
@@ -1044,10 +1046,10 @@
     "preparation": "PREPARATION",
     "personalNotes": "PERSONAL NOTES",
     "source": "Recipe source",
-    "sharedBy": "Shared from Green-Whisker",
+    "sharedBy": "Shared from the app",
     "emptyList": "The shopping list is empty.",
-    "listTitle": "GREEN-WHISKER SHOPPING LIST",
-    "generatedBy": "Made with Green-Whisker"
+    "listTitle": "SHOPPING LIST",
+    "generatedBy": "Generated in the app"
   },
   "simpleItems": {
     "title": "Simple dishes",
@@ -3126,7 +3128,7 @@
       "daysOption_one": "{{count}} day",
       "daysOption_other": "{{count}} days"
     },
-    "title": "Green Whisker",
+    "title": "App notifications",
     "channel": "Come back to the app",
     "hook0": "Hey! How about adding something to the shopping list?",
     "hook1": "Long fast? I have great recipes waiting just for you.",
