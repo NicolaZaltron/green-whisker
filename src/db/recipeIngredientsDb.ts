@@ -4,6 +4,7 @@ import { getDatabase, getWebData, isWebMode, planCatalogUpsert, requireDb, runIn
 import { listIngredients, writeImportIngredientsInTx, writeImportIngredientsWeb } from './ingredientsDb';
 import type { ImportIngredientPlan } from './ingredientsDb';
 import { resolveRowIdWithChoices } from '../utils/importResolution';
+import { normalizeIngredientName } from '../utils/catalogNameMatch';
 import type { KnownIngredient } from '../utils/importResolution';
 
 export type RecipeIngredientDetail = RecipeIngredient & {
@@ -34,7 +35,12 @@ const INSERT_CHUNK_ROWS = 100;
 export async function knownIngredients(): Promise<KnownIngredient[]> {
   if (isWebMode()) {
     const ingredients = await listIngredients();
-    return ingredients.map(i => ({ id: i.id, name: i.name, aliases: i.aliases }));
+    return ingredients.map(i => ({
+      id: i.id,
+      name: i.name,
+      aliases: (i.aliases ?? []).map(normalizeIngredientName),
+      aliasesNormalized: true,
+    }));
   }
   // Native: two light reads (no nutrients) instead of the whole ingredient table
   const db = getDatabase();
@@ -42,7 +48,12 @@ export async function knownIngredients(): Promise<KnownIngredient[]> {
   const aliases: { alias_key: string; ingredient_id: string }[] = await db.getAllAsync('SELECT alias_key, ingredient_id FROM ingredient_alias');
   const byId = new Map<string, string[]>();
   for (const a of aliases) byId.set(a.ingredient_id, [...(byId.get(a.ingredient_id) ?? []), a.alias_key]);
-  return rows.map(r => ({ id: r.id, name: r.name, aliases: byId.get(r.id) ?? [] }));
+  return rows.map(r => ({
+    id: r.id,
+    name: r.name,
+    aliases: byId.get(r.id) ?? [],
+    aliasesNormalized: true,
+  }));
 }
 
 /**
@@ -126,7 +137,7 @@ export async function saveCatalogRecipesWithLinks(
     onProgress?.(alreadyDone, recipes.length);
     const written = new Set(toWrite.map(r => r.id));
     const resolved = await resolveLinks(links.filter(l => written.has(l.recipeId)), plan.choiceIds, plan.known);
-    await writeCatalogRecipesWeb(toWrite);
+    await writeCatalogRecipesWeb(toWrite, index => onProgress?.(alreadyDone + index, recipes.length));
     onProgress?.(recipes.length, recipes.length);
     await writeImportIngredientsWeb(plan.ingredients);
     if (resolved.recipeIds.length > 0) writeLinksWeb(resolved);

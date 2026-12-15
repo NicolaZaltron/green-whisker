@@ -43,7 +43,7 @@ export function RecipePreviewCard({ recipe, onClose }: { recipe: Recipe | null; 
                 </View>
               </View>
               <View style={styles.actions}>
-                <Button label={t('common.close')} onPress={onClose} size="M" variant="secondary" />
+                <Button label={t('common.close')} onPress={onClose} size="M" variant="ghost" />
               </View>
             </View>
           </View>

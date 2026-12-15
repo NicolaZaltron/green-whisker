@@ -66,8 +66,8 @@ export function UnresolvedIngredientsModal({ visible, items, known, onConfirm, o
                   <Text style={styles.name}>{item.name}</Text>
                   <Text style={styles.used}>{t('recipeBook.unresolved.usedIn', { count: item.recipeTitles.length, titles: `${titles}${more}` })}</Text>
                   <View style={styles.choiceBar}>
-                    <Pill label={choice?.kind === 'existing' ? nameOf(choice.ingredientId) : t('recipeBook.unresolved.linkExisting')} size="M" selected={choice?.kind === 'existing'} onPress={() => { setOpenKey(open ? null : item.key); }} />
-                    <Pill label={t('recipeBook.unresolved.addNew')} size="M" selected={choice?.kind === 'new'} onPress={() => { choose(item.key, { kind: 'new' }); }} />
+                    <Pill label={choice?.kind === 'existing' ? nameOf(choice.ingredientId) : t('recipeBook.unresolved.linkExisting')} size="M" fill selected={choice?.kind === 'existing'} onPress={() => { setOpenKey(open ? null : item.key); }} />
+                    <Pill label={t('recipeBook.unresolved.addNew')} size="M" fill selected={choice?.kind === 'new'} onPress={() => { choose(item.key, { kind: 'new' }); }} />
                   </View>
                 </View>
               );
@@ -85,7 +85,7 @@ export function UnresolvedIngredientsModal({ visible, items, known, onConfirm, o
               />
             </View>
             <View style={styles.fullWidth}>
-              <Button label={t('mealPicker.cancel')} onPress={onCancel} size="L" variant="ghost" />
+              <Button label={t('mealPicker.cancel')} onPress={onCancel} size="M" variant="ghost" />
             </View>
           </View>
         </View>
@@ -111,7 +111,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { paddingVertical: space.lg, borderTopWidth: 1, borderColor: colors.border, gap: space.sm },
   name: { fontSize: text.body, fontWeight: '700', color: colors.text },
   used: { fontSize: text.label, color: colors.textMuted },
-  choiceBar: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  choiceBar: { flexDirection: 'row', gap: space.md },
   // Buttons stacked full width: primary first, cancel under it
   footer: { gap: space.md },
   fullWidth: { width: '100%' },

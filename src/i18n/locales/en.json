@@ -124,9 +124,9 @@
       "deleteConfirm": "Are you sure you want to delete this reminder?",
       "permissionDenied": "Notifications are disabled. To receive reminders, enable notifications in system settings.",
       "openSettings": "Open settings",
-      "channelName": "Supplement reminders",
-      "channelDesc": "Notifications for taking supplements",
-      "notificationTitle": "Supplement reminder",
+      "channelName": "Personal reminders",
+      "channelDesc": "Reminders for water and supplements",
+      "notificationTitle": "{{brand}} reminds you",
       "frequency": {
         "daily": "Every day",
         "twiceWeekly": "Twice a week (Mon, Thu)",
@@ -140,6 +140,15 @@
         "5": "Thu",
         "6": "Fri",
         "7": "Sat"
+      },
+      "weekdaysShort": {
+        "1": "S",
+        "2": "M",
+        "3": "T",
+        "4": "W",
+        "5": "T",
+        "6": "F",
+        "7": "S"
       }
     },
     "search": {
@@ -299,6 +308,8 @@
     "inputPlaceholder": "Type an ingredient (e.g. pumpkin, chickpeas, pasta)...",
     "addBtn": "Add",
     "suggestions": "Suggestions:",
+    "addAllSuggestions_one": "Add all {{count}} suggestions",
+    "addAllSuggestions_other": "Add all {{count}} suggestions",
     "inYourPantry": "In your pantry ({{count}}):",
     "clearAll": "Clear all",
     "quickIngredients": "Quick ingredients:",
@@ -507,6 +518,27 @@
     "makeVegetarian": "Make vegetarian",
     "regenerateVariant": "Regenerate variant (AI)",
     "deleteVariant": "Delete variant",
+    "deleteRecipe": "Delete recipe",
+    "deleteChecking": "Checking linked data…",
+    "deleteConfirmTitle": "Delete this recipe?",
+    "deleteConfirmBody": "Deleting {{title}} is irreversible. The dependent items listed below will also be removed.",
+    "deleteConfirm": "Delete permanently",
+    "deleteImpactTitle": "These linked items will also be removed or updated:",
+    "deleteImpact": {
+      "recipes_one": "{{count}} recipe",
+      "recipes_other": "{{count}} recipes",
+      "variants_one": "{{count}} variant",
+      "variants_other": "{{count}} variants",
+      "plannedMeals_one": "{{count}} planned meal",
+      "plannedMeals_other": "{{count}} planned meals",
+      "favorites_one": "{{count}} favorite",
+      "favorites_other": "{{count}} favorites",
+      "notes_one": "{{count}} personal note",
+      "notes_other": "{{count}} personal notes",
+      "shoppingItems_one": "{{count}} shopping item (kept without its recipe link)",
+      "shoppingItems_other": "{{count}} shopping items (kept without their recipe link)",
+      "noReferences": "No linked data beyond the recipe and any variants."
+    },
     "variantActions": "Variant actions",
     "confirmVariantTitle": "Generate the {{diet}} variant?",
     "confirmVariantBody": "Generation may take a few minutes. A review screen will open at the end to confirm the variant. The original stays unchanged.",
@@ -527,6 +559,9 @@
     "titleWithServings": "{{title}} ({{servings}} serv.)",
     "noteSaved": "Saved",
     "noteSavedToast": "Personal note saved!",
+    "deleteNote": "Delete Note",
+    "noteDeleted": "Deleted",
+    "noteDeletedToast": "Personal note deleted.",
     "openingTelegram": "Opening Telegram...",
     "openingWhatsApp": "Opening WhatsApp...",
     "copiedToClipboard": "Recipe copied to clipboard!",
@@ -681,7 +716,11 @@
       },
       "backup": {
         "title": "Backup",
-        "description": "Export or restore a full backup"
+        "description": "Export a full backup or choose sections to save"
+      },
+      "restore": {
+        "title": "Restore",
+        "description": "Import a backup or JSON file and choose which sections to restore"
       },
       "ai": {
         "title": "AI settings",
@@ -730,6 +769,7 @@
     "theme_system": "System",
     "resetData": "Delete all data",
     "resetDataTitle": "Delete all data?",
+    "resetDataConfirmTitle": "Delete all data?",
     "resetDataBody": "Recipes, planner, shopping list, preferences and AI keys will be deleted. This cannot be undone.",
     "resetDataConfirm": "Delete",
     "resetDataDone": "Data deleted. Close and reopen the app."
@@ -790,8 +830,97 @@
       "import": "Import options from file"
     }
   },
+  "backup": {
+    "title": "Backup",
+    "fullTitle": "Full backup",
+    "fullBody": "The backup includes AI keys, the DB connection, and account session tokens. Anyone who gets the file could use them to access those services, so store it securely and share it only when needed.",
+    "fullExport": "Create full backup",
+    "modularTitle": "Modular backup",
+    "modularBody": "Choose which sections to export. Useful for sharing recipes, products, favorites, and shopping list while omitting AI keys and account.",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "modularExport": "Export selected ({{count}})",
+    "modularExported": "Modular backup created ({{count}} sections)",
+    "importTitle": "Import from JSON file",
+    "importBody": "Pick a full backup, a modular backup, or any JSON exported from dedicated sections (recipes, ingredients, ready meals, out of home, DB).",
+    "pickFile": "Select JSON file",
+    "detectedKind": "Detected file: {{kind}}",
+    "importWarning": "Recipes and products are added or updated. Selected planner, shopping list, favorites, and settings replace current ones.",
+    "importConfirm": "Import selected ({{count}})",
+    "working": "Working…",
+    "progress": {
+      "completed": "completed",
+      "current": "in progress",
+      "pending": "waiting"
+    },
+    "importCompleted": "Import completed: {{details}}",
+    "kind": {
+      "backup": "Full backup",
+      "modularBackup": "Modular backup",
+      "recipes": "Recipe book",
+      "ingredients": "Ingredients",
+      "readyMeals": "Ready meals",
+      "outOfHome": "Out of home",
+      "dbConnection": "DB connection"
+    },
+    "modules": {
+      "recipes": {
+        "title": "Recipe book",
+        "description": "All recipes and variants"
+      },
+      "products": {
+        "title": "Products",
+        "description": "Ingredients, ready meals, out-of-home, and non-food products"
+      },
+      "favorites": {
+        "title": "Favorites and notes",
+        "description": "Favorite recipes and personal notes"
+      },
+      "shoppingList": {
+        "title": "Shopping list",
+        "description": "Items currently in your list"
+      },
+      "planner": {
+        "title": "Meal planner",
+        "description": "Planned meals in the calendar"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Theme, language, UI, planner preferences, and reminders"
+      },
+      "aiSettings": {
+        "title": "AI settings",
+        "description": "Provider, models, and API keys"
+      },
+      "dbConnection": {
+        "title": "DB connection",
+        "description": "Supabase project URL and key"
+      },
+      "accountSync": {
+        "title": "Account & sync",
+        "description": "Account session and sync status"
+      }
+    },
+    "summary": {
+      "recipes": "{{count}} recipes",
+      "products": "{{count}} products",
+      "favorites": "{{count}} favorites",
+      "shoppingList": "{{count}} shopping items",
+      "planner": "{{count}} planner entries ({{dropped}} dropped)",
+      "settings": "settings",
+      "aiSettings": "AI settings",
+      "dbConnection": "DB connection",
+      "accountSync": "account & sync"
+    }
+  },
+  "restore": {
+    "title": "Restore from file",
+    "importTitle": "Import from JSON file",
+    "importBody": "Select a full backup, modular backup, or JSON exported from the recipe book or another section of the app.",
+    "importWarning": "Recipes with existing IDs will ask whether to overwrite or keep them. Other selected sections replace their corresponding data."
+  },
   "recipeBook": {
-    "checking": "Checking {{total}} recipes…",
+    "checking": "Checked {{done}} of {{total}} recipes…",
     "progress": "Processed {{done}} of {{total}}",
     "unresolved": {
       "title": "Unknown ingredients",
@@ -3040,6 +3169,7 @@
     "signOut": "Sign out",
     "readyHint": "Household ready. Activate sync to connect this device's data.",
     "activate": "Activate sync",
+    "activating": "Activating…",
     "activatedOk": "Sync activated.",
     "createInvite": "Create invite code",
     "deactivate": "Deactivate sync",
@@ -3118,7 +3248,8 @@
     "deferred": "{{count}} items waiting for a reference (recipe or ingredient) this device does not have yet.",
     "loading": "Loading…",
     "retry": "Try again",
-    "showDeferred": "Show details"
+    "showDeferred": "Show details",
+    "hideDeferred": "Hide details"
   },
   "reengagement": {
     "settings": {
@@ -3128,7 +3259,7 @@
       "daysOption_one": "{{count}} day",
       "daysOption_other": "{{count}} days"
     },
-    "title": "App notifications",
+    "title": "{{brand}} is looking for you",
     "channel": "Come back to the app",
     "hook0": "Hey! How about adding something to the shopping list?",
     "hook1": "Long fast? I have great recipes waiting just for you.",

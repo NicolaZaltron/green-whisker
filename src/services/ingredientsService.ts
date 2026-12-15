@@ -1,5 +1,6 @@
 import { getSeedVersion, setSeedVersion } from '../db/seedMeta';
 import { upsertIngredientsByName } from '../db/ingredientsDb';
+import { knownIngredients } from '../db/recipeIngredientsDb';
 import type { IngredientInput } from '../db/ingredientsDb';
 import {
   INGREDIENT_TAGS,
@@ -7,6 +8,7 @@ import {
   type IngredientType,
   type Nutrient,
 } from '../types/catalog';
+import { normalizeIngredientName } from '../utils/catalogNameMatch';
 
 const TAG_SET = new Set<string>(INGREDIENT_TAGS);
 
@@ -50,6 +52,9 @@ function loadSeedItems(): (IngredientInput & { id: string })[] {
   }));
 }
 
+// v24: applies the expanded ingredient aliases in the bundled seed to existing installations.
+// v23: adds aliases and new ingredients for full coverage of sweet and savoury recipe imports.
+// v22: populates nutritional values for the 67 ingredients that had empty nutrients.
 // v21: adds mozzarellina with mozzarella's nutrition values.
 // v19: many ingredients updated with edible alone tag.
 // v18: 36 ingredients updated, 34 of them now edible alone (vegetables such as potato, pumpkin, spinach, eggplant).
@@ -60,15 +65,34 @@ function loadSeedItems(): (IngredientInput & { id: string })[] {
 // v10: curated stable ids (readable), aliases and i18n translations for ingredients.
 // Note: the v11 reseed deletes planned meals linked to ingredients (the ingredient_ids change).
 // Version of this seed in seed_meta: bump it when the seed changes
-export const INGREDIENTS_SEED_VERSION = 21;
+export const INGREDIENTS_SEED_VERSION = 24;
 
 /**
- * Upserts the seed ingredients by id when the seed version changes. Nothing is deleted: planned entries and
- * links survive a new seed. Returns the number of ingredients inserted.
+ * Upserts seed ingredients by id when the seed changes or aliases are missing. Nothing is deleted: planned
+ * entries and links survive a new seed. Returns the number of ingredients inserted.
  */
 export async function seedIngredientsV2(): Promise<number> {
-  if ((await getSeedVersion('ingredients')) >= INGREDIENTS_SEED_VERSION) return 0;
-  const result = await upsertIngredientsByName(loadSeedItems());
+  const seed = loadSeedItems();
+  if ((await getSeedVersion('ingredients')) >= INGREDIENTS_SEED_VERSION) {
+    const known = await knownIngredients();
+    const presentAliases = new Set(known.flatMap(item => item.aliases ?? []));
+    const ownerByAlias = new Map<string, string | null>();
+    for (const item of seed) {
+      for (const alias of item.aliases) {
+        const key = normalizeIngredientName(alias);
+        if (!key) continue;
+        const previousOwner = ownerByAlias.get(key);
+        if (previousOwner === undefined) ownerByAlias.set(key, item.id);
+        else if (previousOwner !== item.id) ownerByAlias.set(key, null);
+      }
+    }
+    const aliasesArePresent = [...ownerByAlias].every(([alias, id]) =>
+      id === null || presentAliases.has(alias),
+    );
+    if (aliasesArePresent) return 0;
+    console.warn('Alias del seed ingredienti mancanti: sincronizzo di nuovo il seed.');
+  }
+  const result = await upsertIngredientsByName(seed);
   await setSeedVersion('ingredients', INGREDIENTS_SEED_VERSION);
   return result.inserted;
 }

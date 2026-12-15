@@ -47,9 +47,14 @@ export function SegmentedControl(props: SegmentedControlProps) {
   // An explicit pinnedKey wins; otherwise the "all" option is pinned when the global setting is on
   const pinnedKey = props.pinnedKey ?? (pinAllOption ? ALL_OPTION : undefined);
   const styles = useMemo(() => makeStyles(colors, size, withBackground), [colors, size, withBackground]);
-  const isSelected = (key: string) => (props.multiple ? props.values.includes(key) : props.value === key);
+  const isSelected = (key: string) => {
+    if (!props.multiple) return props.value === key;
+    return key === ALL_OPTION ? props.values.length === 0 : props.values.includes(key);
+  };
   const toggle = (key: string) => {
     if (!props.multiple) return props.onChange(key);
+    if (key === ALL_OPTION) return props.onChange([]);
+    if (props.values.includes(ALL_OPTION)) return props.onChange([key]);
     props.onChange(props.values.includes(key) ? props.values.filter(k => k !== key) : [...props.values, key]);
   };
 

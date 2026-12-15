@@ -1,6 +1,7 @@
 import type { Recipe, RecipeDiet, RecipeOrigin, RecipeSummary } from '../types/recipe';
 import { classifyDiet } from '../utils/dietClassifier';
 import { stripForkOnly } from '../utils/recipeCleanup';
+import { ingredientItemText } from '../utils/servingsScaler';
 import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
 
 // Module without React Native dependencies: can also be tested from Node (see scripts/test_catalog.js)
@@ -48,6 +49,9 @@ export function cleanRecipe(recipe: Recipe): Recipe {
   return {
     ...recipe,
     ingredients: texts(recipe.ingredients),
+    detailed_ingredients: Array.isArray(recipe.detailed_ingredients)
+      ? recipe.detailed_ingredients.map(item => ({ ...item, text: ingredientItemText(item) }))
+      : recipe.detailed_ingredients,
     instructions: texts(recipe.instructions),
     tags: texts(recipe.tags),
   };
@@ -84,13 +88,27 @@ export const CATALOG_NOT_LIST_ERROR = 'CATALOG_NOT_LIST';
 export function parseCatalogText(text: string): ParsedCatalogFile {
   // Some programs save the JSON with a BOM at the start, which JSON.parse does not accept
   const parsed: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
-  if (!Array.isArray(parsed)) throw new Error(CATALOG_NOT_LIST_ERROR);
+  let list: unknown = parsed;
+  if (
+    parsed
+    && typeof parsed === 'object'
+    && !Array.isArray(parsed)
+    && typeof (parsed as Record<string, unknown>).format === 'string'
+    && ((parsed as Record<string, unknown>).format as string).endsWith('/backup')
+    && (parsed as Record<string, unknown>).version === 1
+  ) {
+    const data = (parsed as Record<string, unknown>).data;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      list = (data as Record<string, unknown>).recipes;
+    }
+  }
+  if (!Array.isArray(list)) throw new Error(CATALOG_NOT_LIST_ERROR);
 
   const byId = new Map<string, Recipe>();
   let invalid = 0;
   let duplicates = 0;
   const invalidReasons: Record<string, number> = {};
-  for (const item of parsed) {
+  for (const item of list) {
     const reason = invalidReason(item);
     if (reason !== null) {
       invalid++;
@@ -131,6 +149,9 @@ export function normalizeImported(recipe: Recipe, now: number): Recipe {
 
   return stripForkOnly({
     ...recipe,
+    detailed_ingredients: Array.isArray(recipe.detailed_ingredients)
+      ? recipe.detailed_ingredients.map(item => ({ ...item, text: ingredientItemText(item) }))
+      : recipe.detailed_ingredients,
     diet,
     diet_source: dietSource,
     needs_review: needsReview || recipe.needs_review,
@@ -242,9 +263,12 @@ export type DietFilter = 'all' | 'vegetarian' | 'vegan';
  * A recipe satisfies the diet filter if it is of that diet, more restrictive included,
  * or if one of its variants is (the variant opens from the card).
  */
-export function matchesDiet(recipe: RecipeSummary, variants: RecipeSummary[], filter: DietFilter): boolean {
-  if (filter === 'all') return true;
-  const needed = DIET_RANK[filter];
+export function matchesDiet(recipe: RecipeSummary, variants: RecipeSummary[], filter: DietFilter | DietFilter[]): boolean {
+  const selected = (Array.isArray(filter) ? filter : [filter]).filter(diet => diet !== 'all');
+  if (selected.length === 0) return true;
   const ownDiet = recipe.diet ?? 'omnivore';
-  return DIET_RANK[ownDiet] >= needed || variants.some(v => DIET_RANK[v.diet ?? 'omnivore'] >= needed);
+  return selected.some(diet => {
+    const needed = DIET_RANK[diet];
+    return DIET_RANK[ownDiet] >= needed || variants.some(v => DIET_RANK[v.diet ?? 'omnivore'] >= needed);
+  });
 }

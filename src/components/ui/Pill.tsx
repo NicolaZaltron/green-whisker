@@ -53,7 +53,7 @@ export function Pill({
   const content = (
     <>
       {icon ? <Ionicons name={icon} size={size === 'S' ? iconSize.xs : iconSize.sm} color={textColor} /> : null}
-      <Text style={[styles.text, size !== 'S' && styles.textM, { color: textColor }]} numberOfLines={1}>
+      <Text style={[styles.text, size !== 'S' && styles.textM, fill && styles.textFill, { color: textColor }]} numberOfLines={1}>
         {label}
       </Text>
     </>
@@ -97,6 +97,7 @@ const makeStyles = (colors: Palette) =>
       gap: space.xs,
     },
     text: { fontSize: text.label, fontWeight: '700' },
+    textFill: { flexShrink: 1 },
     textM: { fontSize: text.caption },
     neutral: { backgroundColor: colors.surfaceAlt },
     primary: { backgroundColor: colors.primarySoft },

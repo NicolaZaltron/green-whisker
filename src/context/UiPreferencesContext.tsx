@@ -51,6 +51,8 @@ export function UiPreferencesProvider({ children }: { children: React.ReactNode 
     loadPinnedFilters().then(setPinnedFilters);
     loadPinAllOption().then(setPinAllState);
     loadVisibleTabs().then(setVisibleTabs);
+    loadSegmentedBackground().then(setState);
+    loadRecipeCardSize().then(setRecipeCardSizeState);
   }, []);
 
   useEffect(() => {

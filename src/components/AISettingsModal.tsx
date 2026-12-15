@@ -17,13 +17,12 @@ import { text, cardRadius, space } from '../theme/tokens';
 const PROVIDER_IDS = Object.keys(PROVIDER_DEFAULTS) as AIProvider[];
 const AI_STUDIO_KEYS_URL = 'https://aistudio.google.com/api-keys';
 const AI_STUDIO_KEY_NAME = 'Recipe Import';
-const GEMINI_SIMPLE_MODEL = 'gemini-flash-lite-latest';
-const GEMINI_COMPLEX_MODEL = 'gemini-flash-latest';
-const GEMINI_MODEL_PRESETS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-4-hydrogen'];
+const GEMINI_DEFAULT_MODEL = 'gemini-4-hydrogen';
+const GEMINI_MODEL_PRESETS = ['gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 
 // Default models for the two families of operations of a provider
 function defaultModels(id: AIProvider): { simple: string; complex: string } {
-  if (id === 'gemini') return { simple: GEMINI_SIMPLE_MODEL, complex: GEMINI_COMPLEX_MODEL };
+  if (id === 'gemini') return { simple: GEMINI_DEFAULT_MODEL, complex: GEMINI_DEFAULT_MODEL };
   const model = getEnvAIConfig(id).model;
   return { simple: model, complex: model };
 }

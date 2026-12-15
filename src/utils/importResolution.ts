@@ -14,6 +14,8 @@ export interface KnownIngredient {
   id: string;
   name: string;
   aliases?: readonly string[];
+  /** Aliases already normalized and stored as keys by the database. */
+  aliasesNormalized?: boolean;
 }
 
 // Unknown ingredient name, grouped: the user decides once for all the recipes that use it

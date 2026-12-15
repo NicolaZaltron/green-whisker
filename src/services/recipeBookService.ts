@@ -1,11 +1,19 @@
 import { pickJsonText, shareJsonFile } from './jsonFiles';
 import { Recipe } from '../types/recipe';
-import { deleteCatalogRecipes, removeRecipeReferences } from '../db/database';
+import {
+  deleteCatalogRecipes,
+  getAllRecipeNotes,
+  getCatalogRecipes,
+  getFavoriteIds,
+  getMealPlans,
+  getShoppingItems,
+  removeRecipeReferences,
+} from '../db/database';
 import { refreshCatalog } from './recipeCatalog';
 import { saveCatalogRecipesWithLinks } from '../db/recipeIngredientsDb';
 import { buildImportWrite, findUnresolvedRecipeIngredients } from './importPlan';
-import type { ImportChoice, UnresolvedIngredient } from '../utils/importResolution';
-import { ExportFilter, ParsedCatalogFile, CATALOG_NOT_LIST_ERROR, exportFileName, normalizeImported, parseCatalogText } from './catalogFormat';
+import type { ImportChoice, KnownIngredient, UnresolvedIngredient } from '../utils/importResolution';
+import { ExportFilter, ParsedCatalogFile, CATALOG_NOT_LIST_ERROR, expandDeletion, exportFileName, normalizeImported, parseCatalogText } from './catalogFormat';
 import i18n from '../i18n';
 
 export type ImportMode = 'overwrite' | 'keep';
@@ -16,6 +24,38 @@ export interface ImportResult {
   skipped: number;
   invalid: number;
   duplicates: number;
+}
+
+export interface RecipeDeletionImpact {
+  recipeCount: number;
+  variantCount: number;
+  plannedMealCount: number;
+  favoriteCount: number;
+  noteCount: number;
+  shoppingItemCount: number;
+}
+
+/** Counts the records that will be removed or unlinked with a recipe and its variants. */
+export async function getRecipeDeletionImpact(recipeId: string): Promise<RecipeDeletionImpact> {
+  const catalog = await getCatalogRecipes();
+  const recipeIds = expandDeletion([recipeId], catalog);
+  const recipeIdSet = new Set(recipeIds);
+  const [mealPlans, favorites, notes, shoppingItems] = await Promise.all([
+    getMealPlans(),
+    getFavoriteIds(),
+    getAllRecipeNotes(),
+    getShoppingItems(),
+  ]);
+
+  const deletedIds = new Set(catalog.filter(recipe => recipeIdSet.has(recipe.id)).map(recipe => recipe.id));
+  return {
+    recipeCount: catalog.filter(recipe => recipeIdSet.has(recipe.id) && !recipe.variant_of).length,
+    variantCount: catalog.filter(recipe => recipeIdSet.has(recipe.id) && Boolean(recipe.variant_of)).length,
+    plannedMealCount: mealPlans.filter(entry => entry.kind === 'recipe' && !!entry.recipe_id && recipeIdSet.has(entry.recipe_id)).length,
+    favoriteCount: favorites.filter(id => recipeIdSet.has(id)).length,
+    noteCount: Object.entries(notes).filter(([id, value]) => deletedIds.has(id) && value.trim().length > 0).length,
+    shoppingItemCount: shoppingItems.filter(item => !!item.recipe_id && recipeIdSet.has(item.recipe_id)).length,
+  };
 }
 
 /**
@@ -36,8 +76,12 @@ export async function pickCatalogFile(): Promise<ParsedCatalogFile | null> {
  * Imports the recipes read from a file. With mode 'keep' recipes already present stay unchanged.
  */
 /** Unknown ingredient names of the recipe book, grouped for the user's choice. */
-export async function findUnresolvedImportIngredients(parsed: ParsedCatalogFile): Promise<UnresolvedIngredient[]> {
-  return findUnresolvedRecipeIngredients(parsed.recipes);
+export async function findUnresolvedImportIngredients(
+  parsed: ParsedCatalogFile,
+  additionalKnown: readonly KnownIngredient[] = [],
+  onProgress?: (done: number, total: number) => void,
+): Promise<UnresolvedIngredient[]> {
+  return findUnresolvedRecipeIngredients(parsed.recipes, additionalKnown, onProgress);
 }
 
 /**

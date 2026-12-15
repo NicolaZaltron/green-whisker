@@ -7,6 +7,7 @@ import { AndroidImportance } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import i18n from '../i18n';
 import { FOOD_COUNT, HOOK_COUNT, nextReengagementDate, randomIndex, REENGAGEMENT_DAYS } from '../utils/reengagementTiming';
+import { getNotificationBrandName } from '../utils/notificationBrand';
 
 const REENGAGEMENT_ID = 'reengagement';
 const CHANNEL_ID = 'reengagement';
@@ -89,7 +90,7 @@ export async function scheduleReengagement(now: Date = new Date()): Promise<void
     await Notifications.scheduleNotificationAsync({
       identifier: REENGAGEMENT_ID,
       content: {
-        title: i18n.t('reengagement.title'),
+        title: i18n.t('reengagement.title', { brand: getNotificationBrandName() }),
         body,
         sound: true,
         data: { type: 'reengagement' },

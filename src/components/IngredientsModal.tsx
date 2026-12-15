@@ -558,7 +558,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
           <Button label={t('common.save')} onPress={onSave} size="L" variant="primary" disabled={saving} />
         </View>
         <View style={styles.footerBtn}>
-          <Button label={t('common.cancel')} onPress={backToList} size="L" variant="ghost" />
+          <Button label={t('common.cancel')} onPress={backToList} size="M" variant="ghost" />
         </View>
       </View>
     </View>
@@ -789,7 +789,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
               <Button label={t('common.save')} onPress={saveOutOfHome} size="L" variant="primary" />
             </View>
             <View style={styles.footerBtn}>
-              <Button label={t('common.cancel')} onPress={resetEditors} size="L" variant="ghost" />
+              <Button label={t('common.cancel')} onPress={resetEditors} size="M" variant="ghost" />
             </View>
           </View>
         </View>

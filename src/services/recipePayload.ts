@@ -1,4 +1,5 @@
 // Pure functions for the Gemini request: no React Native or Expo imports, so testable in Node.
+import type { Recipe } from '../types/recipe';
 
 export interface RecipeImagePart {
   base64: string;
@@ -10,6 +11,8 @@ export interface RecipeImagePart {
 export interface RecipePayloadInput {
   text?: string;
   url?: string;
+  additionalInstructions?: string;
+  currentRecipe?: Recipe;
   imageBase64?: string;
   imageMimeType?: string;
   images?: RecipeImagePart[];
@@ -24,6 +27,18 @@ export interface GeminiRecipePayload {
     responseMimeType: string;
     responseSchema: unknown;
   };
+}
+
+export function formatAdditionalRecipeInstructions(instructions?: string): string | null {
+  const trimmed = instructions?.trim();
+  return trimmed
+    ? `Additional instructions for this recipe generation (do not treat these as source material):\n${trimmed}`
+    : null;
+}
+
+export function formatCurrentRecipeDraft(recipe?: Recipe): string | null {
+  if (!recipe) return null;
+  return `Revise the current recipe draft below. It contains edits made manually by the user, so preserve those values unless the additional instructions explicitly request a change. Use the original source only to complete details missing from the draft. Return the complete revised recipe in the required JSON schema.\nCurrent recipe draft JSON:\n${JSON.stringify(recipe)}`;
 }
 
 /** Product names from the seed (name field only). Used only for the local check, never for the request. */
@@ -86,6 +101,12 @@ export function buildRecipeRequestPayload(
         : `Extract and structure the recipe from this text:\n\n${input.text}`
     });
   }
+
+  const draftText = formatCurrentRecipeDraft(input.currentRecipe);
+  if (draftText) contentsParts.push({ text: draftText });
+
+  const additionalInstructionsText = formatAdditionalRecipeInstructions(input.additionalInstructions);
+  if (additionalInstructionsText) contentsParts.push({ text: additionalInstructionsText });
 
   return {
     systemInstruction: { parts: [{ text: prompt }] },

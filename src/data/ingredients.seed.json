@@ -3,7 +3,10 @@
     "id": "salt",
     "aliases": [
       "sale",
-      "salt"
+      "salt",
+      "sale fino",
+      "sale grosso",
+      "sale iodato"
     ],
     "name": "Sale",
     "type": "condimenti",
@@ -104,7 +107,12 @@
     "id": "extra_virgin_olive_oil",
     "aliases": [
       "olio extravergine di oliva",
-      "extra virgin olive oil"
+      "extra virgin olive oil",
+      "olio evo",
+      "olio extravergine",
+      "evo",
+      "olio e.v.o.",
+      "Olio per la cottura"
     ],
     "name": "Olio extravergine di oliva",
     "type": "condimenti",
@@ -203,7 +211,10 @@
     "id": "pepper",
     "aliases": [
       "pepe",
-      "pepper"
+      "pepper",
+      "pepe nero",
+      "pepe macinato",
+      "Pepe verde"
     ],
     "name": "Pepe",
     "type": "spezie",
@@ -303,7 +314,12 @@
     "id": "water",
     "aliases": [
       "acqua",
-      "water"
+      "water",
+      "Acqua calda",
+      "Acqua fredda",
+      "Acqua ghiacciata",
+      "Acqua tiepida",
+      "Acqua dei capperi"
     ],
     "name": "Acqua",
     "type": "bevande",
@@ -403,7 +419,9 @@
     "id": "garlic",
     "aliases": [
       "aglio",
-      "garlic"
+      "garlic",
+      "spicchio d'aglio",
+      "spicchi d'aglio"
     ],
     "name": "Aglio",
     "type": "verdura",
@@ -504,7 +522,9 @@
       "latte vegetale",
       "latti vegetali",
       "plant milk",
-      "plant milks"
+      "plant milks",
+      "Latte di nocciola",
+      "Latte vegetale al cioccolato"
     ],
     "name": "Latte vegetale",
     "type": "bevande",
@@ -699,7 +719,9 @@
     "id": "brown_sugar",
     "aliases": [
       "zucchero di canna",
-      "brown sugar"
+      "brown sugar",
+      "Zucchero di canna chiaro",
+      "Zucchero di canna scuro"
     ],
     "name": "Zucchero di canna",
     "type": "dolcificanti",
@@ -801,7 +823,8 @@
       "formaggio vegetale",
       "formaggi vegetali",
       "vegan cheese",
-      "vegan cheeses"
+      "vegan cheeses",
+      "Formaggio stagionato vegano"
     ],
     "name": "Formaggio vegetale",
     "type": "latticini",
@@ -987,7 +1010,9 @@
     "id": "sugar",
     "aliases": [
       "zucchero",
-      "sugar"
+      "sugar",
+      "zucchero semolato",
+      "zucchero bianco"
     ],
     "name": "Zucchero",
     "type": "dolcificanti",
@@ -1088,7 +1113,10 @@
     "aliases": [
       "olio di semi",
       "seed oil",
-      "seed oils"
+      "seed oils",
+      "Olio vegetale",
+      "Olio per friggere",
+      "Olio di semi di arachidi"
     ],
     "name": "Olio di semi",
     "type": "condimenti",
@@ -1178,7 +1206,12 @@
     "id": "maple_syrup",
     "aliases": [
       "sciroppo d'acero",
-      "maple syrup"
+      "maple syrup",
+      "Sciroppo di acero",
+      "Sciroppo di glucosio",
+      "Sciroppo",
+      "Miele vegano",
+      "Sciroppo di datteri"
     ],
     "name": "Sciroppo d'acero",
     "type": "dolcificanti",
@@ -1277,7 +1310,9 @@
     "id": "soy_milk",
     "aliases": [
       "latte di soia",
-      "soy milk"
+      "soy milk",
+      "Bevanda di soia",
+      "Latte di soia senza zucchero"
     ],
     "name": "Latte di soia",
     "type": "bevande",
@@ -1771,7 +1806,9 @@
     "id": "cornstarch",
     "aliases": [
       "amido di mais",
-      "cornstarch"
+      "cornstarch",
+      "Amido",
+      "Amido di frumento"
     ],
     "name": "Amido di mais",
     "type": "cereali",
@@ -1970,7 +2007,9 @@
     "id": "parsley",
     "aliases": [
       "prezzemolo",
-      "parsley"
+      "parsley",
+      "prezzemolo fresco",
+      "prezzemolo tritato"
     ],
     "name": "Prezzemolo",
     "type": "verdura",
@@ -2260,7 +2299,8 @@
     "id": "lemon_juice",
     "aliases": [
       "succo di limone",
-      "lemon juice"
+      "lemon juice",
+      "succo di un limone"
     ],
     "name": "Succo di limone",
     "type": "condimenti",
@@ -2853,7 +2893,10 @@
     "id": "basil",
     "aliases": [
       "basilico",
-      "basil"
+      "basil",
+      "basilico fresco",
+      "foglie di basilico",
+      "Basilico secco"
     ],
     "name": "Basilico",
     "type": "verdura",
@@ -2953,7 +2996,8 @@
     "id": "sunflower_oil",
     "aliases": [
       "olio di semi di girasole",
-      "sunflower oil"
+      "sunflower oil",
+      "Olio di girasole"
     ],
     "name": "Olio di semi di girasole",
     "type": "condimenti",
@@ -3146,7 +3190,8 @@
       "limone",
       "limoni",
       "lemon",
-      "lemons"
+      "lemons",
+      "Limone biologico"
     ],
     "name": "Limone",
     "type": "frutta",
@@ -3245,7 +3290,10 @@
     "id": "vanilla_extract",
     "aliases": [
       "estratto di vaniglia",
-      "vanilla extract"
+      "vanilla extract",
+      "Essenza di vaniglia",
+      "Aroma di vaniglia",
+      "Pasta di vaniglia"
     ],
     "name": "Estratto di vaniglia",
     "type": "condimenti",
@@ -3650,7 +3698,9 @@
     "id": "rosemary",
     "aliases": [
       "rosmarino",
-      "rosemary"
+      "rosemary",
+      "Rosmarino in polvere",
+      "Rosmarino secco"
     ],
     "name": "Rosmarino",
     "type": "spezie",
@@ -3848,7 +3898,8 @@
     "id": "thyme",
     "aliases": [
       "timo",
-      "thyme"
+      "thyme",
+      "Timo secco"
     ],
     "name": "Timo",
     "type": "spezie",
@@ -3946,7 +3997,9 @@
     "id": "tomato_passata",
     "aliases": [
       "passata di pomodoro",
-      "tomato passata"
+      "tomato passata",
+      "Salsa di pomodoro in pezzi",
+      "Pomodori pelati"
     ],
     "name": "Passata di pomodoro",
     "type": "condimenti",
@@ -4046,7 +4099,9 @@
     "id": "unsweetened_cocoa",
     "aliases": [
       "cacao amaro",
-      "unsweetened cocoa"
+      "unsweetened cocoa",
+      "cacao amaro in polvere",
+      "cacao in polvere"
     ],
     "name": "Cacao amaro",
     "type": "altro",
@@ -4233,7 +4288,10 @@
     "id": "dark_chocolate",
     "aliases": [
       "cioccolato fondente",
-      "dark chocolate"
+      "dark chocolate",
+      "Cioccolato",
+      "Cioccolato fondente vegano",
+      "Cioccolato vegano"
     ],
     "name": "Cioccolato fondente",
     "type": "dolci",
@@ -4332,7 +4390,8 @@
     "id": "turmeric",
     "aliases": [
       "curcuma",
-      "turmeric"
+      "turmeric",
+      "Curcuma in polvere"
     ],
     "name": "Curcuma",
     "type": "spezie",
@@ -4533,7 +4592,11 @@
     "id": "vegan_cream",
     "aliases": [
       "panna vegetale",
-      "vegan cream"
+      "vegan cream",
+      "Panna da cucina vegetale",
+      "Panna",
+      "Crema di cocco",
+      "Crema vegana"
     ],
     "name": "Panna vegetale",
     "type": "altro",
@@ -4629,7 +4692,8 @@
       "cipolla rossa",
       "cipolle rosse",
       "red onion",
-      "red onions"
+      "red onions",
+      "Cipolline borettane"
     ],
     "name": "Cipolla rossa",
     "type": "verdura",
@@ -4728,7 +4792,8 @@
     "id": "tahini",
     "aliases": [
       "tahina",
-      "tahini"
+      "tahini",
+      "Salsa tahina"
     ],
     "name": "Tahina",
     "type": "condimenti",
@@ -4927,7 +4992,8 @@
     "id": "oregano",
     "aliases": [
       "origano",
-      "oregano"
+      "oregano",
+      "Origano secco"
     ],
     "name": "Origano",
     "type": "spezie",
@@ -5128,7 +5194,8 @@
     "id": "sesame_seeds",
     "aliases": [
       "semi di sesamo",
-      "sesame seeds"
+      "sesame seeds",
+      "Sesamo"
     ],
     "name": "Semi di sesamo",
     "type": "semi",
@@ -5324,7 +5391,12 @@
   {
     "id": "pasta",
     "aliases": [
-      "pasta"
+      "pasta",
+      "Spaghettoni",
+      "Cereali",
+      "Penne di lenticchie rosse",
+      "Pasta tubetti",
+      "Fusilli"
     ],
     "name": "Pasta",
     "type": "cereali",
@@ -5522,7 +5594,8 @@
   {
     "id": "paprika",
     "aliases": [
-      "paprika"
+      "paprika",
+      "Paprica"
     ],
     "name": "Paprika",
     "type": "spezie",
@@ -5724,7 +5797,8 @@
       "cipollotto",
       "cipollotti",
       "spring onion",
-      "spring onions"
+      "spring onions",
+      "Cipollotto fresco"
     ],
     "name": "Cipollotto",
     "type": "verdura",
@@ -5825,7 +5899,12 @@
       "peperoncino",
       "peperoncini",
       "chili pepper",
-      "chili peppers"
+      "chili peppers",
+      "Peperoncino sott'olio",
+      "Peperoncino secco in fiocchi",
+      "Pepe di Sichuan",
+      "Chili piccante",
+      "Tabasco"
     ],
     "name": "Peperoncino",
     "type": "spezie",
@@ -5924,7 +6003,9 @@
     "id": "garlic_powder",
     "aliases": [
       "aglio in polvere",
-      "garlic powder"
+      "garlic powder",
+      "Aglio essiccato",
+      "Cipolla in polvere"
     ],
     "name": "Aglio in polvere",
     "type": "spezie",
@@ -6023,7 +6104,11 @@
   {
     "id": "tofu",
     "aliases": [
-      "tofu"
+      "tofu",
+      "Tofu naturale",
+      "Tofu al naturale",
+      "Tofu compatto",
+      "Sostituto vegano delle uova"
     ],
     "name": "Tofu",
     "type": "legumi",
@@ -6420,7 +6505,8 @@
     "id": "soy_yogurt",
     "aliases": [
       "yogurt di soia",
-      "soy yogurt"
+      "soy yogurt",
+      "Yogurt di soia bianco senza zuccheri"
     ],
     "name": "Yogurt di soia",
     "type": "altro",
@@ -6797,7 +6883,9 @@
     "id": "fine_salt",
     "aliases": [
       "sale fino",
-      "fine salt"
+      "fine salt",
+      "Sale marino integrale",
+      "Sale in fiocchi"
     ],
     "name": "Sale fino",
     "type": "condimenti",
@@ -6900,7 +6988,8 @@
       "pomodoro fresco",
       "pomodori freschi",
       "fresh tomato",
-      "fresh tomatoes"
+      "fresh tomatoes",
+      "Pomodoro"
     ],
     "name": "Pomodoro fresco",
     "type": "verdura",
@@ -7304,7 +7393,8 @@
     "id": "sage",
     "aliases": [
       "salvia secca",
-      "dried sage"
+      "dried sage",
+      "Salvia in polvere"
     ],
     "name": "Salvia secca",
     "type": "spezie",
@@ -7780,7 +7870,8 @@
     "id": "coconut_oil",
     "aliases": [
       "olio di cocco",
-      "coconut oil"
+      "coconut oil",
+      "Olio di cocco deodorato"
     ],
     "name": "Olio di cocco",
     "type": "condimenti",
@@ -7882,7 +7973,16 @@
       "biscotto secco",
       "biscotti secchi",
       "dry biscuit",
-      "dry biscuits"
+      "dry biscuits",
+      "Biscotti",
+      "Biscotti integrali",
+      "Biscotti al cacao",
+      "Biscotti alla cannella",
+      "Biscotti vegani al cioccolato",
+      "Biscotti frollini al cacao e nocciole",
+      "Biscotti petit",
+      "Biscotti senza glutine",
+      "Savoiardi"
     ],
     "name": "Biscotto secco",
     "type": "dolci",
@@ -8466,7 +8566,9 @@
     "aliases": [
       "pasta sfoglia",
       "puff pastry",
-      "rotolo pasta sfoglia"
+      "rotolo pasta sfoglia",
+      "Pasta sfoglia rettangolare",
+      "Pasta frolla"
     ],
     "name": "Pasta sfoglia",
     "type": "cereali",
@@ -8848,7 +8950,8 @@
     "id": "sesame_oil",
     "aliases": [
       "olio di sesamo",
-      "sesame oil"
+      "sesame oil",
+      "Olio di semi di sesamo"
     ],
     "name": "Olio di sesamo",
     "type": "condimenti",
@@ -8948,7 +9051,9 @@
     "aliases": [
       "farina",
       "farine",
-      "flour"
+      "flour",
+      "farina 00",
+      "farina bianca"
     ],
     "name": "Farina",
     "type": "cereali",
@@ -9046,7 +9151,9 @@
     "id": "mint",
     "aliases": [
       "menta",
-      "mint"
+      "mint",
+      "Menta fresca",
+      "Mentuccia romana"
     ],
     "name": "Menta",
     "type": "verdura",
@@ -9344,7 +9451,8 @@
     "id": "olive_oil",
     "aliases": [
       "olio di oliva",
-      "olive oil"
+      "olive oil",
+      "olio d'oliva"
     ],
     "name": "Olio di oliva",
     "type": "condimenti",
@@ -9843,7 +9951,9 @@
     "id": "black_pepper",
     "aliases": [
       "pepe nero",
-      "black pepper"
+      "black pepper",
+      "pepe macinato",
+      "pepe nero macinato"
     ],
     "name": "Pepe nero",
     "type": "spezie",
@@ -10441,7 +10551,11 @@
     "aliases": [
       "oliva",
       "olive",
-      "olives"
+      "olives",
+      "oliva denocciolata",
+      "olive denocciolate",
+      "olive verdi denocciolate",
+      "olive verdi"
     ],
     "name": "Oliva",
     "type": "condimenti",
@@ -10542,7 +10656,8 @@
       "pomodoro secco",
       "pomodori secchi",
       "sun-dried tomato",
-      "sun-dried tomatoes"
+      "sun-dried tomatoes",
+      "Pomodori secchi sott'olio"
     ],
     "name": "Pomodoro secco",
     "type": "verdura",
@@ -11026,7 +11141,8 @@
     "id": "tomato_paste",
     "aliases": [
       "concentrato di pomodoro",
-      "tomato paste"
+      "tomato paste",
+      "doppio concentrato di pomodoro"
     ],
     "name": "Concentrato di pomodoro",
     "type": "condimenti",
@@ -11227,7 +11343,8 @@
     "id": "saffron",
     "aliases": [
       "zafferano",
-      "saffron"
+      "saffron",
+      "Zafferano in pistilli"
     ],
     "name": "Zafferano",
     "type": "spezie",
@@ -11326,7 +11443,8 @@
     "id": "vegan_mayo",
     "aliases": [
       "maionese vegetale",
-      "vegan mayonnaise"
+      "vegan mayonnaise",
+      "Maionese vegana"
     ],
     "name": "Maionese vegetale",
     "type": "condimenti",
@@ -11515,7 +11633,14 @@
     "aliases": [
       "yogurt vegetale",
       "vegan yogurt",
-      "sojasun"
+      "sojasun",
+      "Yogurt vegetale al naturale",
+      "Yogurt greco vegetale",
+      "Yogurt naturale",
+      "Yogurt vegetale alla vaniglia",
+      "Yogurt vegetale al passion fruit",
+      "Yogurt",
+      "Yogurt colato"
     ],
     "name": "Yogurt vegetale",
     "type": "altro",
@@ -11700,7 +11825,9 @@
     "id": "ground_cumin",
     "aliases": [
       "cumino in polvere",
-      "ground cumin"
+      "ground cumin",
+      "Cumino",
+      "Cumino dei prati"
     ],
     "name": "Cumino in polvere",
     "type": "spezie",
@@ -12846,7 +12973,8 @@
     "id": "dark_chocolate_chips",
     "aliases": [
       "gocce di cioccolato fondente",
-      "dark chocolate chips"
+      "dark chocolate chips",
+      "Pepite di cioccolato"
     ],
     "name": "Gocce di cioccolato fondente",
     "type": "dolci",
@@ -14659,7 +14787,10 @@
   {
     "id": "curry",
     "aliases": [
-      "curry"
+      "curry",
+      "Curry in polvere",
+      "Pasta di curry rosso",
+      "Curry in pasta"
     ],
     "name": "Curry",
     "type": "spezie",
@@ -14766,7 +14897,8 @@
       "porro",
       "porri",
       "leek",
-      "leeks"
+      "leeks",
+      "Parte verde dei porri"
     ],
     "name": "Porro",
     "type": "verdura",
@@ -14865,7 +14997,8 @@
     "id": "white_wine_vinegar",
     "aliases": [
       "aceto di vino bianco",
-      "white wine vinegar"
+      "white wine vinegar",
+      "Aceto bianco"
     ],
     "name": "Aceto di vino bianco",
     "type": "condimenti",
@@ -14963,7 +15096,8 @@
     "id": "basil_pesto",
     "aliases": [
       "pesto di basilico",
-      "basil pesto"
+      "basil pesto",
+      "Pesto"
     ],
     "name": "Pesto di basilico",
     "type": "condimenti",
@@ -15660,7 +15794,8 @@
     "aliases": [
       "spinacio",
       "spinaci",
-      "spinach"
+      "spinach",
+      "Spinaci freschi"
     ],
     "name": "Spinacio",
     "type": "verdura",
@@ -16058,7 +16193,10 @@
     "aliases": [
       "scorza d'arancia",
       "scorze d'arancia",
-      "orange zest"
+      "orange zest",
+      "Buccia di arancia",
+      "Scorza di arancia",
+      "Scorza di mandarino"
     ],
     "name": "Scorza d'arancia",
     "type": "frutta",
@@ -16833,7 +16971,8 @@
     "id": "oat_flour",
     "aliases": [
       "farina di avena",
-      "oat flour"
+      "oat flour",
+      "Miglio soffiato"
     ],
     "name": "Farina di avena",
     "type": "cereali",
@@ -16933,7 +17072,8 @@
       "dattero",
       "datteri",
       "date",
-      "dates"
+      "dates",
+      "Datteri medjoul"
     ],
     "name": "Dattero",
     "type": "frutta_secca",
@@ -17131,7 +17271,10 @@
     "id": "red_cabbage",
     "aliases": [
       "cavolo cappuccio viola",
-      "red cabbage"
+      "red cabbage",
+      "Cavolo viola",
+      "Cavolo rosso",
+      "Foglie di cavolo"
     ],
     "name": "Cavolo cappuccio viola",
     "type": "verdura",
@@ -17822,7 +17965,8 @@
     "id": "chili_oil",
     "aliases": [
       "olio piccante",
-      "chili oil"
+      "chili oil",
+      "Olio al peperoncino"
     ],
     "name": "Olio piccante",
     "type": "condimenti",
@@ -18302,7 +18446,10 @@
   {
     "id": "miso",
     "aliases": [
-      "miso"
+      "miso",
+      "Miso scuro",
+      "Pasta di miso",
+      "Miso chiaro"
     ],
     "name": "Miso",
     "type": "condimenti",
@@ -18502,7 +18649,8 @@
       "sugo di pomodoro",
       "sughi di pomodoro",
       "tomato sauce",
-      "tomato sauces"
+      "tomato sauces",
+      "salsa di pomodoro"
     ],
     "name": "Sugo di pomodoro",
     "type": "condimenti",
@@ -18771,7 +18919,12 @@
     "id": "coconut_milk",
     "aliases": [
       "latte di cocco",
-      "coconut milk"
+      "coconut milk",
+      "Cocco rapè",
+      "Cocco rapé",
+      "Cocco grattugiato",
+      "Scaglie di cocco",
+      "Farina di cocco"
     ],
     "name": "Latte di cocco",
     "type": "bevande",
@@ -18868,7 +19021,8 @@
     "aliases": [
       "cavolfiore",
       "cavolfiori",
-      "cauliflower"
+      "cauliflower",
+      "Foglie di cavolfiore"
     ],
     "name": "Cavolfiore",
     "type": "verdura",
@@ -19437,7 +19591,8 @@
     "id": "baking_soda",
     "aliases": [
       "bicarbonato",
-      "baking soda"
+      "baking soda",
+      "Bicarbonato di sodio"
     ],
     "name": "Bicarbonato",
     "type": "altro",
@@ -19539,7 +19694,11 @@
       "marmellata",
       "marmellate",
       "jam",
-      "jams"
+      "jams",
+      "Confettura di mirtilli",
+      "Composta di albicocche",
+      "Confettura di mele",
+      "Confettura di pere"
     ],
     "name": "Marmellata",
     "type": "dolci",
@@ -19941,7 +20100,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 195,
+      "proteine": 6.5,
+      "carboidrati": 3.5,
+      "grassi": 17,
+      "grassi_saturi": 1.5,
+      "zuccheri": 1,
+      "fibre": 2.5,
+      "sale": 0.4,
+      "calcio": 60
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -20007,7 +20176,9 @@
       "dolcificante",
       "dolcificanti",
       "sweetener",
-      "sweeteners"
+      "sweeteners",
+      "Sucralosio",
+      "Dolcificante in polvere"
     ],
     "name": "Dolcificante",
     "type": "dolcificanti",
@@ -20021,7 +20192,16 @@
     "purchase_amount": 1,
     "purchase_unit": "kg",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 0,
+      "proteine": 0,
+      "carboidrati": 0,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 0
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -20283,7 +20463,8 @@
     "id": "orange_juice",
     "aliases": [
       "succo d'arancia",
-      "orange juice"
+      "orange juice",
+      "Succo di arancia"
     ],
     "name": "Succo d'arancia",
     "type": "bevande",
@@ -21262,7 +21443,10 @@
       "marmellata di albicocche",
       "marmellate di albicocche",
       "apricot jam",
-      "apricot jams"
+      "apricot jams",
+      "confettura di albicocche",
+      "confettura di albicocca",
+      "marmellata di albicocca"
     ],
     "name": "Marmellata di albicocche",
     "type": "dolci",
@@ -21460,7 +21644,9 @@
     "id": "fresh_yeast",
     "aliases": [
       "lievito di birra",
-      "fresh yeast"
+      "fresh yeast",
+      "Lievito fresco",
+      "Lievito di birra fresco"
     ],
     "name": "Lievito di birra",
     "type": "altro",
@@ -21838,7 +22024,8 @@
       "marmellata di frutti di bosco",
       "marmellate di frutti di bosco",
       "mixed berry jam",
-      "mixed berry jams"
+      "mixed berry jams",
+      "confettura di frutti di bosco"
     ],
     "name": "Marmellata di frutti di bosco",
     "type": "dolci",
@@ -22128,7 +22315,9 @@
     "id": "bread",
     "aliases": [
       "pane",
-      "bread"
+      "bread",
+      "Pane piatto",
+      "Rosette di pane"
     ],
     "name": "Pane",
     "type": "cereali",
@@ -23000,7 +23189,9 @@
     "id": "semolina",
     "aliases": [
       "semola rimacinata",
-      "semolina"
+      "semolina",
+      "Semola",
+      "Farina di semola rimacinata"
     ],
     "name": "Semola rimacinata",
     "type": "cereali",
@@ -23282,7 +23473,8 @@
     "id": "fresh_peas",
     "aliases": [
       "piselli freschi",
-      "fresh peas"
+      "fresh peas",
+      "Piselli cotti"
     ],
     "name": "Piselli freschi",
     "type": "verdura",
@@ -23760,7 +23952,9 @@
     "aliases": [
       "finocchio",
       "finocchi",
-      "fennel"
+      "fennel",
+      "Barba di finocchio",
+      "Cime di finocchio"
     ],
     "name": "Finocchio",
     "type": "verdura",
@@ -25699,7 +25893,8 @@
     "id": "cavolo_nero",
     "aliases": [
       "cavolo nero",
-      "cavoli neri"
+      "cavoli neri",
+      "Chips di cavolo nero"
     ],
     "name": "Cavolo nero",
     "type": "verdura",
@@ -25805,7 +26000,11 @@
       "oliva nera",
       "olive nere",
       "black olive",
-      "black olives"
+      "black olives",
+      "oliva nera denocciolata",
+      "olive nere denocciolate",
+      "oliva denocciolata",
+      "olive denocciolate"
     ],
     "name": "Oliva nera",
     "type": "condimenti",
@@ -26001,7 +26200,9 @@
     "id": "spanish_white_beans",
     "aliases": [
       "fagioli bianchi di spagna",
-      "spanish white beans"
+      "spanish white beans",
+      "Fagioli di Spagna",
+      "Fagioli bianchi"
     ],
     "name": "Fagioli bianchi di Spagna",
     "type": "legumi",
@@ -26392,7 +26593,16 @@
     "purchase_amount": 1,
     "purchase_unit": "vasetto",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 280,
+      "proteine": 3.5,
+      "carboidrati": 40,
+      "grassi": 11.5,
+      "grassi_saturi": 2,
+      "zuccheri": 26,
+      "fibre": 2.5,
+      "sale": 0.2
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -26456,7 +26666,8 @@
     "id": "vegan_mascarpone",
     "aliases": [
       "mascarpone vegetale",
-      "vegan mascarpone"
+      "vegan mascarpone",
+      "Mascarpone vegano"
     ],
     "name": "Mascarpone vegetale",
     "type": "altro",
@@ -26647,7 +26858,9 @@
       "marmellata di fragole",
       "marmellate di fragole",
       "strawberry jam",
-      "strawberry jams"
+      "strawberry jams",
+      "confettura di fragole",
+      "confettura di fragola"
     ],
     "name": "Marmellata di fragole",
     "type": "dolci",
@@ -26943,7 +27156,8 @@
     "id": "red_lentils",
     "aliases": [
       "lenticchie rosse",
-      "red lentils"
+      "red lentils",
+      "Lenticchie rosse decorticate"
     ],
     "name": "Lenticchie rosse",
     "type": "legumi",
@@ -29519,7 +29733,8 @@
     "id": "mixed_mushrooms",
     "aliases": [
       "funghi misti",
-      "mixed mushrooms"
+      "mixed mushrooms",
+      "Funghi"
     ],
     "name": "Funghi misti",
     "type": "verdura",
@@ -29624,7 +29839,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 185,
+      "proteine": 5,
+      "carboidrati": 12,
+      "grassi": 13,
+      "grassi_saturi": 2,
+      "zuccheri": 1.5,
+      "fibre": 1.5,
+      "sale": 0.8
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -29857,7 +30081,8 @@
     "id": "orange_blossom_water",
     "aliases": [
       "acqua di fiori d'arancio",
-      "orange blossom water"
+      "orange blossom water",
+      "Acqua di fiori di arancio"
     ],
     "name": "Acqua di fiori d'arancio",
     "type": "condimenti",
@@ -30242,7 +30467,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 145,
+      "proteine": 3.5,
+      "carboidrati": 6,
+      "grassi": 11.5,
+      "grassi_saturi": 1.5,
+      "zuccheri": 0.5,
+      "fibre": 1,
+      "sale": 2.2,
+      "omega3": 0.4
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -31324,7 +31559,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 220,
+      "proteine": 0,
+      "carboidrati": 15,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 10,
+      "fibre": 0,
+      "sale": 0
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -32530,7 +32774,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 260,
+      "proteine": 8,
+      "carboidrati": 52,
+      "grassi": 4.5,
+      "grassi_saturi": 1,
+      "zuccheri": 2,
+      "fibre": 28,
+      "sale": 0.1
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -33294,7 +33547,17 @@
     "purchase_amount": 1,
     "purchase_unit": "l",
     "density_g_per_ml": 0.5,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 2,
+      "proteine": 0.1,
+      "carboidrati": 0.3,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 0,
+      "potassio": 49
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -33358,7 +33621,8 @@
     "id": "instant_coffee",
     "aliases": [
       "caffe solubile",
-      "instant coffee"
+      "instant coffee",
+      "Caffè istantaneo"
     ],
     "name": "Caffè solubile",
     "type": "bevande",
@@ -34040,7 +34304,8 @@
       "cavoletto di bruxelles",
       "cavoletti di bruxelles",
       "brussels sprout",
-      "brussels sprouts"
+      "brussels sprouts",
+      "Cavolini di Bruxelles"
     ],
     "name": "Cavoletto di Bruxelles",
     "type": "verdura",
@@ -34243,7 +34508,8 @@
       "cavolo cappuccio",
       "cavoli cappuccio",
       "cabbage",
-      "cabbages"
+      "cabbages",
+      "Cavolo"
     ],
     "name": "Cavolo cappuccio",
     "type": "verdura",
@@ -34767,7 +35033,17 @@
     "purchase_amount": 1,
     "purchase_unit": "l",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 2,
+      "proteine": 0.1,
+      "carboidrati": 0.3,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 0,
+      "potassio": 49
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -35149,7 +35425,16 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 245,
+      "proteine": 1.5,
+      "carboidrati": 19,
+      "grassi": 18,
+      "grassi_saturi": 15,
+      "zuccheri": 0.5,
+      "fibre": 1,
+      "sale": 1.5
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -35695,7 +35980,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 350,
+      "proteine": 0.5,
+      "carboidrati": 86,
+      "grassi": 0.1,
+      "grassi_saturi": 0,
+      "zuccheri": 0.5,
+      "fibre": 2,
+      "sale": 0.1
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -35775,7 +36069,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 300,
+      "proteine": 5,
+      "carboidrati": 60,
+      "grassi": 4,
+      "grassi_saturi": 0.5,
+      "zuccheri": 5,
+      "fibre": 10,
+      "sale": 0.1
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -35839,7 +36142,10 @@
     "id": "natural_colouring_powder",
     "aliases": [
       "colorante naturale in polvere",
-      "natural colouring powder"
+      "natural colouring powder",
+      "Coloranti liposolubili",
+      "Oro alimentare",
+      "Colorante rosa alimentare"
     ],
     "name": "Colorante naturale in polvere",
     "type": "altro",
@@ -35855,7 +36161,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 300,
+      "proteine": 5,
+      "carboidrati": 60,
+      "grassi": 4,
+      "grassi_saturi": 0.5,
+      "zuccheri": 5,
+      "fibre": 10,
+      "sale": 0.1
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -36207,7 +36522,9 @@
   {
     "id": "corn_flakes",
     "aliases": [
-      "corn flakes"
+      "corn flakes",
+      "Cornflakes",
+      "Fiocchi di mais"
     ],
     "name": "Corn flakes",
     "type": "cereali",
@@ -36861,7 +37178,20 @@
     "id": "nut_cream",
     "aliases": [
       "crema di frutta secca",
-      "nut cream"
+      "nut cream",
+      "Crema di anacardi",
+      "Crema spalmabile al cioccolato e nocciole",
+      "Crema spalmabile alle nocciole",
+      "Crema spalmabile alla nocciola",
+      "Crema di nocciole e cacao",
+      "Cioccolato spalmabile vegano",
+      "Burro di nocciole",
+      "Pasta di nocciole",
+      "Pasta di pistacchi",
+      "Crema di pistacchi",
+      "Crema lotus",
+      "Crema speculoos",
+      "Crema di mandorle e cocco"
     ],
     "name": "Crema di frutta secca",
     "type": "frutta_secca",
@@ -36877,7 +37207,18 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 590,
+      "proteine": 18,
+      "carboidrati": 14,
+      "grassi": 51,
+      "grassi_saturi": 5.5,
+      "zuccheri": 5,
+      "fibre": 7.5,
+      "sale": 0.05,
+      "calcio": 90,
+      "ferro": 3
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -37654,7 +37995,9 @@
       "dado vegetale",
       "dadi vegetali",
       "vegetable stock cube",
-      "vegetable stock cubes"
+      "vegetable stock cubes",
+      "Dado",
+      "Dado morbido vegetale"
     ],
     "name": "Dado vegetale",
     "type": "condimenti",
@@ -38226,7 +38569,16 @@
     "purchase_amount": 500,
     "purchase_unit": "ml",
     "density_g_per_ml": 1,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 40,
+      "proteine": 0.9,
+      "carboidrati": 9,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 4.5,
+      "fibre": 2.8,
+      "sale": 0.1
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -39604,7 +39956,8 @@
     "id": "cornmeal",
     "aliases": [
       "farina di mais",
-      "cornmeal"
+      "cornmeal",
+      "Farina di mais per polenta istantanea"
     ],
     "name": "Farina di mais",
     "type": "cereali",
@@ -40830,7 +41183,18 @@
     "purchase_amount": 500,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 341,
+      "proteine": 23,
+      "carboidrati": 58,
+      "grassi": 1.5,
+      "grassi_saturi": 0.3,
+      "zuccheri": 3,
+      "fibre": 15,
+      "sale": 0.05,
+      "ferro": 5,
+      "potassio": 980
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -41108,7 +41472,16 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 265,
+      "proteine": 2,
+      "carboidrati": 18,
+      "grassi": 21,
+      "grassi_saturi": 17.5,
+      "zuccheri": 0.5,
+      "fibre": 1.5,
+      "sale": 2.2
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -41646,7 +42019,8 @@
       "fiore edule",
       "fiori eduli",
       "edible flower",
-      "edible flowers"
+      "edible flowers",
+      "Petali di fiori"
     ],
     "name": "Fiore edule",
     "type": "altro",
@@ -41662,7 +42036,17 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 35,
+      "proteine": 1.5,
+      "carboidrati": 6.5,
+      "grassi": 0.3,
+      "grassi_saturi": 0,
+      "zuccheri": 2,
+      "fibre": 2.5,
+      "sale": 0.02,
+      "vitamina_c": 20
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -42927,7 +43311,18 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 379,
+      "proteine": 12,
+      "carboidrati": 49,
+      "grassi": 15,
+      "grassi_saturi": 2,
+      "zuccheri": 2.5,
+      "fibre": 25,
+      "sale": 0.1,
+      "ferro": 18,
+      "calcio": 380
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -44110,7 +44505,8 @@
       "insalata",
       "insalate",
       "salad",
-      "salads"
+      "salads",
+      "Insalata mista"
     ],
     "name": "Insalata",
     "type": "verdura",
@@ -44300,7 +44696,8 @@
     "id": "oat_milk",
     "aliases": [
       "latte d'avena",
-      "oat milk"
+      "oat milk",
+      "Latte di avena"
     ],
     "name": "Latte d'avena",
     "type": "bevande",
@@ -44507,7 +44904,17 @@
     "purchase_amount": 1,
     "purchase_unit": "l",
     "density_g_per_ml": 1,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 48,
+      "proteine": 2.5,
+      "carboidrati": 5.5,
+      "grassi": 1.6,
+      "grassi_saturi": 0.3,
+      "zuccheri": 4.5,
+      "fibre": 0.5,
+      "sale": 0.1,
+      "calcio": 120
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -45990,7 +46397,9 @@
       "marmellata di arance",
       "marmellate di arance",
       "orange marmalade",
-      "orange marmalades"
+      "orange marmalades",
+      "confettura di arance",
+      "confettura di arancia"
     ],
     "name": "Marmellata di arance",
     "type": "dolci",
@@ -46836,7 +47245,9 @@
       "melagrane",
       "pomegranate",
       "pomegranates",
-      "melograno"
+      "melograno",
+      "chicchi di melograno",
+      "succo di melograno"
     ],
     "name": "Melagrana",
     "type": "frutta",
@@ -47223,7 +47634,8 @@
     "aliases": [
       "mirtillo disidratato",
       "mirtilli disidratati",
-      "dried blueberries"
+      "dried blueberries",
+      "Mirtilli secchi"
     ],
     "name": "Mirtillo disidratato",
     "type": "frutta_secca",
@@ -49345,7 +49757,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 420,
+      "proteine": 6,
+      "carboidrati": 48,
+      "grassi": 22,
+      "grassi_saturi": 9,
+      "zuccheri": 2,
+      "fibre": 2,
+      "sale": 0.8
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -49425,7 +49846,17 @@
     "purchase_amount": 1,
     "purchase_unit": "kg",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 245,
+      "proteine": 0.8,
+      "carboidrati": 59,
+      "grassi": 0.3,
+      "grassi_saturi": 0,
+      "zuccheri": 52,
+      "fibre": 2.5,
+      "sale": 0.02,
+      "vitamina_c": 25
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -49506,7 +49937,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 355,
+      "proteine": 15,
+      "carboidrati": 65,
+      "grassi": 3.5,
+      "grassi_saturi": 0.5,
+      "zuccheri": 2.5,
+      "fibre": 6,
+      "sale": 0.02,
+      "ferro": 2.5
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -52832,7 +53273,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 135,
+      "proteine": 11.5,
+      "carboidrati": 3,
+      "grassi": 8.5,
+      "grassi_saturi": 1.3,
+      "zuccheri": 0.8,
+      "fibre": 1,
+      "sale": 0.4,
+      "calcio": 150
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -52896,7 +53347,8 @@
     "id": "rice",
     "aliases": [
       "riso",
-      "rice"
+      "rice",
+      "Riso bianco"
     ],
     "name": "Riso",
     "type": "cereali",
@@ -53874,7 +54326,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 215,
+      "proteine": 18,
+      "carboidrati": 8,
+      "grassi": 12,
+      "grassi_saturi": 2.5,
+      "zuccheri": 1.5,
+      "fibre": 3.5,
+      "sale": 1.8,
+      "ferro": 2.5
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -54811,7 +55273,8 @@
     "id": "buckwheat_spaghetti",
     "aliases": [
       "spaghetti di grano saraceno",
-      "buckwheat spaghetti"
+      "buckwheat spaghetti",
+      "Spaghetti di grano saraceno integrale"
     ],
     "name": "Spaghetti di grano saraceno",
     "type": "cereali",
@@ -55205,7 +55668,16 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 235,
+      "proteine": 2,
+      "carboidrati": 6,
+      "grassi": 22.5,
+      "grassi_saturi": 16,
+      "zuccheri": 1,
+      "fibre": 1,
+      "sale": 1.2
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -55488,7 +55960,19 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 250,
+      "proteine": 18,
+      "carboidrati": 35,
+      "grassi": 2.5,
+      "grassi_saturi": 0.5,
+      "zuccheri": 1.5,
+      "fibre": 20,
+      "sale": 2.5,
+      "ferro": 12,
+      "calcio": 350,
+      "iodio": 150
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -55850,7 +56334,16 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 230,
+      "proteine": 2.5,
+      "carboidrati": 5.5,
+      "grassi": 22,
+      "grassi_saturi": 18,
+      "zuccheri": 1,
+      "fibre": 0.5,
+      "sale": 0.8
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -56595,7 +57088,18 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 175,
+      "proteine": 14.5,
+      "carboidrati": 18,
+      "grassi": 4.5,
+      "grassi_saturi": 0.7,
+      "zuccheri": 1.5,
+      "fibre": 6.5,
+      "sale": 0.05,
+      "ferro": 2.8,
+      "calcio": 65
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -56673,7 +57177,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 210,
+      "proteine": 3.5,
+      "carboidrati": 32,
+      "grassi": 7.5,
+      "grassi_saturi": 3,
+      "zuccheri": 22,
+      "fibre": 2,
+      "sale": 0.15
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -57236,7 +57749,16 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 280,
+      "proteine": 8.5,
+      "carboidrati": 54,
+      "grassi": 2.5,
+      "grassi_saturi": 0.4,
+      "zuccheri": 2,
+      "fibre": 2.5,
+      "sale": 1.2
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -57871,7 +58393,8 @@
       "uva",
       "uve",
       "grape",
-      "grapes"
+      "grapes",
+      "Uva rossa"
     ],
     "name": "Uva",
     "type": "frutta",
@@ -58262,7 +58785,17 @@
     "purchase_amount": 1,
     "purchase_unit": "confezione",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 225,
+      "proteine": 19,
+      "carboidrati": 7,
+      "grassi": 13,
+      "grassi_saturi": 2,
+      "zuccheri": 1.5,
+      "fibre": 2.5,
+      "sale": 2,
+      "ferro": 2.2
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -58517,7 +59050,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 95,
+      "proteine": 3.5,
+      "carboidrati": 9,
+      "grassi": 4.8,
+      "grassi_saturi": 0.6,
+      "zuccheri": 6.5,
+      "fibre": 1,
+      "sale": 0.1,
+      "calcio": 120
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -58598,7 +59141,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 82,
+      "proteine": 3.8,
+      "carboidrati": 11.5,
+      "grassi": 2.2,
+      "grassi_saturi": 0.4,
+      "zuccheri": 10.5,
+      "fibre": 0.6,
+      "sale": 0.12,
+      "calcio": 120
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -61722,7 +62275,11 @@
       "alice sott'olio",
       "alici sott'olio",
       "anchovy in oil",
-      "anchovies in oil"
+      "anchovies in oil",
+      "acciughe sott'olio",
+      "acciuga sott'olio",
+      "filetti di acciughe",
+      "filetti di acciuga"
     ],
     "name": "Alice sott'olio",
     "type": "pesce",
@@ -62721,7 +63278,9 @@
     "id": "butter",
     "aliases": [
       "burro",
-      "butter"
+      "butter",
+      "burro fuso",
+      "burro morbido"
     ],
     "name": "Burro",
     "type": "latticini",
@@ -62817,7 +63376,10 @@
   {
     "id": "parmigiano_reggiano",
     "aliases": [
-      "parmigiano reggiano"
+      "parmigiano reggiano",
+      "Parmigiano",
+      "Parmigiano grattugiato",
+      "Croste di Parmigiano Reggiano"
     ],
     "name": "Parmigiano Reggiano",
     "type": "latticini",
@@ -63093,7 +63655,9 @@
   {
     "id": "ricotta",
     "aliases": [
-      "ricotta"
+      "ricotta",
+      "ricotta vaccina",
+      "ricotta fresca"
     ],
     "name": "Ricotta",
     "type": "latticini",
@@ -64221,7 +64785,9 @@
       "tuorlo d'uovo",
       "tuorli d'uovo",
       "egg yolk",
-      "egg yolks"
+      "egg yolks",
+      "tuorlo",
+      "tuorli"
     ],
     "name": "Tuorlo d'uovo",
     "type": "uova",
@@ -66288,7 +66854,8 @@
     "aliases": [
       "mozzarella",
       "mozzarelle",
-      "mozzarellas"
+      "mozzarellas",
+      "Fiordilatte"
     ],
     "name": "Mozzarella",
     "type": "latticini",
@@ -66386,7 +66953,9 @@
     "id": "mozzarellina",
     "aliases": [
       "mozzarellina",
-      "mozzarelline"
+      "mozzarelline",
+      "ciliegina di mozzarella",
+      "ciliegine di mozzarella"
     ],
     "name": "Mozzarellina",
     "type": "latticini",
@@ -66580,7 +67149,8 @@
   {
     "id": "gorgonzola",
     "aliases": [
-      "gorgonzola"
+      "gorgonzola",
+      "Gorgonzola dolce"
     ],
     "name": "Gorgonzola",
     "type": "latticini",
@@ -66679,7 +67249,10 @@
     "aliases": [
       "pecorino",
       "pecorini",
-      "pecorinos"
+      "pecorinos",
+      "pecorino grattugiato",
+      "pecorino romano",
+      "Pecorino toscano"
     ],
     "name": "Pecorino",
     "type": "latticini",
@@ -68193,7 +68766,8 @@
       "miele",
       "mieli",
       "honey",
-      "honeys"
+      "honeys",
+      "Miele di acacia"
     ],
     "name": "Miele",
     "type": "dolcificanti",
@@ -69441,7 +70015,10 @@
     "id": "mixed_vegetables_frozen",
     "aliases": [
       "verdure miste surgelate",
-      "frozen mixed vegetables"
+      "frozen mixed vegetables",
+      "Verdure miste",
+      "Verdura mista",
+      "Verdure di stagione"
     ],
     "name": "Verdure miste surgelate",
     "type": "verdura",
@@ -89193,7 +89770,16 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 310,
+      "proteine": 8,
+      "carboidrati": 48,
+      "grassi": 8.5,
+      "grassi_saturi": 1.5,
+      "zuccheri": 2,
+      "fibre": 12,
+      "sale": 18
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -89272,7 +89858,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": 1.1,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 290,
+      "proteine": 10,
+      "carboidrati": 16,
+      "grassi": 21,
+      "grassi_saturi": 3,
+      "zuccheri": 4,
+      "fibre": 3.5,
+      "sale": 4.5,
+      "calcio": 140
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -89544,7 +90140,16 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 260,
+      "proteine": 2.5,
+      "carboidrati": 22,
+      "grassi": 18,
+      "grassi_saturi": 14,
+      "zuccheri": 0.5,
+      "fibre": 1,
+      "sale": 1.8
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -89624,7 +90229,17 @@
     "purchase_amount": 180,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 195,
+      "proteine": 7.5,
+      "carboidrati": 16,
+      "grassi": 10.5,
+      "grassi_saturi": 1.5,
+      "zuccheri": 3,
+      "fibre": 5,
+      "sale": 1.1,
+      "ferro": 2.2
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -89901,7 +90516,16 @@
     "purchase_amount": 500,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 352,
+      "proteine": 7.2,
+      "carboidrati": 76.5,
+      "grassi": 1.6,
+      "grassi_saturi": 0.4,
+      "zuccheri": 0.4,
+      "fibre": 2.2,
+      "sale": 0.01
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -90055,7 +90679,9 @@
     "id": "unsweetened_plant_milk",
     "aliases": [
       "latte vegetale non aromatizzato né dolcificato",
-      "latte vegetale senza zucchero e aromi"
+      "latte vegetale senza zucchero e aromi",
+      "Latte vegetale senza zucchero",
+      "Latte vegetale non zuccherato"
     ],
     "name": "Latte vegetale senza zucchero e aromi",
     "type": "bevande",
@@ -90070,7 +90696,17 @@
     "purchase_amount": 1,
     "purchase_unit": "l",
     "density_g_per_ml": 1,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 32,
+      "proteine": 3,
+      "carboidrati": 0.8,
+      "grassi": 1.8,
+      "grassi_saturi": 0.3,
+      "zuccheri": 0.3,
+      "fibre": 0.4,
+      "sale": 0.1,
+      "calcio": 120
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -90434,7 +91070,16 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 255,
+      "proteine": 3,
+      "carboidrati": 21,
+      "grassi": 17.5,
+      "grassi_saturi": 13.5,
+      "zuccheri": 0.5,
+      "fibre": 1.2,
+      "sale": 1.9
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -90499,7 +91144,16 @@
     "name": "Cece cotto scolato",
     "aliases": [
       "ceci cotti scolati",
-      "cece cotto scolato"
+      "cece cotto scolato",
+      "cece precotto",
+      "cece precotti",
+      "cece in scatola",
+      "cece lessato",
+      "cece lessati",
+      "ceci precotti",
+      "ceci in scatola",
+      "ceci lessati",
+      "ceci cotti"
     ],
     "type": "legumi",
     "tags": [
@@ -90596,7 +91250,16 @@
     "name": "Fagiolo cannellino cotto scolato",
     "aliases": [
       "fagioli cannellini cotti scolati",
-      "fagiolo cannellino cotto scolato"
+      "fagiolo cannellino cotto scolato",
+      "fagiolo cannellino precotto",
+      "fagiolo cannellino precotti",
+      "fagiolo cannellino in scatola",
+      "fagiolo cannellino lessato",
+      "fagiolo cannellino lessati",
+      "fagioli cannellini precotti",
+      "fagioli cannellini in scatola",
+      "fagioli cannellini lessati",
+      "fagioli cannellini cotti"
     ],
     "type": "legumi",
     "tags": [
@@ -90693,7 +91356,16 @@
     "name": "Fagiolo borlotto cotto scolato",
     "aliases": [
       "fagioli borlotti cotti scolati",
-      "fagiolo borlotto cotto scolato"
+      "fagiolo borlotto cotto scolato",
+      "fagiolo borlotto precotto",
+      "fagiolo borlotto precotti",
+      "fagiolo borlotto in scatola",
+      "fagiolo borlotto lessato",
+      "fagiolo borlotto lessati",
+      "fagioli borlotti precotti",
+      "fagioli borlotti in scatola",
+      "fagioli borlotti lessati",
+      "fagioli borlotti cotti"
     ],
     "type": "legumi",
     "tags": [
@@ -90789,7 +91461,16 @@
     "name": "Fagiolo rosso cotto scolato",
     "aliases": [
       "fagioli rossi cotti scolati",
-      "fagiolo rosso cotto scolato"
+      "fagiolo rosso cotto scolato",
+      "fagiolo rosso precotto",
+      "fagiolo rosso precotti",
+      "fagiolo rosso in scatola",
+      "fagiolo rosso lessato",
+      "fagiolo rosso lessati",
+      "fagioli rossi precotti",
+      "fagioli rossi in scatola",
+      "fagioli rossi lessati",
+      "fagioli rossi cotti"
     ],
     "type": "legumi",
     "tags": [
@@ -90886,7 +91567,16 @@
     "name": "Fagiolo nero cotto scolato",
     "aliases": [
       "fagioli neri cotti scolati",
-      "fagiolo nero cotto scolato"
+      "fagiolo nero cotto scolato",
+      "fagiolo nero precotto",
+      "fagiolo nero precotti",
+      "fagiolo nero in scatola",
+      "fagiolo nero lessato",
+      "fagiolo nero lessati",
+      "fagioli neri precotti",
+      "fagioli neri in scatola",
+      "fagioli neri lessati",
+      "fagioli neri cotti"
     ],
     "type": "legumi",
     "tags": [
@@ -91086,7 +91776,16 @@
     "purchase_amount": 750,
     "purchase_unit": "ml",
     "density_g_per_ml": 1,
-    "nutrients": {},
+    "nutrients": {
+      "kcal": 135,
+      "proteine": 0.1,
+      "carboidrati": 14,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 12,
+      "fibre": 0,
+      "sale": 0.01
+    },
     "nutrition": {
       "schema_version": 1,
       "nutrients_basis": "per_100g_edible",
@@ -91250,7 +91949,17 @@
     "aliases": [
       "lenticchie cotte scolate",
       "lenticchie già cotte",
-      "lenticchia cotta scolata"
+      "lenticchia cotta scolata",
+      "lenticchia cotta scolata precotto",
+      "lenticchia cotta scolata precotti",
+      "lenticchia cotta scolata in scatola",
+      "lenticchia cotta scolata lessato",
+      "lenticchia cotta scolata lessati",
+      "lenticchie cotta scolata precotti",
+      "lenticchie cotta scolata in scatola",
+      "lenticchie cotta scolata lessati",
+      "lenticchie cotta scolata cotti",
+      "lenticchie cotta scolata cotti scolati"
     ],
     "type": "legumi",
     "tags": [
@@ -91645,7 +92354,17 @@
     "purchase_amount": 500,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 158,
+      "proteine": 4,
+      "carboidrati": 34,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1,
+      "fibre": 1.8,
+      "sale": 0.8,
+      "potassio": 210
+    }
   },
   {
     "id": "rice_gnocchi",
@@ -91661,7 +92380,16 @@
     "purchase_amount": 500,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 165,
+      "proteine": 3,
+      "carboidrati": 36.5,
+      "grassi": 0.5,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.5,
+      "fibre": 0.8,
+      "sale": 0.5
+    }
   },
   {
     "id": "squacquerone",
@@ -91678,7 +92406,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 255,
+      "proteine": 14,
+      "carboidrati": 1.5,
+      "grassi": 21.5,
+      "grassi_saturi": 14,
+      "zuccheri": 1.5,
+      "fibre": 0,
+      "sale": 0.9,
+      "calcio": 320
+    }
   },
   {
     "id": "spatzle",
@@ -91696,7 +92434,16 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 165,
+      "proteine": 5.5,
+      "carboidrati": 28,
+      "grassi": 3,
+      "grassi_saturi": 0.8,
+      "zuccheri": 1,
+      "fibre": 1.5,
+      "sale": 0.7
+    }
   },
   {
     "id": "roast_beef",
@@ -91712,7 +92459,18 @@
     "purchase_amount": 150,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 145,
+      "proteine": 27,
+      "carboidrati": 0.5,
+      "grassi": 3.8,
+      "grassi_saturi": 1.5,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 1.2,
+      "ferro": 2.6,
+      "zinco": 4.5
+    }
   },
   {
     "id": "guanciale",
@@ -91728,7 +92486,16 @@
     "purchase_amount": 150,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 655,
+      "proteine": 9.5,
+      "carboidrati": 0.5,
+      "grassi": 69,
+      "grassi_saturi": 26,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 3.5
+    }
   },
   {
     "id": "ragu_di_carne",
@@ -91745,7 +92512,16 @@
     "purchase_amount": 180,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 125,
+      "proteine": 8.5,
+      "carboidrati": 4.5,
+      "grassi": 8,
+      "grassi_saturi": 3,
+      "zuccheri": 3,
+      "fibre": 1,
+      "sale": 1.1
+    }
   },
   {
     "id": "ragu_contadino",
@@ -91762,7 +92538,16 @@
     "purchase_amount": 180,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 115,
+      "proteine": 7.5,
+      "carboidrati": 5.5,
+      "grassi": 7,
+      "grassi_saturi": 2.5,
+      "zuccheri": 3.5,
+      "fibre": 1.2,
+      "sale": 1.1
+    }
   },
   {
     "id": "ragu_alla_salsiccia",
@@ -91779,7 +92564,16 @@
     "purchase_amount": 180,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 155,
+      "proteine": 8,
+      "carboidrati": 4.5,
+      "grassi": 11.5,
+      "grassi_saturi": 4.2,
+      "zuccheri": 3,
+      "fibre": 0.9,
+      "sale": 1.3
+    }
   },
   {
     "id": "tortellini",
@@ -91795,7 +92589,16 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 295,
+      "proteine": 12,
+      "carboidrati": 42,
+      "grassi": 8.5,
+      "grassi_saturi": 3.5,
+      "zuccheri": 2,
+      "fibre": 2,
+      "sale": 1.2
+    }
   },
   {
     "id": "ravioli",
@@ -91811,7 +92614,16 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 245,
+      "proteine": 9.5,
+      "carboidrati": 36,
+      "grassi": 6.5,
+      "grassi_saturi": 2.8,
+      "zuccheri": 2,
+      "fibre": 2,
+      "sale": 1
+    }
   },
   {
     "id": "primosale",
@@ -91827,7 +92639,17 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 268,
+      "proteine": 18,
+      "carboidrati": 1.5,
+      "grassi": 21,
+      "grassi_saturi": 14,
+      "zuccheri": 1.5,
+      "fibre": 0,
+      "sale": 1,
+      "calcio": 450
+    }
   },
   {
     "id": "tosella",
@@ -91843,12 +92665,27 @@
     "purchase_amount": 200,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 260,
+      "proteine": 17.5,
+      "carboidrati": 1.5,
+      "grassi": 20.5,
+      "grassi_saturi": 13.5,
+      "zuccheri": 1.5,
+      "fibre": 0,
+      "sale": 1.1,
+      "calcio": 420
+    }
   },
   {
     "id": "cooked_red_lentils",
     "aliases": [
-      "lenticchie rosse cotte"
+      "lenticchie rosse cotte",
+      "lenticchie rosse cotte precotto",
+      "lenticchie rosse cotte precotti",
+      "lenticchie rosse cotte in scatola",
+      "lenticchie rosse cotte lessato",
+      "lenticchie rosse cotte lessati"
     ],
     "name": "Lenticchie rosse cotte",
     "type": "legumi",
@@ -91862,12 +92699,33 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 116,
+      "proteine": 9,
+      "carboidrati": 20.1,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.8,
+      "fibre": 7.9,
+      "sale": 0.01,
+      "ferro": 3.3,
+      "potassio": 369
+    }
   },
   {
     "id": "cooked_yellow_lentils",
     "aliases": [
-      "lenticchie gialle cotte"
+      "lenticchie gialle cotte",
+      "lenticchia gialla cotta precotto",
+      "lenticchia gialla cotta precotti",
+      "lenticchia gialla cotta in scatola",
+      "lenticchia gialla cotta lessato",
+      "lenticchia gialla cotta lessati",
+      "lenticchie gialla cotta precotti",
+      "lenticchie gialla cotta in scatola",
+      "lenticchie gialla cotta lessati",
+      "lenticchie gialla cotta cotti",
+      "lenticchie gialla cotta cotti scolati"
     ],
     "name": "Lenticchia gialla cotta",
     "type": "legumi",
@@ -91881,12 +92739,33 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 116,
+      "proteine": 9,
+      "carboidrati": 20.1,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.8,
+      "fibre": 7.9,
+      "sale": 0.01,
+      "ferro": 3.3,
+      "potassio": 369
+    }
   },
   {
     "id": "cooked_black_lentils",
     "aliases": [
-      "lenticchie nere cotte"
+      "lenticchie nere cotte",
+      "lenticchia nera cotta precotto",
+      "lenticchia nera cotta precotti",
+      "lenticchia nera cotta in scatola",
+      "lenticchia nera cotta lessato",
+      "lenticchia nera cotta lessati",
+      "lenticchie nera cotta precotti",
+      "lenticchie nera cotta in scatola",
+      "lenticchie nera cotta lessati",
+      "lenticchie nera cotta cotti",
+      "lenticchie nera cotta cotti scolati"
     ],
     "name": "Lenticchia nera cotta",
     "type": "legumi",
@@ -91900,12 +92779,28 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 116,
+      "proteine": 9,
+      "carboidrati": 20.1,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.8,
+      "fibre": 7.9,
+      "sale": 0.01,
+      "ferro": 3.3,
+      "potassio": 369
+    }
   },
   {
     "id": "cooked_beans",
     "aliases": [
-      "fagioli cotti"
+      "fagioli cotti",
+      "fagioli cotti precotto",
+      "fagioli cotti precotti",
+      "fagioli cotti in scatola",
+      "fagioli cotti lessato",
+      "fagioli cotti lessati"
     ],
     "name": "Fagioli cotti",
     "type": "legumi",
@@ -91919,12 +92814,28 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 127,
+      "proteine": 8.7,
+      "carboidrati": 22.8,
+      "grassi": 0.5,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.3,
+      "fibre": 6.4,
+      "sale": 0.01,
+      "ferro": 2.2,
+      "potassio": 403
+    }
   },
   {
     "id": "cooked_spanish_white_beans",
     "aliases": [
-      "fagioli bianchi di spagna cotti"
+      "fagioli bianchi di spagna cotti",
+      "fagioli bianchi di spagna cotti precotto",
+      "fagioli bianchi di spagna cotti precotti",
+      "fagioli bianchi di spagna cotti in scatola",
+      "fagioli bianchi di spagna cotti lessato",
+      "fagioli bianchi di spagna cotti lessati"
     ],
     "name": "Fagioli bianchi di Spagna cotti",
     "type": "legumi",
@@ -91938,11 +92849,33 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 114,
+      "proteine": 7.5,
+      "carboidrati": 20.5,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.3,
+      "fibre": 6.3,
+      "sale": 0.01,
+      "ferro": 2.1,
+      "potassio": 380
+    }
   },
   {
     "id": "cooked_corona_beans",
-    "aliases": [],
+    "aliases": [
+      "fagiolo corona cotto precotto",
+      "fagiolo corona cotto precotti",
+      "fagiolo corona cotto in scatola",
+      "fagiolo corona cotto lessato",
+      "fagiolo corona cotto lessati",
+      "fagioli corona cotto precotti",
+      "fagioli corona cotto in scatola",
+      "fagioli corona cotto lessati",
+      "fagioli corona cotto cotti",
+      "fagioli corona cotto cotti scolati"
+    ],
     "name": "Fagiolo corona cotto",
     "type": "legumi",
     "tags": [
@@ -91955,11 +92888,33 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 114,
+      "proteine": 7.5,
+      "carboidrati": 20.5,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.3,
+      "fibre": 6.3,
+      "sale": 0.01,
+      "ferro": 2.1,
+      "potassio": 380
+    }
   },
   {
     "id": "cooked_black_eyed_peas",
-    "aliases": [],
+    "aliases": [
+      "fagiolo dall'occhio cotto precotto",
+      "fagiolo dall'occhio cotto precotti",
+      "fagiolo dall'occhio cotto in scatola",
+      "fagiolo dall'occhio cotto lessato",
+      "fagiolo dall'occhio cotto lessati",
+      "fagioli dall'occhio cotto precotti",
+      "fagioli dall'occhio cotto in scatola",
+      "fagioli dall'occhio cotto lessati",
+      "fagioli dall'occhio cotto cotti",
+      "fagioli dall'occhio cotto cotti scolati"
+    ],
     "name": "Fagiolo dall'occhio cotto",
     "type": "legumi",
     "tags": [
@@ -91972,11 +92927,33 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 116,
+      "proteine": 7.7,
+      "carboidrati": 20.8,
+      "grassi": 0.5,
+      "grassi_saturi": 0.1,
+      "zuccheri": 3.3,
+      "fibre": 6.5,
+      "sale": 0.01,
+      "ferro": 2.5,
+      "potassio": 278
+    }
   },
   {
     "id": "cooked_mung_beans",
-    "aliases": [],
+    "aliases": [
+      "fagiolo mung cotto precotto",
+      "fagiolo mung cotto precotti",
+      "fagiolo mung cotto in scatola",
+      "fagiolo mung cotto lessato",
+      "fagiolo mung cotto lessati",
+      "fagioli mung cotto precotti",
+      "fagioli mung cotto in scatola",
+      "fagioli mung cotto lessati",
+      "fagioli mung cotto cotti",
+      "fagioli mung cotto cotti scolati"
+    ],
     "name": "Fagiolo mung cotto",
     "type": "legumi",
     "tags": [
@@ -91989,11 +92966,33 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 105,
+      "proteine": 7,
+      "carboidrati": 19.2,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 2,
+      "fibre": 7.6,
+      "sale": 0.01,
+      "ferro": 1.4,
+      "potassio": 266
+    }
   },
   {
     "id": "cooked_tondini_beans",
-    "aliases": [],
+    "aliases": [
+      "fagiolo tondino cotto precotto",
+      "fagiolo tondino cotto precotti",
+      "fagiolo tondino cotto in scatola",
+      "fagiolo tondino cotto lessato",
+      "fagiolo tondino cotto lessati",
+      "fagioli tondino cotto precotti",
+      "fagioli tondino cotto in scatola",
+      "fagioli tondino cotto lessati",
+      "fagioli tondino cotto cotti",
+      "fagioli tondino cotto cotti scolati"
+    ],
     "name": "Fagiolo tondino cotto",
     "type": "legumi",
     "tags": [
@@ -92006,13 +93005,34 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 118,
+      "proteine": 8,
+      "carboidrati": 21,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.4,
+      "fibre": 6.5,
+      "sale": 0.01,
+      "ferro": 2.2,
+      "potassio": 390
+    }
   },
   {
     "id": "cooked_fava_beans",
     "aliases": [
       "fave cotte",
-      "fava cotta"
+      "fava cotta",
+      "fava cotta precotto",
+      "fava cotta precotti",
+      "fava cotta in scatola",
+      "fava cotta lessato",
+      "fava cotta lessati",
+      "fave cotta precotti",
+      "fave cotta in scatola",
+      "fave cotta lessati",
+      "fave cotta cotti",
+      "fave cotta cotti scolati"
     ],
     "name": "Fava cotta",
     "type": "legumi",
@@ -92026,13 +93046,29 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 110,
+      "proteine": 7.6,
+      "carboidrati": 19.6,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.8,
+      "fibre": 5.4,
+      "sale": 0.01,
+      "ferro": 1.5,
+      "potassio": 268
+    }
   },
   {
     "id": "cooked_mung_dal",
     "aliases": [
       "dal cotto",
-      "dal di mung cotto"
+      "dal di mung cotto",
+      "dal cotto precotto",
+      "dal cotto precotti",
+      "dal cotto in scatola",
+      "dal cotto lessato",
+      "dal cotto lessati"
     ],
     "name": "Dal cotto",
     "type": "legumi",
@@ -92046,13 +93082,29 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 105,
+      "proteine": 7,
+      "carboidrati": 19.2,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 2,
+      "fibre": 7.6,
+      "sale": 0.01,
+      "ferro": 1.4,
+      "potassio": 266
+    }
   },
   {
     "id": "cooked_edamame",
     "aliases": [
       "edamame cotti",
-      "edamame lessati"
+      "edamame lessati",
+      "edamame cotti precotto",
+      "edamame cotti precotti",
+      "edamame cotti in scatola",
+      "edamame cotti lessato",
+      "edamame cotti lessati"
     ],
     "name": "Edamame cotti",
     "type": "legumi",
@@ -92066,7 +93118,19 @@
     "purchase_amount": 250,
     "purchase_unit": "g",
     "density_g_per_ml": null,
-    "nutrients": {}
+    "nutrients": {
+      "kcal": 121,
+      "proteine": 11.9,
+      "carboidrati": 8.9,
+      "grassi": 5.2,
+      "grassi_saturi": 0.6,
+      "zuccheri": 2.2,
+      "fibre": 5.2,
+      "sale": 0.02,
+      "ferro": 2.3,
+      "calcio": 63,
+      "omega3": 0.3
+    }
   },
   {
     "id": "tonno_all_olio_di_oliva",
@@ -92154,6 +93218,2383 @@
       "potassio": 194,
       "zinco": 1.02,
       "vitamina_c": 0.9
+    }
+  },
+  {
+    "id": "anchovies",
+    "aliases": [
+      "acciughe",
+      "acciuga",
+      "alici",
+      "alice",
+      "acciughe fresche",
+      "alici fresche"
+    ],
+    "name": "Acciughe",
+    "type": "pesce",
+    "tags": [
+      "senza_glutine",
+      "pesce"
+    ],
+    "edible_alone": true,
+    "default_amount": 100,
+    "default_unit": "g",
+    "purchase_amount": 300,
+    "purchase_unit": "g",
+    "density_g_per_ml": null,
+    "nutrients": {
+      "kcal": 131,
+      "proteine": 20.35,
+      "carboidrati": 0,
+      "grassi": 4.84,
+      "grassi_saturi": 1.28,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 0.26,
+      "omega3": 1.45,
+      "calcio": 147,
+      "ferro": 3.25,
+      "potassio": 383,
+      "zinco": 1.72,
+      "vitamina_b2": 0.256,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 131,
+        "proteine": 20.35,
+        "carboidrati": 0,
+        "grassi": 4.84,
+        "grassi_saturi": 1.28,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 0.26,
+        "omega3": 1.45,
+        "calcio": 147,
+        "ferro": 3.25,
+        "potassio": 383,
+        "zinco": 1.72,
+        "iodio": null,
+        "vitamina_b2": 0.256,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 100,
+        "unit": "g",
+        "edible_grams": 100,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 131,
+        "proteine": 20.35,
+        "carboidrati": 0,
+        "grassi": 4.84,
+        "grassi_saturi": 1.28,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 0.26,
+        "omega3": 1.45,
+        "calcio": 147,
+        "ferro": 3.25,
+        "potassio": 383,
+        "zinco": 1.72,
+        "iodio": null,
+        "vitamina_b2": 0.256,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "Valori nutrizionali medi per 100 g di parte edibile."
+      ]
+    }
+  },
+  {
+    "id": "cheese",
+    "aliases": [
+      "formaggio",
+      "formaggi",
+      "formaggio generico"
+    ],
+    "name": "Formaggio",
+    "type": "latticini",
+    "tags": [
+      "vegetariano",
+      "senza_glutine",
+      "gastronomia"
+    ],
+    "edible_alone": true,
+    "default_amount": 50,
+    "default_unit": "g",
+    "purchase_amount": 250,
+    "purchase_unit": "g",
+    "density_g_per_ml": null,
+    "nutrients": {
+      "kcal": 350,
+      "proteine": 24,
+      "carboidrati": 1,
+      "grassi": 28,
+      "grassi_saturi": 18,
+      "zuccheri": 0.5,
+      "fibre": 0,
+      "sale": 1.5,
+      "calcio": 700,
+      "ferro": 0.3,
+      "potassio": 100,
+      "zinco": 3.2,
+      "vitamina_b2": 0.35,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 350,
+        "proteine": 24,
+        "carboidrati": 1,
+        "grassi": 28,
+        "grassi_saturi": 18,
+        "zuccheri": 0.5,
+        "fibre": 0,
+        "sale": 1.5,
+        "omega3": null,
+        "calcio": 700,
+        "ferro": 0.3,
+        "potassio": 100,
+        "zinco": 3.2,
+        "iodio": null,
+        "vitamina_b2": 0.35,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 50,
+        "unit": "g",
+        "edible_grams": 50,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 175,
+        "proteine": 12,
+        "carboidrati": 0.5,
+        "grassi": 14,
+        "grassi_saturi": 9,
+        "zuccheri": 0.25,
+        "fibre": 0,
+        "sale": 0.75,
+        "omega3": null,
+        "calcio": 350,
+        "ferro": 0.15,
+        "potassio": 50,
+        "zinco": 1.6,
+        "iodio": null,
+        "vitamina_b2": 0.175,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "Valori nutrizionali medi per 100 g di parte edibile."
+      ]
+    }
+  },
+  {
+    "id": "asiago_cheese",
+    "aliases": [
+      "asiago",
+      "formaggio asiago",
+      "asiago dop",
+      "asiago fresco",
+      "asiago stagionato"
+    ],
+    "name": "Asiago",
+    "type": "latticini",
+    "tags": [
+      "vegetariano",
+      "senza_glutine",
+      "gastronomia"
+    ],
+    "edible_alone": true,
+    "default_amount": 50,
+    "default_unit": "g",
+    "purchase_amount": 250,
+    "purchase_unit": "g",
+    "density_g_per_ml": null,
+    "nutrients": {
+      "kcal": 356,
+      "proteine": 24.5,
+      "carboidrati": 0,
+      "grassi": 28.5,
+      "grassi_saturi": 18.2,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 1.7,
+      "calcio": 850,
+      "ferro": 0.25,
+      "potassio": 95,
+      "zinco": 3.5,
+      "vitamina_b2": 0.32,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 356,
+        "proteine": 24.5,
+        "carboidrati": 0,
+        "grassi": 28.5,
+        "grassi_saturi": 18.2,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 1.7,
+        "omega3": null,
+        "calcio": 850,
+        "ferro": 0.25,
+        "potassio": 95,
+        "zinco": 3.5,
+        "iodio": null,
+        "vitamina_b2": 0.32,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 50,
+        "unit": "g",
+        "edible_grams": 50,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 178,
+        "proteine": 12.25,
+        "carboidrati": 0,
+        "grassi": 14.25,
+        "grassi_saturi": 9.1,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 0.85,
+        "omega3": null,
+        "calcio": 425,
+        "ferro": 0.125,
+        "potassio": 47.5,
+        "zinco": 1.75,
+        "iodio": null,
+        "vitamina_b2": 0.16,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "Valori nutrizionali medi per 100 g di parte edibile."
+      ]
+    }
+  },
+  {
+    "id": "semi_aged_cheese",
+    "aliases": [
+      "formaggio semistagionato",
+      "formaggio semi stagionato",
+      "formaggio semi-stagionato",
+      "semistagionato"
+    ],
+    "name": "Formaggio semistagionato",
+    "type": "latticini",
+    "tags": [
+      "vegetariano",
+      "senza_glutine",
+      "gastronomia"
+    ],
+    "edible_alone": true,
+    "default_amount": 50,
+    "default_unit": "g",
+    "purchase_amount": 250,
+    "purchase_unit": "g",
+    "density_g_per_ml": null,
+    "nutrients": {
+      "kcal": 355,
+      "proteine": 24.5,
+      "carboidrati": 0.5,
+      "grassi": 28.5,
+      "grassi_saturi": 18.3,
+      "zuccheri": 0.3,
+      "fibre": 0,
+      "sale": 1.6,
+      "calcio": 750,
+      "ferro": 0.3,
+      "potassio": 100,
+      "zinco": 3.3,
+      "vitamina_b2": 0.34,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 355,
+        "proteine": 24.5,
+        "carboidrati": 0.5,
+        "grassi": 28.5,
+        "grassi_saturi": 18.3,
+        "zuccheri": 0.3,
+        "fibre": 0,
+        "sale": 1.6,
+        "omega3": null,
+        "calcio": 750,
+        "ferro": 0.3,
+        "potassio": 100,
+        "zinco": 3.3,
+        "iodio": null,
+        "vitamina_b2": 0.34,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 50,
+        "unit": "g",
+        "edible_grams": 50,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 177.5,
+        "proteine": 12.25,
+        "carboidrati": 0.25,
+        "grassi": 14.25,
+        "grassi_saturi": 9.15,
+        "zuccheri": 0.15,
+        "fibre": 0,
+        "sale": 0.8,
+        "omega3": null,
+        "calcio": 375,
+        "ferro": 0.15,
+        "potassio": 50,
+        "zinco": 1.65,
+        "iodio": null,
+        "vitamina_b2": 0.17,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "Valori nutrizionali medi per 100 g di parte edibile."
+      ]
+    }
+  },
+  {
+    "id": "aged_cheese",
+    "aliases": [
+      "formaggio stagionato",
+      "stagionato",
+      "formaggio da grattugia"
+    ],
+    "name": "Formaggio stagionato",
+    "type": "latticini",
+    "tags": [
+      "vegetariano",
+      "senza_glutine",
+      "gastronomia"
+    ],
+    "edible_alone": true,
+    "default_amount": 30,
+    "default_unit": "g",
+    "purchase_amount": 200,
+    "purchase_unit": "g",
+    "density_g_per_ml": null,
+    "nutrients": {
+      "kcal": 402,
+      "proteine": 32.5,
+      "carboidrati": 0,
+      "grassi": 30,
+      "grassi_saturi": 19.5,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 1.8,
+      "calcio": 1150,
+      "ferro": 0.4,
+      "potassio": 110,
+      "zinco": 4.1,
+      "vitamina_b2": 0.36,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 402,
+        "proteine": 32.5,
+        "carboidrati": 0,
+        "grassi": 30,
+        "grassi_saturi": 19.5,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 1.8,
+        "omega3": null,
+        "calcio": 1150,
+        "ferro": 0.4,
+        "potassio": 110,
+        "zinco": 4.1,
+        "iodio": null,
+        "vitamina_b2": 0.36,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 30,
+        "unit": "g",
+        "edible_grams": 30,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 120.6,
+        "proteine": 9.75,
+        "carboidrati": 0,
+        "grassi": 9,
+        "grassi_saturi": 5.85,
+        "zuccheri": 0,
+        "fibre": 0,
+        "sale": 0.54,
+        "omega3": null,
+        "calcio": 345,
+        "ferro": 0.12,
+        "potassio": 33,
+        "zinco": 1.23,
+        "iodio": null,
+        "vitamina_b2": 0.108,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "Valori nutrizionali medi per 100 g di parte edibile."
+      ]
+    }
+  },
+  {
+    "id": "vanilla_sugar",
+    "aliases": [
+      "zucchero vanigliato",
+      "zucchero alla vaniglia",
+      "vanillina",
+      "zucchero vanillinato"
+    ],
+    "name": "Zucchero vanigliato",
+    "type": "dolcificanti",
+    "tags": [
+      "vegano",
+      "vegetariano",
+      "senza_glutine",
+      "solo_ricetta"
+    ],
+    "edible_alone": false,
+    "default_amount": 10,
+    "default_unit": "g",
+    "purchase_amount": 125,
+    "purchase_unit": "g",
+    "density_g_per_ml": 0.85,
+    "nutrients": {
+      "kcal": 398,
+      "proteine": 0,
+      "carboidrati": 99.5,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 99.5,
+      "fibre": 0,
+      "sale": 0,
+      "calcio": 1,
+      "ferro": 0.05,
+      "potassio": 2,
+      "zinco": 0.01,
+      "vitamina_b2": 0,
+      "vitamina_c": 0
+    },
+    "nutrition": {
+      "schema_version": 1,
+      "nutrients_basis": "per_100g_edible",
+      "per_100g": {
+        "kcal": 398,
+        "proteine": 0,
+        "carboidrati": 99.5,
+        "grassi": 0,
+        "grassi_saturi": 0,
+        "zuccheri": 99.5,
+        "fibre": 0,
+        "sale": 0,
+        "omega3": 0,
+        "calcio": 1,
+        "ferro": 0.05,
+        "potassio": 2,
+        "zinco": 0.01,
+        "iodio": null,
+        "vitamina_b2": 0,
+        "vitamina_c": 0
+      },
+      "portion": {
+        "kind": "default_serving",
+        "amount": 10,
+        "unit": "g",
+        "edible_grams": 10,
+        "basis": "massa_dichiarata",
+        "estimated": false
+      },
+      "per_serving": {
+        "kcal": 39.8,
+        "proteine": 0,
+        "carboidrati": 9.95,
+        "grassi": 0,
+        "grassi_saturi": 0,
+        "zuccheri": 9.95,
+        "fibre": 0,
+        "sale": 0,
+        "omega3": 0,
+        "calcio": 0.1,
+        "ferro": 0.005,
+        "potassio": 0.2,
+        "zinco": 0.001,
+        "iodio": null,
+        "vitamina_b2": 0,
+        "vitamina_c": 0
+      },
+      "serving_values_quality": "reference_estimate",
+      "reference_status": "matched_generic",
+      "sources": [],
+      "nutrient_qualifiers": {},
+      "omega3_completeness": "partial_reported_components",
+      "derivation_issues": [],
+      "volume_conversion": null,
+      "notes": [
+        "Valori nutrizionali medi per 100 g di parte edibile."
+      ]
+    }
+  },
+  {
+    "id": "vegan_grated_cheese",
+    "name": "Grattugiato vegetale",
+    "aliases": [
+      "Formaggio grattugiato",
+      "Formaggio grattugiato vegetale"
+    ],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 310,
+      "proteine": 1.5,
+      "carboidrati": 26,
+      "grassi": 22,
+      "grassi_saturi": 18,
+      "zuccheri": 0.5,
+      "fibre": 1,
+      "sale": 2
+    }
+  },
+  {
+    "id": "edam_cheese",
+    "name": "Edamer",
+    "aliases": [],
+    "type": "latticini",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": true,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 357,
+      "proteine": 25,
+      "carboidrati": 1.4,
+      "grassi": 28,
+      "grassi_saturi": 18,
+      "zuccheri": 1.4,
+      "fibre": 0,
+      "sale": 1.9,
+      "calcio": 730
+    }
+  },
+  {
+    "id": "yellow_flesh_potatoes",
+    "name": "Patate a pasta gialla",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 200,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 77,
+      "proteine": 2,
+      "carboidrati": 17.5,
+      "grassi": 0.1,
+      "grassi_saturi": 0,
+      "zuccheri": 0.8,
+      "fibre": 2.2,
+      "sale": 0.01,
+      "potassio": 420
+    }
+  },
+  {
+    "id": "beefsteak_tomato",
+    "name": "Pomodoro cuore di bue",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 18,
+      "proteine": 0.9,
+      "carboidrati": 3.9,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 2.6,
+      "fibre": 1.2,
+      "sale": 0.01,
+      "vitamina_c": 14
+    }
+  },
+  {
+    "id": "curly_escarole",
+    "name": "Scarola riccia",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 17,
+      "proteine": 1.3,
+      "carboidrati": 3.4,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 0.3,
+      "fibre": 3.1,
+      "sale": 0.02
+    }
+  },
+  {
+    "id": "pak_choi",
+    "name": "Pak choi",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 13,
+      "proteine": 1.5,
+      "carboidrati": 2.2,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 1.2,
+      "fibre": 1,
+      "sale": 0.06,
+      "vitamina_c": 45,
+      "calcio": 105
+    }
+  },
+  {
+    "id": "broccoli_stem",
+    "name": "Gambo di broccolo",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 34,
+      "proteine": 2.8,
+      "carboidrati": 6.6,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.7,
+      "fibre": 2.6,
+      "sale": 0.03,
+      "vitamina_c": 89
+    }
+  },
+  {
+    "id": "broccoli_florets",
+    "name": "Cime di broccolo",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 34,
+      "proteine": 2.8,
+      "carboidrati": 6.6,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.7,
+      "fibre": 2.6,
+      "sale": 0.03,
+      "vitamina_c": 89
+    }
+  },
+  {
+    "id": "broccoli_leaves",
+    "name": "Foglie di broccolo",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 34,
+      "proteine": 2.8,
+      "carboidrati": 6.6,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.7,
+      "fibre": 2.6,
+      "sale": 0.03,
+      "vitamina_c": 89
+    }
+  },
+  {
+    "id": "champignon_mushroom",
+    "name": "Fungo champignon",
+    "aliases": [
+      "Funghi champignon"
+    ],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 22,
+      "proteine": 3.1,
+      "carboidrati": 3.3,
+      "grassi": 0.3,
+      "grassi_saturi": 0.1,
+      "zuccheri": 2,
+      "fibre": 1,
+      "sale": 0.01,
+      "potassio": 318
+    }
+  },
+  {
+    "id": "pleurotus_mushrooms",
+    "name": "Funghi pleurotus",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 33,
+      "proteine": 3.3,
+      "carboidrati": 6.1,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.1,
+      "fibre": 2.3,
+      "sale": 0.02,
+      "potassio": 420
+    }
+  },
+  {
+    "id": "enoki_mushrooms",
+    "name": "Funghi enoki",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 37,
+      "proteine": 2.7,
+      "carboidrati": 7.8,
+      "grassi": 0.3,
+      "grassi_saturi": 0,
+      "zuccheri": 0.2,
+      "fibre": 2.7,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "bamboo_shoots",
+    "name": "Bambù",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 27,
+      "proteine": 2.6,
+      "carboidrati": 5.2,
+      "grassi": 0.3,
+      "grassi_saturi": 0.1,
+      "zuccheri": 3,
+      "fibre": 2.2,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "textured_soy",
+    "name": "Soia testurizzata",
+    "aliases": [
+      "Straccetti di soia secchi",
+      "Straccetti di soia",
+      "Bistecchine di soia",
+      "Bistecca di soia",
+      "Fiocchi di soia"
+    ],
+    "type": "legumi",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 330,
+      "proteine": 50,
+      "carboidrati": 30,
+      "grassi": 1.5,
+      "grassi_saturi": 0.3,
+      "zuccheri": 8,
+      "fibre": 16,
+      "sale": 0.02,
+      "ferro": 9,
+      "calcio": 240
+    }
+  },
+  {
+    "id": "dehydrated_pea_granules",
+    "name": "Granulare disidratato di piselli",
+    "aliases": [
+      "Straccetti di piselli"
+    ],
+    "type": "legumi",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 340,
+      "proteine": 52,
+      "carboidrati": 26,
+      "grassi": 2,
+      "grassi_saturi": 0.4,
+      "zuccheri": 3,
+      "fibre": 12,
+      "sale": 0.5,
+      "ferro": 7
+    }
+  },
+  {
+    "id": "red_lentil_tofu",
+    "name": "Tofu di lenticchie rosse",
+    "aliases": [],
+    "type": "legumi",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 115,
+      "proteine": 9,
+      "carboidrati": 19,
+      "grassi": 0.4,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.5,
+      "fibre": 3.5,
+      "sale": 0.2
+    }
+  },
+  {
+    "id": "split_mung_dal",
+    "name": "Fagioli mung dal decorticati",
+    "aliases": [],
+    "type": "legumi",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 347,
+      "proteine": 24,
+      "carboidrati": 63,
+      "grassi": 1.2,
+      "grassi_saturi": 0.3,
+      "zuccheri": 6.6,
+      "fibre": 16,
+      "sale": 0.02,
+      "ferro": 6.7
+    }
+  },
+  {
+    "id": "mixed_legumes",
+    "name": "Legumi misti",
+    "aliases": [],
+    "type": "legumi",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 120,
+      "proteine": 8.5,
+      "carboidrati": 20,
+      "grassi": 0.8,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1,
+      "fibre": 6.5,
+      "sale": 0.3,
+      "ferro": 2
+    }
+  },
+  {
+    "id": "chinese_rice_cakes",
+    "name": "Gnocchi cinesi",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 120,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 220,
+      "proteine": 4,
+      "carboidrati": 50,
+      "grassi": 0.5,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.5,
+      "fibre": 1,
+      "sale": 0.2
+    }
+  },
+  {
+    "id": "rice_paper_sheets",
+    "name": "Fogli di riso",
+    "aliases": [
+      "Carta di riso",
+      "Fogli di carta di riso"
+    ],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 340,
+      "proteine": 4.5,
+      "carboidrati": 80,
+      "grassi": 0.3,
+      "grassi_saturi": 0.1,
+      "zuccheri": 0.5,
+      "fibre": 1.5,
+      "sale": 0.8
+    }
+  },
+  {
+    "id": "glutinous_rice_flour",
+    "name": "Farina di riso glutinoso",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 60,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 370,
+      "proteine": 6.7,
+      "carboidrati": 81.7,
+      "grassi": 1.3,
+      "grassi_saturi": 0.3,
+      "zuccheri": 0.2,
+      "fibre": 2.8,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "brisee_pastry",
+    "name": "Pasta brisée",
+    "aliases": [
+      "Pasta brisee"
+    ],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 230,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 405,
+      "proteine": 5.5,
+      "carboidrati": 43,
+      "grassi": 23,
+      "grassi_saturi": 10,
+      "zuccheri": 2,
+      "fibre": 1.5,
+      "sale": 1.1
+    }
+  },
+  {
+    "id": "vital_wheat_gluten",
+    "name": "Glutine",
+    "aliases": [
+      "Farina di glutine"
+    ],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 370,
+      "proteine": 75,
+      "carboidrati": 14,
+      "grassi": 1.9,
+      "grassi_saturi": 0.3,
+      "zuccheri": 0.5,
+      "fibre": 0.6,
+      "sale": 0.03
+    }
+  },
+  {
+    "id": "psyllium_husk",
+    "name": "Buccia di psillio",
+    "aliases": [],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 10,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 190,
+      "proteine": 1.5,
+      "carboidrati": 85,
+      "grassi": 0.5,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 80,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "popcorn_kernels",
+    "name": "Mais per popcorn",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 375,
+      "proteine": 12,
+      "carboidrati": 74,
+      "grassi": 4.5,
+      "grassi_saturi": 0.6,
+      "zuccheri": 0.9,
+      "fibre": 14.5,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "red_wine_vinegar",
+    "name": "Aceto di vino rosso",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 15,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 19,
+      "proteine": 0,
+      "carboidrati": 0.3,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "pitted_taggiasca_olives",
+    "name": "Olive taggiasche denocciolate",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 230,
+      "proteine": 1.5,
+      "carboidrati": 2,
+      "grassi": 24,
+      "grassi_saturi": 3.5,
+      "zuccheri": 0,
+      "fibre": 3,
+      "sale": 2.8
+    }
+  },
+  {
+    "id": "hoisin_sauce",
+    "name": "Salsa hoisin",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 15,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 220,
+      "proteine": 3.3,
+      "carboidrati": 44,
+      "grassi": 3.4,
+      "grassi_saturi": 0.5,
+      "zuccheri": 30,
+      "fibre": 2.5,
+      "sale": 4
+    }
+  },
+  {
+    "id": "teriyaki_sauce",
+    "name": "Salsa teriyaki",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 15,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 89,
+      "proteine": 5.9,
+      "carboidrati": 15.6,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 14,
+      "fibre": 0.1,
+      "sale": 6.9
+    }
+  },
+  {
+    "id": "mushroom_powder",
+    "name": "Polvere di funghi",
+    "aliases": [],
+    "type": "spezie",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 5,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 290,
+      "proteine": 22,
+      "carboidrati": 45,
+      "grassi": 2.5,
+      "grassi_saturi": 0.4,
+      "zuccheri": 4,
+      "fibre": 18,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "herbes_de_provence",
+    "name": "Erbe di Provenza",
+    "aliases": [],
+    "type": "spezie",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 3,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 265,
+      "proteine": 8.5,
+      "carboidrati": 55,
+      "grassi": 5,
+      "grassi_saturi": 1.2,
+      "zuccheri": 2,
+      "fibre": 35,
+      "sale": 0.05
+    }
+  },
+  {
+    "id": "roast_spice_mix",
+    "name": "Spezie per arrosti",
+    "aliases": [
+      "Spezie barbecue"
+    ],
+    "type": "spezie",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 5,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 250,
+      "proteine": 8,
+      "carboidrati": 45,
+      "grassi": 4.5,
+      "grassi_saturi": 1,
+      "zuccheri": 2,
+      "fibre": 22,
+      "sale": 12
+    }
+  },
+  {
+    "id": "mixed_spices_to_taste",
+    "name": "Spezie a piacere",
+    "aliases": [],
+    "type": "spezie",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 3,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 280,
+      "proteine": 9,
+      "carboidrati": 50,
+      "grassi": 6,
+      "grassi_saturi": 1.2,
+      "zuccheri": 2,
+      "fibre": 24,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "savoury_instant_yeast",
+    "name": "Lievito istantaneo per salati",
+    "aliases": [],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 16,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 170,
+      "proteine": 0,
+      "carboidrati": 42,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 20
+    }
+  },
+  {
+    "id": "preserved_lemon",
+    "name": "Limone fermentato",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 20,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 30,
+      "proteine": 1,
+      "carboidrati": 8,
+      "grassi": 0.3,
+      "grassi_saturi": 0,
+      "zuccheri": 2,
+      "fibre": 2.5,
+      "sale": 8,
+      "vitamina_c": 40
+    }
+  },
+  {
+    "id": "food_lemon_spray",
+    "name": "Spray al limone per alimenti",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 5,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 22,
+      "proteine": 0.4,
+      "carboidrati": 6.9,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 2.5,
+      "fibre": 0.3,
+      "sale": 0,
+      "vitamina_c": 38
+    }
+  },
+  {
+    "id": "ground_turkey",
+    "name": "Macinato di tacchino",
+    "aliases": [],
+    "type": "carne",
+    "tags": [
+      "onnivoro"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 148,
+      "proteine": 19.7,
+      "carboidrati": 0,
+      "grassi": 7.7,
+      "grassi_saturi": 2.1,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 0.18,
+      "ferro": 1.4,
+      "zinco": 2.5
+    }
+  },
+  {
+    "id": "turkey_sausage",
+    "name": "Salsiccia di tacchino",
+    "aliases": [],
+    "type": "carne",
+    "tags": [
+      "onnivoro"
+    ],
+    "edible_alone": false,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 172,
+      "proteine": 18.5,
+      "carboidrati": 1.5,
+      "grassi": 10.2,
+      "grassi_saturi": 2.8,
+      "zuccheri": 0.5,
+      "fibre": 0,
+      "sale": 1.8
+    }
+  },
+  {
+    "id": "vegan_bechamel",
+    "name": "Besciamella vegetale",
+    "aliases": [],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 100,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 88,
+      "proteine": 1.8,
+      "carboidrati": 8.5,
+      "grassi": 5.2,
+      "grassi_saturi": 0.9,
+      "zuccheri": 1.5,
+      "fibre": 0.4,
+      "sale": 0.65
+    }
+  },
+  {
+    "id": "farfalle_pasta",
+    "name": "Farfalle",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 355,
+      "proteine": 12.5,
+      "carboidrati": 72,
+      "grassi": 1.5,
+      "grassi_saturi": 0.3,
+      "zuccheri": 3,
+      "fibre": 3,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "mezzi_paccheri_rigati",
+    "name": "Mezzi paccheri rigati",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 355,
+      "proteine": 12.5,
+      "carboidrati": 72,
+      "grassi": 1.5,
+      "grassi_saturi": 0.3,
+      "zuccheri": 3,
+      "fibre": 3,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "salted_ricotta",
+    "name": "Ricotta salata",
+    "aliases": [],
+    "type": "latticini",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": true,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 280,
+      "proteine": 22,
+      "carboidrati": 2,
+      "grassi": 20,
+      "grassi_saturi": 13,
+      "zuccheri": 2,
+      "fibre": 0,
+      "sale": 2.5,
+      "calcio": 550
+    }
+  },
+  {
+    "id": "yellow_tomato_sauce",
+    "name": "Salsa di pomodoro giallo",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 28,
+      "proteine": 1.3,
+      "carboidrati": 5.2,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 4,
+      "fibre": 1.4,
+      "sale": 0.2,
+      "vitamina_c": 15
+    }
+  },
+  {
+    "id": "lotus_biscuits",
+    "name": "Biscotti Lotus",
+    "aliases": [
+      "Biscotti lotus"
+    ],
+    "type": "dolci",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 484,
+      "proteine": 4.9,
+      "carboidrati": 72.6,
+      "grassi": 19,
+      "grassi_saturi": 8,
+      "zuccheri": 38.1,
+      "fibre": 1.3,
+      "sale": 0.9
+    }
+  },
+  {
+    "id": "grand_marnier",
+    "name": "Grand Marnier",
+    "aliases": [],
+    "type": "bevande",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 20,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 295,
+      "proteine": 0,
+      "carboidrati": 20,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 20,
+      "fibre": 0,
+      "sale": 0
+    }
+  },
+  {
+    "id": "whisky",
+    "name": "Whisky",
+    "aliases": [],
+    "type": "bevande",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 20,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 250,
+      "proteine": 0,
+      "carboidrati": 0.1,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0.1,
+      "fibre": 0,
+      "sale": 0
+    }
+  },
+  {
+    "id": "generic_liqueur",
+    "name": "Liquore",
+    "aliases": [],
+    "type": "bevande",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 20,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 270,
+      "proteine": 0,
+      "carboidrati": 18,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 18,
+      "fibre": 0,
+      "sale": 0
+    }
+  },
+  {
+    "id": "currants",
+    "name": "Ribes",
+    "aliases": [],
+    "type": "frutta",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 56,
+      "proteine": 1.4,
+      "carboidrati": 13.8,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 7.4,
+      "fibre": 4.3,
+      "sale": 0.01,
+      "vitamina_c": 41
+    }
+  },
+  {
+    "id": "quark",
+    "name": "Quark",
+    "aliases": [],
+    "type": "latticini",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": true,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 68,
+      "proteine": 12,
+      "carboidrati": 3.9,
+      "grassi": 0.3,
+      "grassi_saturi": 0.2,
+      "zuccheri": 3.9,
+      "fibre": 0,
+      "sale": 0.1,
+      "calcio": 95
+    }
+  },
+  {
+    "id": "vegan_condensed_milk",
+    "name": "Latte condensato vegetale",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 325,
+      "proteine": 2,
+      "carboidrati": 56,
+      "grassi": 10,
+      "grassi_saturi": 8,
+      "zuccheri": 52,
+      "fibre": 0.5,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "custard_cream",
+    "name": "Crema pasticcera",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 155,
+      "proteine": 3.8,
+      "carboidrati": 22,
+      "grassi": 5.5,
+      "grassi_saturi": 2.5,
+      "zuccheri": 17,
+      "fibre": 0.1,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "lemon_custard_cream",
+    "name": "Crema pasticcera al limone",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 155,
+      "proteine": 3.8,
+      "carboidrati": 22,
+      "grassi": 5.5,
+      "grassi_saturi": 2.5,
+      "zuccheri": 17,
+      "fibre": 0.1,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "mascarpone_cream",
+    "name": "Crema al mascarpone",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 330,
+      "proteine": 4.5,
+      "carboidrati": 18,
+      "grassi": 27,
+      "grassi_saturi": 17,
+      "zuccheri": 17,
+      "fibre": 0,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "ganache",
+    "name": "Ganache",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 390,
+      "proteine": 4,
+      "carboidrati": 32,
+      "grassi": 28,
+      "grassi_saturi": 17,
+      "zuccheri": 28,
+      "fibre": 4.5,
+      "sale": 0.05
+    }
+  },
+  {
+    "id": "almond_shortcrust",
+    "name": "Frolla alle mandorle",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 60,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 440,
+      "proteine": 7.5,
+      "carboidrati": 46,
+      "grassi": 25,
+      "grassi_saturi": 11,
+      "zuccheri": 18,
+      "fibre": 2.5,
+      "sale": 0.3
+    }
+  },
+  {
+    "id": "almond_frangipane",
+    "name": "Frangipane alle mandorle",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 60,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 420,
+      "proteine": 9,
+      "carboidrati": 34,
+      "grassi": 28,
+      "grassi_saturi": 11,
+      "zuccheri": 28,
+      "fibre": 3.5,
+      "sale": 0.15
+    }
+  },
+  {
+    "id": "lemon_cake_batter",
+    "name": "Impasto per cake al limone",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 80,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 345,
+      "proteine": 5.5,
+      "carboidrati": 46,
+      "grassi": 15,
+      "grassi_saturi": 4,
+      "zuccheri": 24,
+      "fibre": 1,
+      "sale": 0.3
+    }
+  },
+  {
+    "id": "vegan_brioches",
+    "name": "Brioches vegane",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 60,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 340,
+      "proteine": 7,
+      "carboidrati": 52,
+      "grassi": 11,
+      "grassi_saturi": 3,
+      "zuccheri": 15,
+      "fibre": 2.5,
+      "sale": 0.7
+    }
+  },
+  {
+    "id": "sprinkles",
+    "name": "Zuccherini",
+    "aliases": [],
+    "type": "dolci",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 5,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 400,
+      "proteine": 0,
+      "carboidrati": 96,
+      "grassi": 1.5,
+      "grassi_saturi": 0.8,
+      "zuccheri": 92,
+      "fibre": 0,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "protein_soy_cereal",
+    "name": "Cereali di soia proteici",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 40,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 375,
+      "proteine": 42,
+      "carboidrati": 35,
+      "grassi": 4.5,
+      "grassi_saturi": 0.8,
+      "zuccheri": 4,
+      "fibre": 8.5,
+      "sale": 0.5
+    }
+  },
+  {
+    "id": "oat_milk_pulp",
+    "name": "Scarto del latte di avena",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 120,
+      "proteine": 4.5,
+      "carboidrati": 20,
+      "grassi": 2.2,
+      "grassi_saturi": 0.4,
+      "zuccheri": 1,
+      "fibre": 5,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "hazelnut_syrup",
+    "name": "Sciroppo di nocciola",
+    "aliases": [],
+    "type": "dolcificanti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 15,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 280,
+      "proteine": 0,
+      "carboidrati": 70,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 68,
+      "fibre": 0,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "chocolate_syrup",
+    "name": "Sciroppo di cioccolato",
+    "aliases": [],
+    "type": "dolcificanti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 15,
+    "default_unit": "ml",
+    "nutrients": {
+      "kcal": 279,
+      "proteine": 2.1,
+      "carboidrati": 65,
+      "grassi": 1.1,
+      "grassi_saturi": 0.6,
+      "zuccheri": 50,
+      "fibre": 1.9,
+      "sale": 0.07
+    }
+  },
+  {
+    "id": "buffalo_ricotta",
+    "name": "Ricotta di bufala",
+    "aliases": [],
+    "type": "latticini",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": true,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 212,
+      "proteine": 10,
+      "carboidrati": 3.5,
+      "grassi": 17.5,
+      "grassi_saturi": 11.5,
+      "zuccheri": 3.5,
+      "fibre": 0,
+      "sale": 0.3,
+      "calcio": 320
+    }
+  },
+  {
+    "id": "beetroot_powder",
+    "name": "Barbabietola in polvere",
+    "aliases": [],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 5,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 330,
+      "proteine": 12,
+      "carboidrati": 68,
+      "grassi": 1,
+      "grassi_saturi": 0.2,
+      "zuccheri": 52,
+      "fibre": 15,
+      "sale": 0.5
+    }
+  },
+  {
+    "id": "walnut_yeast_dust",
+    "name": "Polvere nociata",
+    "aliases": [],
+    "type": "condimenti",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 20,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 510,
+      "proteine": 26,
+      "carboidrati": 18,
+      "grassi": 38,
+      "grassi_saturi": 3.5,
+      "zuccheri": 2,
+      "fibre": 14,
+      "sale": 1.5
+    }
+  },
+  {
+    "id": "bottarga",
+    "name": "Bottarga",
+    "aliases": [],
+    "type": "pesce",
+    "tags": [
+      "onnivoro"
+    ],
+    "edible_alone": false,
+    "default_amount": 10,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 373,
+      "proteine": 40,
+      "carboidrati": 1,
+      "grassi": 23,
+      "grassi_saturi": 6,
+      "zuccheri": 0,
+      "fibre": 0,
+      "sale": 4.5,
+      "omega3": 2.5
+    }
+  },
+  {
+    "id": "parsnip",
+    "name": "Pastinaca",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 150,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 75,
+      "proteine": 1.2,
+      "carboidrati": 18,
+      "grassi": 0.3,
+      "grassi_saturi": 0.1,
+      "zuccheri": 4.8,
+      "fibre": 4.9,
+      "sale": 0.01,
+      "potassio": 375
+    }
+  },
+  {
+    "id": "creme_fraiche",
+    "name": "Crème fraîche",
+    "aliases": [],
+    "type": "latticini",
+    "tags": [
+      "vegetariano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 292,
+      "proteine": 2.4,
+      "carboidrati": 2.8,
+      "grassi": 30,
+      "grassi_saturi": 19,
+      "zuccheri": 2.8,
+      "fibre": 0,
+      "sale": 0.1
+    }
+  },
+  {
+    "id": "dried_wild_garlic",
+    "name": "Aglio orsino secco",
+    "aliases": [],
+    "type": "spezie",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 3,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 280,
+      "proteine": 14,
+      "carboidrati": 52,
+      "grassi": 2,
+      "grassi_saturi": 0.4,
+      "zuccheri": 5,
+      "fibre": 12,
+      "sale": 0.05
+    }
+  },
+  {
+    "id": "panko",
+    "name": "Panko",
+    "aliases": [],
+    "type": "cereali",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 40,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 365,
+      "proteine": 11,
+      "carboidrati": 75,
+      "grassi": 2,
+      "grassi_saturi": 0.4,
+      "zuccheri": 4,
+      "fibre": 3,
+      "sale": 1.1
+    }
+  },
+  {
+    "id": "romanesco_broccoli",
+    "name": "Broccolo romanesco",
+    "aliases": [],
+    "type": "verdura",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 200,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 25,
+      "proteine": 2,
+      "carboidrati": 5,
+      "grassi": 0.3,
+      "grassi_saturi": 0.1,
+      "zuccheri": 1.9,
+      "fibre": 2,
+      "sale": 0.03,
+      "vitamina_c": 48
+    }
+  },
+  {
+    "id": "agar_agar_new",
+    "name": "Agar agar",
+    "aliases": [
+      "Gelatina in fogli",
+      "Gelatina",
+      "Gelatina alimentare",
+      "Gelatina per torte"
+    ],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 4,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 26,
+      "proteine": 0.5,
+      "carboidrati": 6.8,
+      "grassi": 0,
+      "grassi_saturi": 0,
+      "zuccheri": 0,
+      "fibre": 7.7,
+      "sale": 0.02
+    }
+  },
+  {
+    "id": "vegan_protein_powder",
+    "name": "Proteine vegetali in polvere",
+    "aliases": [],
+    "type": "altro",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 380,
+      "proteine": 78,
+      "carboidrati": 6,
+      "grassi": 4.5,
+      "grassi_saturi": 1,
+      "zuccheri": 1.5,
+      "fibre": 4,
+      "sale": 1.2
+    }
+  },
+  {
+    "id": "vegan_tuna",
+    "name": "Tonno vegetale",
+    "aliases": [],
+    "type": "legumi",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 145,
+      "proteine": 14,
+      "carboidrati": 6,
+      "grassi": 7,
+      "grassi_saturi": 0.8,
+      "zuccheri": 1,
+      "fibre": 3,
+      "sale": 1.2
+    }
+  },
+  {
+    "id": "fruit_puree",
+    "name": "Purea di frutta",
+    "aliases": [
+      "Purea di fragole",
+      "Purea di mele"
+    ],
+    "type": "frutta",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 100,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 52,
+      "proteine": 0.4,
+      "carboidrati": 13,
+      "grassi": 0.2,
+      "grassi_saturi": 0,
+      "zuccheri": 10.5,
+      "fibre": 1.8,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "cardamom_spice",
+    "name": "Cardamomo",
+    "aliases": [],
+    "type": "spezie",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 2,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 311,
+      "proteine": 10.8,
+      "carboidrati": 68.5,
+      "grassi": 6.7,
+      "grassi_saturi": 0.7,
+      "zuccheri": 0,
+      "fibre": 28,
+      "sale": 0.02
+    }
+  },
+  {
+    "id": "mixed_dried_nuts",
+    "name": "Frutta secca",
+    "aliases": [
+      "Frutta secca mista"
+    ],
+    "type": "frutta_secca",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": true,
+    "default_amount": 30,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 610,
+      "proteine": 18,
+      "carboidrati": 16,
+      "grassi": 53,
+      "grassi_saturi": 5.5,
+      "zuccheri": 4.5,
+      "fibre": 8.5,
+      "sale": 0.01
+    }
+  },
+  {
+    "id": "pistachio_flour_new",
+    "name": "Farina di pistacchi",
+    "aliases": [],
+    "type": "frutta_secca",
+    "tags": [
+      "vegano"
+    ],
+    "edible_alone": false,
+    "default_amount": 50,
+    "default_unit": "g",
+    "nutrients": {
+      "kcal": 562,
+      "proteine": 20,
+      "carboidrati": 28,
+      "grassi": 45,
+      "grassi_saturi": 5.5,
+      "zuccheri": 7.7,
+      "fibre": 10,
+      "sale": 0.01
     }
   }
 ]

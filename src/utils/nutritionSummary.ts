@@ -84,7 +84,10 @@ export function entryNutrition(entry: MealPlanEntry, sources: NutritionSources):
     if (!recipe || recipe.rows.length === 0 || !(recipe.servings > 0)) return missing();
     const whole = emptyMacros();
     let counted = 0;
+    let expectedCount = 0;
     for (const row of recipe.rows) {
+      const hasAmount = row.amount !== null && row.amount !== undefined && row.amount > 0;
+      if (hasAmount) expectedCount += 1;
       const ing = sources.ingredients.get(row.ingredient_id);
       const m = ing ? ingredientMacros(ing.name, ing.nutrients, row.amount, row.unit) : null;
       if (!m) continue;
@@ -96,7 +99,7 @@ export function entryNutrition(entry: MealPlanEntry, sources: NutritionSources):
     const planned = entry.servings > 0 ? entry.servings : 1;
     const total = emptyMacros();
     for (const k of MACROS) total[k] = perServing[k] * planned;
-    return { status: counted === recipe.rows.length ? 'ok' : 'partial', total, perServing };
+    return { status: counted >= expectedCount ? 'ok' : 'partial', total, perServing };
   }
   // Out-of-home meals have no data
   return missing();

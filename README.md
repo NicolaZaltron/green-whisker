@@ -1,12 +1,12 @@
 # 🌿🐾 Green Whisker
 
-> A modern, intuitive, and 100% plant-based personal recipe vault, smart meal planner, and grocery assistant built with React Native and Expo.
+> A modern, intuitive, vegan-friendly personal recipe vault, smart meal planner, and grocery assistant built with React Native and Expo.
 
 ---
 
 ## 📖 Overview
 
-**Green Whisker** is an offline-first culinary companion designed for vegan cooking enthusiasts, meal preppers, and anyone looking to eat more plant-based meals. Designed around a **Bring-Your-Own-Recipes (BYOR)** philosophy, it gives you full ownership of your culinary data. 
+**Green Whisker** is an offline-first, vegan-friendly culinary companion for meal preppers and anyone looking to explore vegan and plant-based cooking. Designed around a **Bring-Your-Own-Recipes (BYOR)** philosophy, it gives you full ownership of your culinary data.
 
 It combines a private recipe catalog with an intelligent pantry matcher, a visual weekly meal planner, an automated grocery list generator, and a multi-modal **AI-powered recipe importer** capable of scanning physical cookbook pages, parsing web links, and structuring raw text.
 
@@ -139,6 +139,16 @@ The engine uses sliding-window tracking and score penalties to prevent repetitio
    # EXPO_PUBLIC_AI_BASE_URL=http://localhost:11434/v1
    # EXPO_PUBLIC_AI_MODEL=llama3.2
    ```
+
+---
+
+## 🎨 Optional Local Rebranding
+
+The repository and its default app profile remain **Green Whisker**. When `assets/rebrand/` is absent, the app uses the name and asset references defined in `app.json`.
+
+To use a different name and visual assets in a local build, add a rebrand profile under `assets/rebrand/`. The directory is ignored by Git, so local brand assets and `brand.json` are not included in the standard repository. The app reads the profile name and required app, splash, notification, and web icon assets from that directory. A local `ui_icons/BrandIcon.tsx` can provide the Explore tab icon; otherwise the app uses its standard fallback. Optional light and dark theme color overrides can also be set in `brand.json`.
+
+The app slug, URL scheme, EAS project settings, and native platform identifiers continue to come from `app.json`. See [`docs/OPTIONAL_REBRAND.md`](docs/OPTIONAL_REBRAND.md) for the required folder structure, asset names, and `brand.json` options.
 
 ---
 
@@ -297,7 +307,7 @@ Custom recipes imported via AI or manually maintained adhere to the canonical sc
 - `detailed_ingredients` *(array)*: Structured objects `{ section, text, amount, unit, ingredient }` utilized by `servingsScaler` for portion scaling and `ingredientAggregator` for supermarket consolidation.
 - `instructions` *(string[])*: Step-by-step preparation checklist.
 - `tips` *(string[])*: Optional chef notes and storage recommendations.
-- `tags` *(string[])*: Dietary tags and categories (e.g. `["100% Vegetale", "Senza Glutine", "Proteico"]`).
+- `tags` *(string[])*: Dietary tags and categories (e.g. `["Vegano", "Senza Glutine", "Proteico"]`).
 
 ### Categorization & Smart Planner Engine
 - `category` *(string)*: Canonical category ID (e.g. `CAT_SECONDI_A_BASE_DI_TOFU`).
@@ -314,4 +324,4 @@ Custom recipes imported via AI or manually maintained adhere to the canonical sc
 
 ## 📄 License
 
-This project is licensed under the MIT License - feel free to use and adapt it for your own plant-based cooking adventures!
+This project is licensed under the MIT License - feel free to use and adapt it for your own vegan-friendly cooking adventures!

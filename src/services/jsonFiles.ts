@@ -28,6 +28,13 @@ async function readPickedFile(asset: { uri: string; file?: Blob & { text(): Prom
 }
 
 /**
+ * Reads a JSON file from a content:// or file:// URI.
+ */
+export async function readJsonTextFromUri(uri: string): Promise<string> {
+  return readPickedFile({ uri });
+}
+
+/**
  * Asks the phone for a JSON file and returns its text. Returns null if the user cancels.
  */
 export async function pickJsonText(): Promise<string | null> {

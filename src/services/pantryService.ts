@@ -1,5 +1,6 @@
 import { RecipeSummary } from '../types/recipe';
 import { catalogRecipes } from './recipeCatalog';
+import { yieldToEventLoop } from '../utils/idle';
 
 export interface PantryMatchResult {
   recipe: RecipeSummary;
@@ -104,73 +105,73 @@ export function getIngredientSuggestions(
 }
 
 /**
- * Fridge cleanout matching algorithm:
- * Finds and sorts recipes based on the ingredients owned.
+ * Finds matching recipes in small batches so the UI can render ingredient
+ * changes and respond to input while the catalog is being scanned.
  */
-export function searchPantryRecipes(
+export async function searchPantryRecipes(
   userPantry: string[],
-  assumeStaples: boolean = true
-): PantryMatchResult[] {
-  if (!userPantry || userPantry.length === 0) {
-    return [];
-  }
+  assumeStaples: boolean = true,
+  isCancelled: () => boolean = () => false,
+): Promise<PantryMatchResult[]> {
+  if (!userPantry || userPantry.length === 0) return [];
 
   const normalizedPantry = userPantry.map(normalize).filter(Boolean);
   if (normalizedPantry.length === 0) return [];
 
   const results: PantryMatchResult[] = [];
+  const batchSize = 24;
 
-  for (const recipe of catalogRecipes) {
-    let requiredCount = 0;
-    let matchedCount = 0;
-    const matched: string[] = [];
-    const missing: string[] = [];
+  for (let start = 0; start < catalogRecipes.length; start += batchSize) {
+    if (isCancelled()) return [];
 
-    const ingList = recipe.ingredients || [];
-    for (const rawIng of ingList) {
-      const normIng = normalize(rawIng);
-      const isStaple = DEFAULT_STAPLES.some(s => normIng.includes(s));
+    const end = Math.min(start + batchSize, catalogRecipes.length);
+    for (let recipeIndex = start; recipeIndex < end; recipeIndex++) {
+      const recipe = catalogRecipes[recipeIndex];
+      let requiredCount = 0;
+      let matchedCount = 0;
+      const matched: string[] = [];
+      const missing: string[] = [];
 
-      if (isStaple && assumeStaples) {
-        matched.push(rawIng);
-        continue;
+      for (const rawIng of recipe.ingredients || []) {
+        const normIng = normalize(rawIng);
+        const isStaple = DEFAULT_STAPLES.some(staple => normIng.includes(staple));
+
+        if (isStaple && assumeStaples) {
+          matched.push(rawIng);
+          continue;
+        }
+
+        requiredCount++;
+        const isPresent = normalizedPantry.some(item =>
+          normIng.includes(item) || item.split(' ').some(word => word.length > 2 && normIng.includes(word))
+        );
+
+        if (isPresent) {
+          matchedCount++;
+          matched.push(rawIng);
+        } else {
+          missing.push(rawIng);
+        }
       }
 
-      requiredCount++;
-
-      // Checks whether the recipe ingredient contains one of the pantry ingredients or vice versa
-      const isPresent = normalizedPantry.some(p => {
-        // Match by word or substring
-        return normIng.includes(p) || p.split(' ').some(w => w.length > 2 && normIng.includes(w));
-      });
-
-      if (isPresent) {
-        matchedCount++;
-        matched.push(rawIng);
-      } else {
-        missing.push(rawIng);
+      if (matchedCount > 0 && requiredCount > 0) {
+        results.push({
+          recipe,
+          percentage: Math.round((matchedCount / requiredCount) * 100),
+          matchedCount,
+          requiredCount,
+          missingCount: missing.length,
+          matched,
+          missing,
+        });
       }
     }
 
-    // If the user has at least 1 key ingredient of this recipe
-    if (matchedCount > 0 && requiredCount > 0) {
-      const percentage = Math.round((matchedCount / requiredCount) * 100);
-      results.push({
-        recipe,
-        percentage,
-        matchedCount,
-        requiredCount,
-        missingCount: missing.length,
-        matched,
-        missing
-      });
-    }
+    if (end < catalogRecipes.length) await yieldToEventLoop();
   }
 
-  // Sorting:
-  // 1. Fewest missing ingredients (0 missing = immediately doable at the top)
-  // 2. Highest coverage percentage
-  // 3. Greatest number of matching ingredients
+  if (isCancelled()) return [];
+
   results.sort((a, b) => {
     if (a.missingCount !== b.missingCount) return a.missingCount - b.missingCount;
     if (b.percentage !== a.percentage) return b.percentage - a.percentage;

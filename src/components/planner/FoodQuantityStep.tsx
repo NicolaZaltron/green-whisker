@@ -6,10 +6,10 @@ import type { Palette } from '../../theme/palette';
 import { Card } from '../ui/Card';
 import { AppTextField } from '../ui/AppTextField';
 import { Select } from '../ui/Select';
-import { Button } from '../ui/Button';
 import { space, text } from '../../theme/tokens';
 import { unitLabel } from '../../constants/simpleTags';
 import { SHOPPING_UNITS, sortUnitOptions } from '../../constants/shoppingUnits';
+import { PlannerStepActions } from './PlannerStepActions';
 
 export interface FoodQuantityStepProps {
   // Name of the item: omitted when the step sits under its own row, which already shows it
@@ -27,6 +27,8 @@ export interface FoodQuantityStepProps {
   onCancel: () => void;
   onConfirm: () => void;
   confirmLabel: string;
+  // Full-width, vertically stacked actions when this step adds a planner item.
+  fullWidthActions?: boolean;
   // Opened under a planned row: it continues the row's card, without its own top border
   attached?: boolean;
 }
@@ -48,6 +50,7 @@ export function FoodQuantityStep({
   onCancel,
   onConfirm,
   confirmLabel,
+  fullWidthActions = false,
   attached = false,
 }: FoodQuantityStepProps) {
   const { t, i18n } = useTranslation();
@@ -90,10 +93,13 @@ export function FoodQuantityStep({
           />
         )}
       </View>
-      <View style={styles.buttons}>
-        <Button size="M" variant="secondary" label={t('mealPicker.cancel')} onPress={onCancel} />
-        <Button size="M" variant="primary" label={confirmLabel} onPress={onConfirm} />
-      </View>
+      <PlannerStepActions
+        cancelLabel={t('mealPicker.cancel')}
+        confirmLabel={confirmLabel}
+        fullWidth={fullWidthActions}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />
     </Card>
   );
 }
@@ -125,10 +131,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   unit: {
     flex: 1,
-  },
-  buttons: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: space.md,
   },
 });

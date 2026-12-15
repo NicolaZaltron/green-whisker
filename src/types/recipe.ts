@@ -1,6 +1,7 @@
 export interface IngredientItem {
   section: string;
-  text: string;
+  // Legacy and imported recipes may only store the structured fields below.
+  text?: string;
   amount: number | null;
   unit: string;
   ingredient: string;

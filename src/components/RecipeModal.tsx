@@ -6,7 +6,7 @@ import { IconBadge } from './ui/IconBadge';
 import { SectionTitle } from './ui/SectionTitle';
 import { useCatalogVersion } from '../hooks/useCatalog';
 import type { RecipeSummary } from '../types/recipe';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -33,7 +33,7 @@ import { getPlannerDays, getPlannerPreferences, MealSlot } from '../services/pla
 import { VariantDiet, availableVariantDiets } from '../services/catalogFormat';
 import { classifyDiet } from '../utils/dietClassifier';
 import { formatTagLabel } from '../constants/simpleTags';
-import { scaleIngredient, getScalableIngredients, splitShoppingItemDisplay } from '../utils/servingsScaler';
+import { scaleIngredient, getScalableIngredients, ingredientItemText, splitShoppingItemDisplay } from '../utils/servingsScaler';
 import {
   formatRecipeShareText,
   shareToTelegram,
@@ -58,6 +58,10 @@ import { InlineNotice } from './ui/InlineNotice';
 import { capitalize } from '../utils/text';
 import { pluralIngredientName } from '../utils/ingredientNames';
 import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
+import { deleteRecipes, getRecipeDeletionImpact } from '../services/recipeBookService';
+import type { RecipeDeletionImpact } from '../services/recipeBookService';
+import { nextCopyDayState } from '../utils/plannerCopy';
+import { PlannerDayStateButton, PlannerDayStateLegend } from './planner/PlannerDayStateButton';
 
 // Meal proposed when opening the recipe planning
 function recommendedPlanSlot(recipe: Recipe): MealSlot {
@@ -65,6 +69,9 @@ function recommendedPlanSlot(recipe: Recipe): MealSlot {
   if (recipe.recommended_slot === 'spuntino' || recipe.recommended_slot === 'snack') return 'spuntino_pomeriggio';
   return 'pranzo';
 }
+
+const RECIPE_PLAN_SLOTS: MealSlot[] = ['colazione', 'spuntino_mattina', 'pranzo', 'spuntino_pomeriggio', 'cena'];
+const recipePlanKey = (slot: MealSlot, date: string) => `${slot}|${date}`;
 
 interface RecipeModalProps {
   // Original recipe summary: the card body is loaded by id. Variants are shown with the cards
@@ -129,8 +136,6 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   const favorite = baseRecipe ? (favContext?.isFavorite(baseRecipe.id) ?? false) : false;
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [showPlanPicker, setShowPlanPicker] = useState(false);
-  // Meals and days chosen for planning: one or more of both
-  const [selectedSlots, setSelectedSlots] = useState<MealSlot[]>(() => [recipe ? recommendedPlanSlot(recipe) : 'pranzo']);
   // Summary of the plan just saved: replaces the choice panel until closed
   const [planDone, setPlanDone] = useState<string | null>(null);
 
@@ -149,25 +154,27 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   const [jsonCopied, setJsonCopied] = useState(false);
   const [includeNotesInShare, setIncludeNotesInShare] = useState(true);
   const [userNote, setUserNote] = useState('');
+  const noteEditRevision = useRef(0);
   const [savedNoteStatus, setSavedNoteStatus] = useState<string | null>(null);
   const [isEditingNote, setIsEditingNote] = useState(false);
+  const [deleteImpact, setDeleteImpact] = useState<RecipeDeletionImpact | null>(null);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+  const [deleteImpactLoading, setDeleteImpactLoading] = useState(false);
+  const [deletingRecipe, setDeletingRecipe] = useState(false);
 
   // Days of the "plan" picker: saved calendar mode, 'week' until loaded (does not block the modal)
   const [calendarMode, setCalendarMode] = useState<'week' | 'rolling'>('week');
   const weekDays = useMemo(() => getPlannerDays(calendarMode, 0, i18n.language.startsWith('en') ? 'en' : 'it').days, [calendarMode, i18n.language]);
-  const [selectedDates, setSelectedDates] = useState<string[]>(
-    () => {
-      const today = weekDays.find(d => d.isToday)?.dateString || weekDays[0]?.dateString;
-      return today ? [today] : [];
-    }
-  );
-  // Servings, prepare or already ready, and how to prepare multiple meals: restarts from defaults on every opening
+  const [selectedPlanMeals, setSelectedPlanMeals] = useState<Map<string, RecipeSource>>(() => {
+    const today = weekDays.find(d => d.isToday)?.dateString || weekDays[0]?.dateString;
+    return today && recipe
+      ? new Map([[recipePlanKey(recommendedPlanSlot(recipe), today), 'prepare']])
+      : new Map();
+  });
+  // Serving counts for the independently selected "prepare" and "already ready" meals
   const [planServings, setPlanServings] = useState(1);
-  // Servings to eat per meal: default from planner settings, used only with "prepare once"
   const [planEatServings, setPlanEatServings] = useState(1);
   const [eatDefault, setEatDefault] = useState(1);
-  const [planSource, setPlanSource] = useState<RecipeSource>('prepare');
-  const [planBatch, setPlanBatch] = useState<'each' | 'once'>('each');
   const [prevVisible, setPrevVisible] = useState(visible);
   // Recipe change: restarts from the new recipe's values (synchronous, during render)
   const recipeKey = `${recipe?.id}|${initialServings ?? ''}`;
@@ -183,20 +190,22 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
       setShowShareModal(false);
       setIsEditingNote(false);
       setSavedNoteStatus(null);
+      setDeleteImpact(null);
+      setDeleteConfirmVisible(false);
       const todayStr = weekDays.find(d => d.isToday)?.dateString || weekDays[0]?.dateString || '';
-      setSelectedDates(todayStr ? [todayStr] : []);
+      setSelectedPlanMeals(todayStr
+        ? new Map([[recipePlanKey(recommendedPlanSlot(recipe), todayStr), 'prepare']])
+        : new Map());
       setPlanDone(null);
-      setSelectedSlots([recommendedPlanSlot(recipe)]);
     }
   }
   if (prevVisible !== visible) {
     setPrevVisible(visible);
     if (visible) {
       const today = weekDays.find(d => d.isToday)?.dateString || weekDays[0]?.dateString;
-      setSelectedDates(today ? [today] : []);
-      setSelectedSlots([recipe ? recommendedPlanSlot(recipe) : 'pranzo']);
-      setPlanSource('prepare');
-      setPlanBatch('each');
+      setSelectedPlanMeals(today && recipe
+        ? new Map([[recipePlanKey(recommendedPlanSlot(recipe), today), 'prepare']])
+        : new Map());
       setPlanDone(null);
       setShowPlanPicker(false);
     }
@@ -220,8 +229,10 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   useEffect(() => {
     if (!recipeId) return;
     let active = true;
+    const revisionAtLoadStart = noteEditRevision.current;
     getRecipeNote(recipeId).then(note => {
-      if (active) setUserNote(note || '');
+      // A slow database read must not replace text the user has already started editing.
+      if (active && noteEditRevision.current === revisionAtLoadStart) setUserNote(note || '');
     });
     return () => {
       active = false;
@@ -238,21 +249,9 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   const recipeDiet = recipe.diet ?? classifyDiet(recipe);
   const dietBadge = recipeDiet === 'vegan' ? t('recipeDetail.dietVegan') : recipeDiet === 'vegetarian' ? t('recipeDetail.versionVegetarian') : null;
 
-  const slotNames: Record<MealSlot, string> = {
-    colazione: 'recipeDetail.slotBreakfast',
-    spuntino_mattina: 'recipeDetail.slotSnack',
-    pranzo: 'recipeDetail.slotLunch',
-    spuntino_pomeriggio: 'recipeDetail.slotSnack',
-    cena: 'recipeDetail.slotDinner'
-  };
-  // Number of meals to plan: each chosen meal for each chosen day
-  const planCount = selectedSlots.length * selectedDates.length;
-  // To prepare for several meals chosen at once
-  // "How to prepare" choice useful only when preparing multiple meals
-  const batchApplies = planSource === 'prepare' && planCount > 1;
-  const cookOnce = batchApplies && planBatch === 'once';
-  // Planned servings: those per meal multiplied by the chosen meals
-  const plannedServings = planEatServings * planCount;
+  const planCount = selectedPlanMeals.size;
+  const hasPrepareMeals = Array.from(selectedPlanMeals.values()).includes('prepare');
+  const hasReadyMeals = Array.from(selectedPlanMeals.values()).includes('ready');
   // Open planning: takes the whole content area, in place of the recipe card
   const planOpen = showPlanPicker || planDone !== null;
   const planTitle = (
@@ -290,18 +289,21 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
 
   // Name and quantity separated: name on the left, quantity aligned right
   const formatScaledIngredient = (item: IngredientItem) => {
-    const scaled = scaleIngredient(item.amount, item.unit, item.ingredient, item.text, scale);
+    const scaled = scaleIngredient(item.amount, item.unit, item.ingredient, ingredientItemText(item), scale);
     const display = splitShoppingItemDisplay(scaled.formattedText, scaled.name, scaled.scaledAmount, scaled.unit);
     const plural = pluralIngredientName(item.ingredient_id, scaled.scaledAmount, scaled.unit, t);
     return plural ? { ...display, displayName: plural } : display;
   };
 
-  const toggleSlot = (slot: MealSlot) => {
-    setSelectedSlots(prev => (prev.includes(slot) ? prev.filter(s => s !== slot) : [...prev, slot]));
-  };
-
-  const toggleDate = (dateStr: string) => {
-    setSelectedDates(prev => (prev.includes(dateStr) ? prev.filter(d => d !== dateStr) : [...prev, dateStr]));
+  const cyclePlanMeal = (slot: MealSlot, date: string) => {
+    const key = recipePlanKey(slot, date);
+    setSelectedPlanMeals(current => {
+      const next = new Map(current);
+      const nextState = nextCopyDayState(next.get(key), true);
+      if (nextState) next.set(key, nextState);
+      else next.delete(key);
+      return next;
+    });
   };
 
   const openPlanPicker = () => {
@@ -321,27 +323,28 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
 
   const handleScheduleMeal = async () => {
     if (planCount === 0) return;
-    // Meals and days in calendar order, as in the summary
-    const slots = (['colazione', 'spuntino_mattina', 'pranzo', 'spuntino_pomeriggio', 'cena'] as MealSlot[])
-      .filter(s => selectedSlots.includes(s));
-    const days = weekDays.filter(d => selectedDates.includes(d.dateString));
-    const entries = days.flatMap(day => slots.map(slot => ({ date: day.dateString, slot })));
+    const entries: { date: string; slot: MealSlot; recipeSource: RecipeSource }[] = [];
+    for (const day of weekDays) {
+      for (const slot of RECIPE_PLAN_SLOTS) {
+        const recipeSource = selectedPlanMeals.get(recipePlanKey(slot, day.dateString));
+        if (recipeSource) entries.push({ date: day.dateString, slot, recipeSource });
+      }
+    }
     try {
-      // Single preparation: the first entry prepares the chosen servings, the following are already ready.
-      // Servings eaten on later days are a user choice: no automatic count
-      await Promise.all(entries.map((entry, index) => saveMealPlanEntryDetailed({
+      await Promise.all(entries.map(entry => saveMealPlanEntryDetailed({
         date: entry.date,
         slot: entry.slot,
         kind: 'recipe',
         recipeId: recipe.id,
-        recipeSource: cookOnce && index > 0 ? 'ready' : planSource,
-        // With "prepare once" the first entry has the prepared servings, the others those eaten per meal
-        servings: cookOnce && index > 0 ? planEatServings : planServings,
+        recipeSource: entry.recipeSource,
+        servings: entry.recipeSource === 'prepare' ? planServings : planEatServings,
       })));
 
       setShowPlanPicker(false);
-      const slotLabels = slots.map(slot => t(slotNames[slot]));
-      const dayLabels = days.map(d => `${d.dayShort} ${d.dayNumber}`);
+      const slots = RECIPE_PLAN_SLOTS.filter(slot => entries.some(entry => entry.slot === slot));
+      const days = weekDays.filter(day => entries.some(entry => entry.date === day.dateString));
+      const slotLabels = slots.map(slot => t(`planner.slots.${slot}`));
+      const dayLabels = days.map(day => `${day.dayShort} ${day.dayNumber}`);
       setPlanDone(t('recipeDetail.plannedSummary', {
         count: planCount,
         slots: slotLabels.join(', '),
@@ -354,11 +357,12 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   };
 
   const handleSaveNote = async () => {
+    const deletingNote = userNote.trim().length === 0;
     try {
       await saveRecipeNote(recipe.id, userNote);
       setIsEditingNote(false);
-      setSavedNoteStatus(t('recipeDetail.noteSaved'));
-      showToast(t('recipeDetail.noteSavedToast'));
+      setSavedNoteStatus(t(deletingNote ? 'recipeDetail.noteDeleted' : 'recipeDetail.noteSaved'));
+      showToast(t(deletingNote ? 'recipeDetail.noteDeletedToast' : 'recipeDetail.noteSavedToast'));
       setTimeout(() => setSavedNoteStatus(null), 3000);
     } catch (e) {
       console.error('handleSaveNote error', e);
@@ -366,9 +370,44 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
     }
   };
 
+  const requestDeleteRecipe = async () => {
+    if (!recipe || deleteImpactLoading) return;
+    setDeleteImpactLoading(true);
+    try {
+      const impact = await getRecipeDeletionImpact(recipe.id);
+      // Include an unsaved draft note in the warning without saving it as a side effect.
+      setDeleteImpact({
+        ...impact,
+        noteCount: Math.max(impact.noteCount, isEditingNote && userNote.trim() ? 1 : 0),
+      });
+      setDeleteConfirmVisible(true);
+    } catch (e) {
+      console.error('Impossibile verificare i dati collegati alla ricetta', e);
+      showToast(t('errors.somethingWentWrong'));
+    } finally {
+      setDeleteImpactLoading(false);
+    }
+  };
+
+  const confirmDeleteRecipe = async () => {
+    if (!recipe || deletingRecipe) return;
+    setDeletingRecipe(true);
+    try {
+      await deleteRecipes([recipe.id]);
+      await favContext?.refreshFavorites();
+      setDeleteConfirmVisible(false);
+      onClose();
+    } catch (e) {
+      console.error('Eliminazione ricetta fallita', e);
+      showToast(t('errors.somethingWentWrong'));
+    } finally {
+      setDeletingRecipe(false);
+    }
+  };
+
   const getShareText = () => {
     const scaledList = scalableIngredients.map(item => {
-      const sc = scaleIngredient(item.amount, item.unit, item.ingredient, item.text, scale);
+      const sc = scaleIngredient(item.amount, item.unit, item.ingredient, ingredientItemText(item), scale);
       return {
         ...item,
         amount: sc.scaledAmount ?? null,
@@ -530,6 +569,61 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
             onCancel={() => setPendingVariantDiet(null)}
           />
 
+          <ConfirmDialog
+            visible={deleteConfirmVisible}
+            variant="destructive"
+            icon="trash-outline"
+            title={t('recipeDetail.deleteConfirmTitle')}
+            body={t('recipeDetail.deleteConfirmBody', { title: recipe.title })}
+            confirmLabel={t('recipeDetail.deleteConfirm')}
+            confirmLoading={deletingRecipe}
+            cancelLabel={deletingRecipe ? undefined : t('common.cancel')}
+            onConfirm={() => { void confirmDeleteRecipe(); }}
+            onCancel={() => {
+              if (!deletingRecipe) setDeleteConfirmVisible(false);
+            }}
+          >
+            {deleteImpact ? (
+              <View style={styles.deleteImpactList}>
+                <Text style={styles.deleteImpactHeading}>{t('recipeDetail.deleteImpactTitle')}</Text>
+                <Text style={styles.deleteImpactText}>
+                  {t('recipeDetail.deleteImpact.recipes', { count: deleteImpact.recipeCount })}
+                </Text>
+                {deleteImpact.variantCount > 0 && (
+                  <Text style={styles.deleteImpactText}>
+                    {t('recipeDetail.deleteImpact.variants', { count: deleteImpact.variantCount })}
+                  </Text>
+                )}
+                {deleteImpact.plannedMealCount > 0 && (
+                  <Text style={styles.deleteImpactText}>
+                    {t('recipeDetail.deleteImpact.plannedMeals', { count: deleteImpact.plannedMealCount })}
+                  </Text>
+                )}
+                {deleteImpact.favoriteCount > 0 && (
+                  <Text style={styles.deleteImpactText}>
+                    {t('recipeDetail.deleteImpact.favorites', { count: deleteImpact.favoriteCount })}
+                  </Text>
+                )}
+                {deleteImpact.noteCount > 0 && (
+                  <Text style={styles.deleteImpactText}>
+                    {t('recipeDetail.deleteImpact.notes', { count: deleteImpact.noteCount })}
+                  </Text>
+                )}
+                {deleteImpact.shoppingItemCount > 0 && (
+                  <Text style={styles.deleteImpactText}>
+                    {t('recipeDetail.deleteImpact.shoppingItems', { count: deleteImpact.shoppingItemCount })}
+                  </Text>
+                )}
+                {deleteImpact.plannedMealCount === 0
+                  && deleteImpact.favoriteCount === 0
+                  && deleteImpact.noteCount === 0
+                  && deleteImpact.shoppingItemCount === 0 && (
+                    <Text style={styles.deleteImpactText}>{t('recipeDetail.deleteImpact.noReferences')}</Text>
+                  )}
+              </View>
+            ) : null}
+          </ConfirmDialog>
+
           {/* Actions on the active variant: regenerate and delete */}
           {activeVariant && (
             <SheetModal visible={variantMenuOpen} onClose={() => setVariantMenuOpen(false)}>
@@ -568,10 +662,10 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
           {!planOpen && (
           <ScrollView
             style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, !recipe.image && styles.scrollContentWithoutImage]}
             showsVerticalScrollIndicator={false}
           >
-            {/* Main image; without an image there is no picture area, only the diet badge stays, on its own row */}
+            {/* Main image; without one the diet badge moves into the category row below. */}
             {recipe.image ? (
               <View style={styles.imageContainer}>
                 <Image
@@ -589,16 +683,10 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 {/* Favorite in the photo corner, as in the home cards */}
                 <View style={styles.favoriteOnImage}>{favoriteButton}</View>
               </View>
-            ) : (
-              dietBadge && (
-                <View style={styles.plantBadgeRow}>
-                  <Pill size="S" variant="primary" icon="leaf" label={capitalize(dietBadge)} />
-                </View>
-              )
-            )}
+            ) : null}
 
             {/* Content Body */}
-            <View style={styles.content}>
+            <View style={[styles.content, !recipe.image && styles.contentWithoutImage]}>
               <View style={styles.badgeLine}>
               <ScrollView
                 horizontal
@@ -606,12 +694,10 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 style={styles.badgeScroll}
                 contentContainerStyle={styles.badgeRow}
               >
-                <Pill
-                  size="S"
-                  variant="primary"
-                  label={capitalize(t('categories.' + (recipe.subcategory || recipe.category), { defaultValue: recipe.subcategory || recipe.category }))}
-                />
-                {!!recipe.macro_category && recipe.macro_category !== recipe.category && (
+                {!recipe.image && dietBadge && (
+                  <Pill size="S" variant="primary" icon="leaf" label={capitalize(dietBadge)} />
+                )}
+                {!recipe.image && !!recipe.macro_category && recipe.macro_category !== recipe.category && (
                   <Pill
                     size="S"
                     variant="primary"
@@ -620,10 +706,16 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 )}
                 <Pill
                   size="S"
-                  variant="accent"
-                  icon="speedometer-outline"
-                  label={capitalize(t(`explore.advanced.difficultyLevel.${recipe.difficulty}`, { defaultValue: recipe.difficulty }))}
+                  variant="primary"
+                  label={capitalize(t('categories.' + (recipe.subcategory || recipe.category), { defaultValue: recipe.subcategory || recipe.category }))}
                 />
+                {!!recipe.image && !!recipe.macro_category && recipe.macro_category !== recipe.category && (
+                  <Pill
+                    size="S"
+                    variant="primary"
+                    label={capitalize(t('categories.' + recipe.macro_category, { defaultValue: recipe.macro_category }))}
+                  />
+                )}
               </ScrollView>
               {/* Without a photo the favorite sits at the right of the badges */}
               {!recipe.image && <View style={styles.favoriteInline}>{favoriteButton}</View>}
@@ -742,6 +834,21 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 })}
               </View>
 
+              {/* Tips & Storage */}
+              {recipe.tips && recipe.tips.length > 0 && (
+                <View style={styles.tipsBox}>
+                  <View style={styles.tipsHeader}>
+                    <Ionicons name="bulb-outline" size={icon.lg} color={colors.primaryText} />
+                    <Text style={styles.tipsTitle}>{t('recipeDetail.tipsTitle')}</Text>
+                  </View>
+                  {recipe.tips.map((sugg, idx) => (
+                    <Text key={idx} style={styles.tipsText}>
+                      • {sugg}
+                    </Text>
+                  ))}
+                </View>
+              )}
+
               {/* Personal Notes Section */}
               <View style={styles.notesCard}>
                 <View style={styles.notesHeader}>
@@ -760,36 +867,27 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                   numberOfLines={3}
                   value={userNote}
                   onChangeText={(txt) => {
+                    noteEditRevision.current += 1;
                     setUserNote(txt);
                     setIsEditingNote(true);
                   }}
                   onBlur={() => {
-                    if (isEditingNote) {
+                    if (isEditingNote && userNote.trim().length > 0) {
                       handleSaveNote();
                     }
                   }}
                 />
                 {isEditingNote && (
                   <View style={styles.notesActionRow}>
-                    <Button label={t('recipeDetail.saveNote')} icon="checkmark" onPress={handleSaveNote} />
+                    <Button
+                      label={t(userNote.trim() ? 'recipeDetail.saveNote' : 'recipeDetail.deleteNote')}
+                      icon={userNote.trim() ? 'checkmark' : 'trash-outline'}
+                      variant={userNote.trim() ? 'primary' : 'danger'}
+                      onPress={handleSaveNote}
+                    />
                   </View>
                 )}
               </View>
-
-              {/* Tips & Storage */}
-              {recipe.tips && recipe.tips.length > 0 && (
-                <View style={styles.tipsBox}>
-                  <View style={styles.tipsHeader}>
-                    <Ionicons name="bulb-outline" size={icon.lg} color={colors.primaryText} />
-                    <Text style={styles.tipsTitle}>{t('recipeDetail.tipsTitle')}</Text>
-                  </View>
-                  {recipe.tips.map((sugg, idx) => (
-                    <Text key={idx} style={styles.tipsText}>
-                      • {sugg}
-                    </Text>
-                  ))}
-                </View>
-              )}
 
               {recipe.tags.length > 0 && (
                 <View style={styles.tagsContainer}>
@@ -799,7 +897,17 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 </View>
               )}
 
-              <View style={{ height: 20 }} />
+              <View style={styles.deleteRecipeAction}>
+                <Button
+                  label={deleteImpactLoading ? t('recipeDetail.deleteChecking') : t('recipeDetail.deleteRecipe')}
+                  icon="trash-outline"
+                  variant="danger"
+                  size="L"
+                  loading={deleteImpactLoading}
+                  disabled={deletingRecipe}
+                  onPress={() => { void requestDeleteRecipe(); }}
+                />
+              </View>
             </View>
           </ScrollView>
           )}
@@ -832,86 +940,45 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 nestedScrollEnabled
                 showsVerticalScrollIndicator={false}
               >
-              <View style={styles.planSection}>
-                <Text style={styles.planQuestion}>{t('mealPicker.recipeSourceQuestion')}</Text>
-                <View style={styles.planChipRow}>
-                  <SegmentedControl
-                    accessibilityLabel={t('mealPicker.recipeSourceQuestion')}
-                    options={(['prepare', 'ready'] as RecipeSource[]).map(option => ({ key: option, label: t(`mealPicker.recipeSource.${option}`) }))}
-                    value={planSource}
-                    onChange={key => setPlanSource(key as RecipeSource)}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.planSection}>
-                <View style={styles.planRow}>
-                  <Text style={styles.planLabel}>
-                    {t(planSource === 'prepare' ? 'mealPicker.servingsToPrepare' : 'mealPicker.servingsToEat')}
-                  </Text>
-                  {renderStepper(planServings, changePlanServings)}
-                </View>
-              </View>
-
-              <View style={styles.planSection}>
-                <Text style={styles.planQuestion}>{t('recipeDetail.choosePlanTime')}</Text>
-
-              <View style={styles.slotToggleRow}>
-                <Pill fill size="M" icon="cafe-outline" label={t('recipeDetail.slotBreakfast')} selected={selectedSlots.includes('colazione')} onPress={() => toggleSlot('colazione')} />
-                <Pill fill size="M" icon="sunny-outline" label={t('recipeDetail.slotLunch')} selected={selectedSlots.includes('pranzo')} onPress={() => toggleSlot('pranzo')} />
-                <Pill fill size="M" icon="nutrition-outline" label={t('recipeDetail.slotSnack')} selected={(selectedSlots.includes('spuntino_mattina') || selectedSlots.includes('spuntino_pomeriggio'))} onPress={() => toggleSlot('spuntino_pomeriggio')} />
-                <Pill fill size="M" icon="moon-outline" label={t('recipeDetail.slotDinner')} selected={selectedSlots.includes('cena')} onPress={() => toggleSlot('cena')} />
-              </View>
-
-              <View style={styles.daysRow}>
-                {weekDays.map(d => (
-                  <Pill
-                    key={d.dateString}
-                    size="M"
-                    variant={d.isToday ? 'primary' : 'neutral'}
-                    label={`${d.dayShort} ${d.dayNumber}`}
-                    selected={selectedDates.includes(d.dateString)}
-                    onPress={() => toggleDate(d.dateString)}
-                  />
-                ))}
-              </View>
-              </View>
-
-              <View style={styles.planSection}>
-                {/* Always present, with the same height: when they do not apply they are disabled, so the content does not shift */}
-                <Text style={styles.planQuestion}>{t('recipeDetail.planBatchQuestion')}</Text>
-                <View style={[styles.planChipRow, !batchApplies && styles.planDisabled]}>
-                  <SegmentedControl
-                    accessibilityLabel={t('recipeDetail.planBatchQuestion')}
-                    options={(['each', 'once'] as const).map(option => ({ key: option, label: t(option === 'each' ? 'recipeDetail.planBatchEach' : 'recipeDetail.planBatchOnce') }))}
-                    value={planBatch}
-                    onChange={key => setPlanBatch(key as typeof planBatch)}
-                    disabled={!batchApplies}
-                  />
-                </View>
-                {cookOnce && (
-                  <View style={styles.planRow}>
-                    <Text style={styles.planLabel}>{t('recipeDetail.planServingsPerMeal')}</Text>
-                    {renderStepper(planEatServings, changePlanEatServings)}
-                  </View>
-                )}
-                <View style={styles.planNoticeSlot}>
-                  {!batchApplies ? (
-                    <View style={styles.planNotice}>
-                      <Ionicons name="information-circle-outline" size={icon.sm} color={colors.textMuted} />
-                      <Text style={styles.planNoticeTextMuted}>
-                        {t(planSource === 'prepare' ? 'recipeDetail.planBatchNeedsMeals' : 'recipeDetail.planBatchNeedsPrepare')}
-                      </Text>
+              {(hasPrepareMeals || hasReadyMeals) && (
+                <View style={styles.planSection}>
+                  {hasPrepareMeals && (
+                    <View style={styles.planRow}>
+                      <Text style={styles.planLabel}>{t('mealPicker.servingsToPrepare')}</Text>
+                      {renderStepper(planServings, changePlanServings)}
                     </View>
-                  ) : cookOnce && plannedServings > planServings && (
-                    <View style={styles.planNotice}>
-                      <Ionicons name="information-circle-outline" size={icon.sm} color={colors.textSecondary} />
-                      <Text style={styles.planNoticeText}>
-                        {t('recipeDetail.planServingsExceed', { planned: plannedServings, prepared: planServings })}
-                      </Text>
+                  )}
+                  {hasReadyMeals && (
+                    <View style={styles.planRow}>
+                      <Text style={styles.planLabel}>{t('mealPicker.servingsToEat')}</Text>
+                      {renderStepper(planEatServings, changePlanEatServings)}
                     </View>
                   )}
                 </View>
+              )}
+
+              <View style={styles.planSection}>
+                {RECIPE_PLAN_SLOTS.map(slot => {
+                  const rowHasSelection = weekDays.some(day => selectedPlanMeals.has(recipePlanKey(slot, day.dateString)));
+                  return (
+                    <View key={slot} style={styles.planMealRow}>
+                      <Text style={styles.planMealLabel}>{t(`planner.slots.${slot}`)}</Text>
+                      <View style={styles.planDaysBar} accessibilityLabel={t('planner.copyEntry.days')}>
+                        {weekDays.map(day => (
+                          <PlannerDayStateButton
+                            key={day.dateString}
+                            day={day}
+                            source={selectedPlanMeals.get(recipePlanKey(slot, day.dateString))}
+                            isRecipe
+                            reserveIconSpace={rowHasSelection}
+                            onPress={() => cyclePlanMeal(slot, day.dateString)}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  );
+                })}
+                <PlannerDayStateLegend />
               </View>
 
               </ScrollView>
@@ -1165,8 +1232,9 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
   // Top space goes on the scroll content, not on the photo: on Android a margin on the aspect-ratio photo shifts it
   scrollContent: {
     paddingTop: space.md,
-    paddingBottom: space.huge,
+    paddingBottom: 0,
   },
+  scrollContentWithoutImage: { paddingTop: space.xs },
   imageContainer: {
     alignSelf: 'stretch',
     marginHorizontal: space.huge,
@@ -1186,10 +1254,10 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     bottom: 16,
     left: 16,
   },
-  plantBadgeRow: { paddingHorizontal: space.xxxl, paddingTop: space.md, alignItems: 'flex-start' },
   content: {
     padding: space.huge,
   },
+  contentWithoutImage: { paddingTop: 0 },
   badgeLine: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md },
   favoriteOnImage: { position: 'absolute', top: space.md, right: space.md },
   favoriteInline: { marginLeft: 'auto' },
@@ -1287,28 +1355,13 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
   planSection: { gap: space.md, marginBottom: space.xxxl },
   planRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.lg },
   planLabel: { flex: 1, fontSize: text.title, fontWeight: '700', color: colors.text },
-  planQuestion: { fontSize: text.title, fontWeight: '700', color: colors.text },
-  planChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  planDisabled: { opacity: 0.4 },
-  planNoticeSlot: { minHeight: 34, justifyContent: 'center' },
-  planNotice: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  planMealRow: { gap: space.xs },
+  planMealLabel: { fontSize: text.caption, fontWeight: '600', color: colors.textSecondary },
+  planDaysBar: { flexDirection: 'row', gap: space.xs },
   // Handle at the top of the card: indicates that planning comes out of the bottom button
   planDoneWrap: { flex: 1, justifyContent: 'flex-end' },
   planSheetTitle: { fontSize: text.page, fontWeight: '700', color: colors.text, paddingHorizontal: space.xxxl, paddingTop: space.md, paddingBottom: space.md },
   planGrabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: radius.full, backgroundColor: colors.borderStrong, marginTop: space.md },
-  planNoticeText: { flex: 1, fontSize: text.caption, lineHeight: 16, color: colors.textSecondary },
-  planNoticeTextMuted: { flex: 1, fontSize: text.caption, lineHeight: 16, color: colors.textMuted },
-  // Chips with long labels: more padding, centered and wrapped text, no flex squeezing them
-  slotToggleRow: {
-    flexDirection: 'row',
-    gap: space.md,
-  },
-  // Day pills wrap on narrow screens (no fill: seven equal columns would truncate "Mon 12")
-  daysRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space.md,
-  },
   scalerCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1461,8 +1514,17 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.md,
-    marginTop: space.md,
+    marginTop: 0,
   },
+  deleteRecipeAction: { marginTop: space.xxxl, marginBottom: 0 },
+  deleteImpactList: {
+    backgroundColor: colors.dangerSoft,
+    borderRadius: radius.md,
+    padding: space.lg,
+    gap: space.xs,
+  },
+  deleteImpactHeading: { fontSize: text.caption, fontWeight: '700', color: colors.text },
+  deleteImpactText: { fontSize: text.caption, lineHeight: 19, color: colors.textSecondary },
   // Notes Section Styles
   notesCard: {
     backgroundColor: colors.surfaceMuted,

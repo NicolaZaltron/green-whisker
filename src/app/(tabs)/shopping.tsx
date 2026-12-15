@@ -1523,14 +1523,31 @@ export default function ShoppingScreen() {
             {pendingAction === 'clearCompleted' && t('shopping.confirm.completedBody', { count: completedCount })}
             {pendingAction === 'clearAll' && t('shopping.confirm.clearBody', { count: items.length })}
           </Text>
-          <View style={styles.confirmRow}>
-            <Button variant="secondary" label={t('common.cancel')} onPress={() => setPendingAction(null)} />
-            <Button
-              variant={pendingAction === 'clearAll' ? 'danger' : 'primary'}
-              label={t('shopping.confirm.confirmButton')}
-              onPress={confirmPendingAction}
-            />
-          </View>
+          {pendingAction === 'clearAll' ? (
+            <View style={[styles.confirmRow, styles.confirmAllRow]}>
+              <Button
+                size="XL"
+                variant="danger"
+                label={t('shopping.confirm.confirmButton')}
+                onPress={confirmPendingAction}
+              />
+              <Button
+                size="M"
+                variant="ghost"
+                label={t('common.cancel')}
+                onPress={() => setPendingAction(null)}
+              />
+            </View>
+          ) : (
+            <View style={styles.confirmRow}>
+              <Button variant="secondary" label={t('common.cancel')} onPress={() => setPendingAction(null)} />
+              <Button
+                variant="primary"
+                label={t('shopping.confirm.confirmButton')}
+                onPress={confirmPendingAction}
+              />
+            </View>
+          )}
         </View>
       </CenterDialog>
       <CenterDialog visible={quantityTarget !== null} onClose={() => setQuantityTarget(null)} position="top">
@@ -1603,7 +1620,7 @@ export default function ShoppingScreen() {
               onPress={confirmQuantity}
             />
             <Button
-              size="XL"
+              size="M"
               variant="ghost"
               label={t('common.cancel')}
               onPress={() => setQuantityTarget(null)}
@@ -1886,5 +1903,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   confirmTitle: { fontSize: text.page, fontWeight: '700', color: colors.text, marginBottom: space.md },
   confirmBody: { fontSize: text.body, lineHeight: 20, color: colors.textSecondary, marginBottom: space.huge },
   confirmRow: { flexDirection: 'row', gap: space.lg, justifyContent: 'flex-end' },
+  confirmAllRow: { flexDirection: 'column', alignItems: 'stretch' },
   quantityActions: { gap: space.md },
 });

@@ -124,9 +124,9 @@
       "deleteConfirm": "Sei sicuro di voler eliminare questo promemoria?",
       "permissionDenied": "Le notifiche sono disattivate. Per ricevere i promemoria, abilita le notifiche nelle impostazioni di sistema.",
       "openSettings": "Apri impostazioni",
-      "channelName": "Promemoria integratori",
-      "channelDesc": "Notifiche per l'assunzione di integratori",
-      "notificationTitle": "Promemoria integratori",
+      "channelName": "Promemoria personali",
+      "channelDesc": "Promemoria per acqua e integratori",
+      "notificationTitle": "{{brand}} ricorda",
       "frequency": {
         "daily": "Ogni giorno",
         "twiceWeekly": "Due volte a settimana (Lun, Gio)",
@@ -140,6 +140,15 @@
         "5": "Gio",
         "6": "Ven",
         "7": "Sab"
+      },
+      "weekdaysShort": {
+        "1": "D",
+        "2": "L",
+        "3": "M",
+        "4": "M",
+        "5": "G",
+        "6": "V",
+        "7": "S"
       }
     },
     "search": {
@@ -299,6 +308,8 @@
     "inputPlaceholder": "Aggiungi ingredienti (es. zucca, ceci)",
     "addBtn": "Aggiungi",
     "suggestions": "Suggerimenti:",
+    "addAllSuggestions_one": "Aggiungi tutti i {{count}} suggerimenti",
+    "addAllSuggestions_other": "Aggiungi tutti i {{count}} suggerimenti",
     "inYourPantry": "Nel tuo frigo ({{count}}):",
     "clearAll": "Svuota tutto",
     "quickIngredients": "Ingredienti rapidi:",
@@ -317,7 +328,7 @@
     "addedToShopping_other": "{{count}} ingredienti aggiunti alla Spesa!"
   },
   "planner": {
-    "title": "Meal Planner",
+    "title": "Pianificazione",
     "mealsCount": "{{count}}/{{max}} pasti",
     "prevWeek": "Settimana precedente",
     "nextWeek": "Settimana successiva",
@@ -507,6 +518,27 @@
     "makeVegetarian": "Rendi vegetariana",
     "regenerateVariant": "Rigenera variante (AI)",
     "deleteVariant": "Elimina variante",
+    "deleteRecipe": "Elimina ricetta",
+    "deleteChecking": "Controllo dati collegati…",
+    "deleteConfirmTitle": "Eliminare questa ricetta?",
+    "deleteConfirmBody": "L'eliminazione di {{title}} è irreversibile. Verranno rimossi anche i riferimenti dipendenti elencati qui sotto.",
+    "deleteConfirm": "Elimina definitivamente",
+    "deleteImpactTitle": "Verranno rimossi o aggiornati anche:",
+    "deleteImpact": {
+      "recipes_one": "{{count}} ricetta",
+      "recipes_other": "{{count}} ricette",
+      "variants_one": "{{count}} variante",
+      "variants_other": "{{count}} varianti",
+      "plannedMeals_one": "{{count}} pasto pianificato",
+      "plannedMeals_other": "{{count}} pasti pianificati",
+      "favorites_one": "{{count}} preferito",
+      "favorites_other": "{{count}} preferiti",
+      "notes_one": "{{count}} nota personale",
+      "notes_other": "{{count}} note personali",
+      "shoppingItems_one": "{{count}} voce della spesa (conservata senza collegamento alla ricetta)",
+      "shoppingItems_other": "{{count}} voci della spesa (conservate senza collegamento alla ricetta)",
+      "noReferences": "Nessun altro dato collegato oltre alla ricetta e alle eventuali varianti."
+    },
     "variantActions": "Azioni variante",
     "confirmVariantTitle": "Generare la variante {{diet}}?",
     "confirmVariantBody": "La generazione può richiedere qualche minuto. Al termine si aprirà una schermata di revisione per confermare la variante. L'originale resta invariata.",
@@ -527,6 +559,9 @@
     "titleWithServings": "{{title}} ({{servings}} porz.)",
     "noteSaved": "Salvata",
     "noteSavedToast": "Nota personale salvata!",
+    "deleteNote": "Elimina Nota",
+    "noteDeleted": "Eliminata",
+    "noteDeletedToast": "Nota personale eliminata.",
     "openingTelegram": "Apertura Telegram in corso...",
     "openingWhatsApp": "Apertura WhatsApp in corso...",
     "copiedToClipboard": "Ricetta copiata negli appunti!",
@@ -680,7 +715,11 @@
       },
       "backup": {
         "title": "Backup",
-        "description": "Esporta o ripristina un backup completo"
+        "description": "Esporta un backup completo o scegli le sezioni da salvare"
+      },
+      "restore": {
+        "title": "Ripristino",
+        "description": "Importa un backup o un file JSON e scegli quali sezioni ripristinare"
       },
       "ai": {
         "title": "Impostazioni AI",
@@ -729,8 +768,9 @@
     "theme_system": "Sistema",
     "resetData": "Cancella tutti i dati",
     "resetDataTitle": "Cancellare tutti i dati?",
+    "resetDataConfirmTitle": "Eliminare tutti i dati?",
     "resetDataBody": "Vengono eliminati ricette, pianificazione, lista della spesa, preferenze e chiavi AI. L'operazione non si può annullare.",
-    "resetDataConfirm": "Cancella",
+    "resetDataConfirm": "Elimina",
     "resetDataDone": "Dati cancellati. Chiudi e riapri l'app."
   },
   "outOfHome": {
@@ -789,8 +829,97 @@
       "import": "Importa voci da file"
     }
   },
+  "backup": {
+    "title": "Backup",
+    "fullTitle": "Backup totale",
+    "fullBody": "Il backup include chiavi IA, connessione al DB e token di sessione dell'account. Chiunque ottenga il file potrebbe usarli per accedere ai relativi servizi: conservalo in modo sicuro e condividilo solo se necessario.",
+    "fullExport": "Crea backup totale",
+    "modularTitle": "Backup modulare",
+    "modularBody": "Scegli quali sezioni esportare. Utile per condividere ricette, prodotti, preferiti e spesa omettendo chiavi IA e account.",
+    "selectAll": "Seleziona tutto",
+    "deselectAll": "Deseleziona tutto",
+    "modularExport": "Esporta selezionati ({{count}})",
+    "modularExported": "Backup modulare creato ({{count}} sezioni)",
+    "importTitle": "Importa da file JSON",
+    "importBody": "Seleziona un backup totale, un backup modulare oppure un qualsiasi JSON esportato dalle sezioni dedicate (ricette, ingredienti, piatti pronti, fuori casa, DB).",
+    "pickFile": "Seleziona file JSON",
+    "detectedKind": "File rilevato: {{kind}}",
+    "importWarning": "Ricette e prodotti vengono aggiunti o aggiornati. Planner, spesa, preferiti e impostazioni selezionati sostituiscono quelli attuali.",
+    "importConfirm": "Importa selezionati ({{count}})",
+    "working": "Operazione in corso…",
+    "progress": {
+      "completed": "completata",
+      "current": "in corso",
+      "pending": "da importare"
+    },
+    "importCompleted": "Importazione completata: {{details}}",
+    "kind": {
+      "backup": "Backup totale",
+      "modularBackup": "Backup modulare",
+      "recipes": "Ricettario",
+      "ingredients": "Ingredienti",
+      "readyMeals": "Piatti pronti",
+      "outOfHome": "Fuori casa",
+      "dbConnection": "Connessione DB"
+    },
+    "modules": {
+      "recipes": {
+        "title": "Ricettario",
+        "description": "Tutte le ricette e le varianti"
+      },
+      "products": {
+        "title": "Prodotti",
+        "description": "Ingredienti, piatti pronti, fuori casa e prodotti non alimentari"
+      },
+      "favorites": {
+        "title": "Preferiti e note",
+        "description": "Ricette preferite e note personali"
+      },
+      "shoppingList": {
+        "title": "Lista della spesa",
+        "description": "Articoli attualmente nella lista"
+      },
+      "planner": {
+        "title": "Pianificazione",
+        "description": "Pasti pianificati nel calendario"
+      },
+      "settings": {
+        "title": "Impostazioni",
+        "description": "Tema, lingua, interfaccia, preferenze planner e promemoria"
+      },
+      "aiSettings": {
+        "title": "Impostazioni IA",
+        "description": "Provider, modelli e chiavi API"
+      },
+      "dbConnection": {
+        "title": "Connessione al DB",
+        "description": "URL e chiave del progetto Supabase"
+      },
+      "accountSync": {
+        "title": "Account e sincronizzazione",
+        "description": "Sessione account e stato della sincronizzazione"
+      }
+    },
+    "summary": {
+      "recipes": "{{count}} ricette",
+      "products": "{{count}} prodotti",
+      "favorites": "{{count}} preferiti",
+      "shoppingList": "{{count}} articoli spesa",
+      "planner": "{{count}} pasti planner ({{dropped}} scartati)",
+      "settings": "impostazioni",
+      "aiSettings": "impostazioni IA",
+      "dbConnection": "connessione DB",
+      "accountSync": "account e sync"
+    }
+  },
+  "restore": {
+    "title": "Ripristino da file",
+    "importTitle": "Importa da file JSON",
+    "importBody": "Seleziona un backup totale, un backup modulare oppure un JSON esportato dal ricettario o da altre sezioni dell'app.",
+    "importWarning": "Le ricette con ID già presenti chiedono se sovrascriverle o mantenerle. Le altre sezioni selezionate sostituiscono i dati corrispondenti."
+  },
   "recipeBook": {
-    "checking": "Controllo {{total}} ricette…",
+    "checking": "Controllate {{done}} su {{total}} ricette…",
     "progress": "Processate {{done}} su {{total}}",
     "unresolved": {
       "title": "Ingredienti non riconosciuti",
@@ -3039,6 +3168,7 @@
     "signOut": "Esci dall’account",
     "readyHint": "Famiglia pronta. Attiva la sincronizzazione per collegare i dati di questo dispositivo.",
     "activate": "Attiva sincronizzazione",
+    "activating": "Attivazione…",
     "activatedOk": "Sincronizzazione attivata.",
     "createInvite": "Crea codice invito",
     "deactivate": "Disattiva sincronizzazione",
@@ -3117,7 +3247,8 @@
     "deferred": "{{count}} elementi in attesa di un riferimento (ricetta o ingrediente) che questo dispositivo non ha ancora.",
     "loading": "Caricamento…",
     "retry": "Riprova",
-    "showDeferred": "Mostra dettagli"
+    "showDeferred": "Mostra dettagli",
+    "hideDeferred": "Nascondi dettagli"
   },
   "reengagement": {
     "settings": {
@@ -3127,22 +3258,22 @@
       "daysOption_one": "{{count}} giorno",
       "daysOption_other": "{{count}} giorni"
     },
-    "title": "Notifiche dell’app",
-    "channel": "Ritorni in app",
+    "title": "{{brand}} ti cerca",
+    "channel": "Ritorno in app",
     "hook0": "Ehilà? Che ne dici di aggiungere qualcosa alla lista della spesa?",
     "hook1": "Digiuno prolungato? Ho ottime ricette che aspettano solo te.",
-    "hook2": "Il frigo ti manda un messaggio: \"portami qualcosa di buono\".",
-    "hook3": "Ehi, {{food}} sarebbe perfetto per la prossima cena. Passi a fare un giro?",
+    "hook2": "Il tuo frigo ti manda un messaggio: \"portami qualcosa di buono\".",
+    "hook3": "Ehi, la combo {{food}} sarebbe perfetta per la prossima cena vero?",
     "hook4": "Il planner ha qualche buco. Facciamo due conti?",
     "hook5": "Qualcuno ha detto pasta? Apri l'app e scopriamo cosa cucinare.",
-    "hook6": "Stavo pensando: {{food}}, sì o no?",
+    "hook6": "Ehi cucciolo di Tofu! Stavo pensando: che ne pensi di {{food}}?",
     "hook7": "C'è una ricetta nuova che ti aspetta. Giusto il tempo di un caffè.",
-    "hook8": "Il carrello è vuoto e la fame no. Si può rimediare.",
-    "hook9": "Sono passati un po' di giorni. {{food}} ti aspetta nella lista?",
+    "hook8": "Il carrello è vuoto ma la fame non manca. Si può rimediare.",
+    "hook9": "Sono passati un po' di giorni. {{food}} aspettano solo di essere pianificati.",
     "food0": "Nutella e tonno",
     "food1": "peperoncino e panna montata",
     "food2": "cioccolato e tabasco",
-    "food3": "lenticchie decorticate e tofu affumicato",
+    "food3": "lenticchie e marmellata di prugne",
     "food4": "ananas e prosciutto cotto",
     "food5": "yogurt e cipolla",
     "food6": "marmellata e salsiccia",

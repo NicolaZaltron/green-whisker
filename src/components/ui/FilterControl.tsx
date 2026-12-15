@@ -9,12 +9,10 @@ import { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-export interface FilterControlProps {
+interface FilterControlBaseProps {
   title: string;
   icon: IconName;
   options: SegmentedOption[];
-  value: string;
-  onChange: (key: string) => void;
   accessibilityLabel: string;
   /** Filter id used for the bookmark (the pin state lives in the caller) */
   pinKey?: string;
@@ -27,20 +25,35 @@ export interface FilterControlProps {
   mode?: 'section' | 'bar';
 }
 
+export interface FilterControlProps extends FilterControlBaseProps {
+  multiple?: boolean;
+  value: string | string[];
+  onChange: ((key: string) => void) | ((keys: string[]) => void);
+}
+
 // One filter, rendered as a modal section or as a bare bar, with the same options and callbacks
-export function FilterControl({
-  title, icon: iconName, options, value, onChange, accessibilityLabel,
-  pinKey, pinned = false, onTogglePin, pinAccessibilityLabel, mode = 'section',
-}: FilterControlProps) {
+export function FilterControl(props: FilterControlProps) {
+  const {
+    title, icon: iconName, options, accessibilityLabel,
+    pinKey, pinned = false, onTogglePin, pinAccessibilityLabel, mode = 'section',
+  } = props;
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  const control = (
+  const control = props.multiple ? (
+    <SegmentedControl
+      multiple
+      accessibilityLabel={accessibilityLabel}
+      options={options}
+      values={Array.isArray(props.value) ? props.value : []}
+      onChange={props.onChange as (keys: string[]) => void}
+    />
+  ) : (
     <SegmentedControl
       accessibilityLabel={accessibilityLabel}
       options={options}
-      value={value}
-      onChange={onChange}
+      value={Array.isArray(props.value) ? '' : props.value}
+      onChange={props.onChange as (key: string) => void}
     />
   );
   if (mode === 'bar') return control;

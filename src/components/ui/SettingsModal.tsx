@@ -5,14 +5,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon, space, text } from '../../theme/tokens';
-import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { clearAISettings } from '../../services/settingsService';
 import { resetAllData } from '../../db/database';
-import { exportBackupFile, pickBackup, restoreBackup, type BackupData } from '../../services/backupService';
 import { SheetModal } from '../SheetModal';
 import { RecipeBookModal } from '../RecipeBookModal';
 import IngredientsModal from '../IngredientsModal';
-import { TransferModal } from '../TransferModal';
+import { BackupModal } from '../BackupModal';
+import { RestoreModal } from '../RestoreModal';
 import { AISettingsSection } from '../AISettingsModal';
 import { SyncAccountSection } from '../SyncAccountSection';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -39,7 +38,6 @@ interface SettingsModalProps {
 export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsModalProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { reloadPins } = useUiPreferences();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const notifyChanged = () => onRecipesChanged?.();
 
@@ -53,10 +51,8 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
   const [plannerPrefs, setPlannerPrefs] = useState<PlannerPreferences | null>(null);
   const [remindersOpen, setRemindersOpen] = useState(false);
   const reminders = useReminders();
-  const [transfer, setTransfer] = useState<'backup' | null>(null);
-  // Backup read from a file, waiting for the restore confirmation, and the result of the last restore
-  const [pendingRestore, setPendingRestore] = useState<BackupData | null>(null);
-  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
 
   const runReset = async () => {
     try {
@@ -107,7 +103,8 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
             <View style={styles.list}>
               {renderRow('book-outline', t('menu.row.recipeBook.title'), t('menu.row.recipeBook.description'), () => setPanel('recipeBook'))}
               {renderRow('nutrition-outline', t('menu.row.ingredients.title'), t('menu.row.ingredients.description'), () => setPanel('ingredients'))}
-              {renderRow('cloud-upload-outline', t('menu.row.backup.title'), t('menu.row.backup.description'), () => { setBackupNotice(null); setTransfer('backup'); })}
+              {renderRow('download-outline', t('menu.row.backup.title'), t('menu.row.backup.description'), () => setBackupOpen(true))}
+              {renderRow('cloud-download-outline', t('menu.row.restore.title'), t('menu.row.restore.description'), () => setRestoreOpen(true))}
             </View>
           </View>
 
@@ -169,7 +166,7 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
           visible={resetState === 'confirm'}
           variant="destructive"
           icon="trash-outline"
-          title={t('menu.resetDataTitle')}
+          title={t('menu.resetDataConfirmTitle')}
           body={t('menu.resetDataBody')}
           confirmLabel={t('menu.resetDataConfirm')}
           onConfirm={runReset}
@@ -185,48 +182,8 @@ export function SettingsModal({ visible, onClose, onRecipesChanged }: SettingsMo
           onConfirm={() => setResetState(null)}
           onCancel={() => setResetState(null)}
         />
-        <TransferModal
-          visible={transfer === 'backup'}
-          kind="backup"
-          notice={backupNotice}
-          onClose={() => setTransfer(null)}
-          onExport={async () => t('transfer.backupExported', { count: await exportBackupFile() })}
-          onImport={async () => {
-            const data = await pickBackup();
-            if (!data) return null;
-            // The restore replaces data: it starts only after the confirmation
-            setTransfer(null);
-            setPendingRestore(data);
-            return null;
-          }}
-        />
-        <ConfirmDialog
-          visible={pendingRestore !== null}
-          icon="cloud-upload-outline"
-          title={t('transfer.restoreTitle')}
-          body={t('transfer.restoreBody')}
-          confirmLabel={t('transfer.restoreConfirm')}
-          onConfirm={async () => {
-            const data = pendingRestore;
-            setPendingRestore(null);
-            if (!data) return;
-            try {
-              const summary = await restoreBackup(data);
-              reloadPins();
-              setBackupNotice(t('transfer.restored', {
-                recipes: summary.recipes,
-                ingredients: summary.ingredients,
-                entries: summary.plannerEntries,
-                dropped: summary.droppedPlannerEntries,
-              }));
-            } catch (e) {
-              console.warn('Ripristino backup fallito', e);
-              setBackupNotice(t('transfer.failed'));
-            }
-            setTransfer('backup');
-          }}
-          onCancel={() => setPendingRestore(null)}
-        />
+        <BackupModal visible={backupOpen} onClose={() => setBackupOpen(false)} />
+        <RestoreModal visible={restoreOpen} onClose={() => setRestoreOpen(false)} onDataChanged={notifyChanged} />
       </View>
     </SheetModal>
   );

@@ -68,7 +68,7 @@ export const PlannerRegenModal: React.FC<PlannerPlanModalProps> = ({
       : t('planner.planModal.complete');
   const confirm = () => onConfirm(isEmpty ? false : isFull, scope);
   const extraAction = !isEmpty && !isFull
-    ? { label: t('planner.planModal.regenerate'), onPress: () => onConfirm(true, scope), variant: 'secondary' as const }
+    ? { label: t('planner.planModal.regenerate'), onPress: () => onConfirm(true, scope), variant: 'primary' as const }
     : undefined;
 
   return (

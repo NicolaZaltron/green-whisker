@@ -80,7 +80,7 @@ export function TransferModal({ visible, kind, exportCount, onExport, onImport, 
           <Text style={styles.message}>{message.text}</Text>
         ))}
 
-        <Button label={t('common.close')} onPress={onClose} size="L" variant="ghost" />
+        <Button label={t('common.close')} onPress={onClose} size="M" variant="ghost" />
       </View>
     </SheetModal>
   );

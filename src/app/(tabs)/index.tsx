@@ -25,7 +25,7 @@ import { searchRecipes, AdvancedFilterOptions } from '../../services/searchServi
 import { DEFAULT_RECIPE_SORT, sortRecipes, type RecipeSort } from '../../utils/recipeSort';
 import { useFavorites } from '../../context/FavoritesContext';
 import { useTranslation } from 'react-i18next';
-import { useShareIntent } from 'expo-share-intent';
+import { useShareIntentContext } from 'expo-share-intent';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -36,29 +36,17 @@ import { Spinner } from '../../components/ui/Spinner';
 import { elevation, radius, space, text, icon } from '../../theme/tokens';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { FilterControl } from '../../components/ui/FilterControl';
-import { ALL_OPTION, createFilterDefs, isAllOption, type FilterDef } from '../../constants/filters';
+import { ALL_OPTION, createFilterDefs, subcategoriesOfCategories, type FilterDef } from '../../constants/filters';
 
 // Options of the advanced filters (value null = no filter)
 const MAX_TIME_OPTIONS = [{ value: null }, { value: 20 }, { value: 35 }, { value: 50 }] as const;
-const DIFFICULTY_OPTIONS = [
-  { value: null, labelKey: 'explore.advanced.all' },
-  { value: 'Facile', labelKey: 'explore.advanced.difficultyLevel.easy' },
-  { value: 'Media', labelKey: 'explore.advanced.difficultyLevel.medium' },
-  { value: 'Difficile', labelKey: 'explore.advanced.difficultyLevel.hard' },
-] as const;
 // Known error codes from the variant service, mapped to translation keys
 const VARIANT_ERROR_KEYS: Record<string, string> = {
   recipe_not_found: 'variants.recipeNotFound',
+  ai_high_demand: 'recipeImporter.aiHighDemand',
 };
 // AI service unavailable (HTTP 503 in the error message)
 const isServiceUnavailable = (message?: string) => !!message && /\b503\b/.test(message);
-const FEATURE_OPTIONS = [
-  { value: null, labelKey: 'explore.advanced.all' },
-  { value: 'Senza Glutine', labelKey: 'explore.filters.glutenFree' },
-  { value: 'Al forno', labelKey: 'explore.filters.baked' },
-  { value: 'Senza cottura', labelKey: 'explore.advanced.noCooking' },
-] as const;
-
 const ORIGIN_OPTIONS: { labelKey: string; value: RecipeOrigin }[] = [
   { labelKey: 'explore.advanced.originOptions.ai', value: 'ai' },
   { labelKey: 'explore.advanced.originOptions.ai_variant', value: 'ai_variant' },
@@ -80,8 +68,8 @@ export default function ExploreScreen() {
   const [viewMode, setViewMode] = useState<'catalog' | 'pantry'>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
   const { pinnedFilters, setPinned } = useUiPreferences();
-  const [selectedCategory, setSelectedCategory] = useState(ALL_OPTION);
-  const [selectedSubCategory, setSelectedSubCategory] = useState(ALL_OPTION);
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeSummary | null>(null);
   const [showMagicImporter, setShowMagicImporter] = useState(false);
   // Link received from Android sharing, passed to the importer
@@ -92,19 +80,19 @@ export default function ExploreScreen() {
   // Variant being generated: the button in the card shows the spinner
   const [variantError, setVariantError] = useState<string | null>(null);
   const [generating, setGenerating] = useState<{ baseId: string; diet: VariantDiet } | null>(null);
-  const [dietFilter, setDietFilter] = useState<DietFilter>(ALL_OPTION);
+  const [dietFilter, setDietFilter] = useState<DietFilter[]>([]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [originFilter, setOriginFilter] = useState<'all' | RecipeOrigin>(ALL_OPTION);
-  const [sourceFilter, setSourceFilter] = useState<string>(ALL_OPTION);
-  const [seasonFilter, setSeasonFilter] = useState<string>(ALL_OPTION);
-  const [mealSlotFilter, setMealSlotFilter] = useState<'all' | 'pranzo_cena' | 'colazione' | 'spuntino'>(ALL_OPTION);
+  const [originFilter, setOriginFilter] = useState<RecipeOrigin[]>([]);
+  const [sourceFilter, setSourceFilter] = useState<string[]>([]);
+  const [seasonFilter, setSeasonFilter] = useState<string[]>([]);
+  const [mealSlotFilter, setMealSlotFilter] = useState<('pranzo_cena' | 'colazione' | 'spuntino')[]>([]);
   // The catalog is shared with the other screens: its version changes on every modification
   const catalogVersion = useCatalogVersion();
 
-  // Text shared from other apps: opens the importer with the first link found
-  const { shareIntent, resetShareIntent } = useShareIntent();
+  // Text or JSON file shared from other apps: opens the importer or RestoreModal directly
+  const { shareIntent, resetShareIntent } = useShareIntentContext();
   const sharedText = shareIntent?.text ?? null;
-  // Text already processed: avoids reopening the importer on every render
+  // Already processed: avoids reopening the same share
   const [handledShareText, setHandledShareText] = useState<string | null>(null);
   if (sharedText && sharedText !== handledShareText) {
     setHandledShareText(sharedText);
@@ -157,24 +145,22 @@ export default function ExploreScreen() {
   const [recipeSort, setRecipeSort] = useState<RecipeSort>(DEFAULT_RECIPE_SORT);
   const [filters, setFilters] = useState<AdvancedFilterOptions>({
     maxMinutes: null,
-    difficolta: null,
-    tag: null,
-    sottocategoria: null,
+    difficolta: [],
+    tag: [],
   });
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
     if (filters.maxMinutes) count++;
-    if (filters.difficolta) count++;
-    if (filters.tag) count++;
-    if (filters.sottocategoria && !isAllOption(filters.sottocategoria)) count++;
-    if (selectedCategory !== ALL_OPTION) count++;
-    if (selectedSubCategory !== ALL_OPTION) count++;
-    if (dietFilter !== ALL_OPTION) count++;
-    if (originFilter !== ALL_OPTION) count++;
-    if (sourceFilter !== ALL_OPTION) count++;
-    if (seasonFilter !== ALL_OPTION) count++;
-    if (mealSlotFilter !== ALL_OPTION) count++;
+    if (filters.difficolta?.length) count++;
+    if (filters.tag?.length) count++;
+    if (selectedCategory.length) count++;
+    if (selectedSubCategory.length) count++;
+    if (dietFilter.length) count++;
+    if (originFilter.length) count++;
+    if (sourceFilter.length) count++;
+    if (seasonFilter.length) count++;
+    if (mealSlotFilter.length) count++;
     if (favoritesOnly) count++;
     return count;
   }, [filters, selectedCategory, selectedSubCategory, dietFilter, originFilter, sourceFilter, seasonFilter, mealSlotFilter, favoritesOnly]);
@@ -182,23 +168,23 @@ export default function ExploreScreen() {
   const handleResetFilters = () => {
     setFilters({
       maxMinutes: null,
-      difficolta: null,
-      tag: null,
-      sottocategoria: null,
+      difficolta: [],
+      tag: [],
     });
-    setSelectedCategory(ALL_OPTION);
-    setSelectedSubCategory(ALL_OPTION);
-    setDietFilter(ALL_OPTION);
-    setOriginFilter(ALL_OPTION);
-    setSourceFilter(ALL_OPTION);
-    setSeasonFilter(ALL_OPTION);
-    setMealSlotFilter(ALL_OPTION);
+    setSelectedCategory([]);
+    setSelectedSubCategory([]);
+    setDietFilter([]);
+    setOriginFilter([]);
+    setSourceFilter([]);
+    setSeasonFilter([]);
+    setMealSlotFilter([]);
     setFavoritesOnly(false);
   };
 
-  const handleSelectCategory = (cat: string) => {
-    setSelectedCategory(cat);
-    setSelectedSubCategory(ALL_OPTION);
+  const handleSelectCategory = (categories: string[]) => {
+    setSelectedCategory(categories);
+    const availableSubcategories = new Set(subcategoriesOfCategories(categories).filter(key => key !== ALL_OPTION));
+    setSelectedSubCategory(current => current.filter(key => availableSubcategories.has(key)));
   };
 
   // Single filter config: modal sections and pinned home bars come from it
@@ -209,45 +195,46 @@ export default function ExploreScreen() {
     mealSlotFilter,
     favoritesFilter: favoritesOnly ? 'favorites' : ALL_OPTION,
     maxMinutesFilter: filters.maxMinutes === null ? ALL_OPTION : String(filters.maxMinutes),
-    difficultyFilter: filters.difficolta ? String(filters.difficolta) : ALL_OPTION,
+    difficultyFilter: Array.isArray(filters.difficolta) ? filters.difficolta : filters.difficolta ? [filters.difficolta] : [],
     originFilter,
     originOptions: availableOrigins.map(opt => ({ key: opt.value, label: t(opt.labelKey) })),
     sourceFilter,
     sourceOptions: availableSources.map(src => ({ key: src, label: src })),
     seasonFilter,
-    featuresFilter: filters.tag ? String(filters.tag) : ALL_OPTION,
+    featuresFilter: Array.isArray(filters.tag) ? filters.tag : filters.tag ? [filters.tag] : [],
     onSelectCategory: handleSelectCategory,
     onSelectSubCategory: setSelectedSubCategory,
-    onSelectDiet: key => setDietFilter(key as DietFilter),
-    onSelectMealSlot: key => setMealSlotFilter(key as typeof mealSlotFilter),
+    onSelectDiet: keys => setDietFilter(keys as DietFilter[]),
+    onSelectMealSlot: keys => setMealSlotFilter(keys as typeof mealSlotFilter),
     onSelectFavorites: key => setFavoritesOnly(key === 'favorites'),
     onSelectMaxMinutes: key => setFilters(prev => ({ ...prev, maxMinutes: MAX_TIME_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value ?? null })),
-    onSelectDifficulty: key => setFilters(prev => ({ ...prev, difficolta: DIFFICULTY_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value as any })),
-    onSelectOrigin: key => setOriginFilter(key as typeof originFilter),
-    onSelectSource: key => setSourceFilter(key),
-    onSelectSeason: key => setSeasonFilter(key),
-    onSelectFeatures: key => setFilters(prev => ({ ...prev, tag: FEATURE_OPTIONS.find(o => String(o.value ?? ALL_OPTION) === key)?.value ?? null })),
+    onSelectDifficulty: keys => setFilters(prev => ({ ...prev, difficolta: keys as ('Facile' | 'Media' | 'Difficile')[] })),
+    onSelectOrigin: keys => setOriginFilter(keys as RecipeOrigin[]),
+    onSelectSource: setSourceFilter,
+    onSelectSeason: setSeasonFilter,
+    onSelectFeatures: keys => setFilters(prev => ({ ...prev, tag: keys })),
   }, t), [selectedCategory, selectedSubCategory, dietFilter, mealSlotFilter, favoritesOnly, filters.maxMinutes, filters.difficolta, originFilter, availableOrigins, sourceFilter, availableSources, seasonFilter, filters.tag, t]);
   const filterDef = (id: string) => filterDefs.find(def => def.id === id)!;
 
-  const renderFilter = (def: FilterDef, mode: 'section' | 'bar') => (
-    <FilterControl
-      mode={mode}
-      title={t(def.titleKey)}
-      icon={def.icon}
-      options={def.options}
-      value={def.value}
-      onChange={def.onChange}
-      accessibilityLabel={t(mode === 'bar' ? def.barLabelKey : def.titleKey)}
-      pinKey={def.pinnable ? def.id : undefined}
-      pinned={!!pinnedFilters[def.id]}
-      onTogglePin={def.pinnable ? id => setPinned(id, !pinnedFilters[id]) : undefined}
-      pinAccessibilityLabel={def.pinLabelKey && def.unpinLabelKey ? t(pinnedFilters[def.id] ? def.unpinLabelKey : def.pinLabelKey) : undefined}
-    />
-  );
+  const renderFilter = (def: FilterDef, mode: 'section' | 'bar') => {
+    const shared = {
+      mode,
+      title: t(def.titleKey),
+      icon: def.icon,
+      options: def.options,
+      accessibilityLabel: t(mode === 'bar' ? def.barLabelKey : def.titleKey),
+      pinKey: def.pinnable ? def.id : undefined,
+      pinned: !!pinnedFilters[def.id],
+      onTogglePin: def.pinnable ? (id: string) => setPinned(id, !pinnedFilters[id]) : undefined,
+      pinAccessibilityLabel: def.pinLabelKey && def.unpinLabelKey ? t(pinnedFilters[def.id] ? def.unpinLabelKey : def.pinLabelKey) : undefined,
+    };
+    return <FilterControl {...shared} multiple={def.multiple} value={def.value} onChange={def.onChange} />;
+  };
 
-  // Debounced search query for butter-smooth typing on mobile
-  const debouncedQuery = useDebounce(searchQuery, 150);
+  // Wait until typing pauses before running the catalog search on mobile.
+  const debouncedQuery = useDebounce(searchQuery, 500);
+
+  const activeFavoriteFilter = favoritesOnly ? isFavorite : null;
 
   // Defer the inputs, not only the rendered list: Fuse and the filters themselves run over the catalog.
   const recipeFilterRequest = useMemo(() => ({
@@ -264,7 +251,7 @@ export default function ExploreScreen() {
     variantsByBase,
     recipeSort,
     favoritesOnly,
-    isFavorite,
+    isFavorite: activeFavoriteFilter,
   }), [
     debouncedQuery,
     selectedCategory,
@@ -279,7 +266,7 @@ export default function ExploreScreen() {
     variantsByBase,
     recipeSort,
     favoritesOnly,
-    isFavorite,
+    activeFavoriteFilter,
   ]);
   const deferredFilterRequest = useDeferredValue(recipeFilterRequest);
 
@@ -301,22 +288,22 @@ export default function ExploreScreen() {
     } = deferredFilterRequest;
     const combinedFilters: AdvancedFilterOptions = {
       ...requestedFilters,
-      sottocategoria: subcategory !== ALL_OPTION ? subcategory : (requestedFilters.sottocategoria || null),
-      mealSlot: requestedMealSlot !== ALL_OPTION ? requestedMealSlot as AdvancedFilterOptions['mealSlot'] : null,
+      sottocategoria: subcategory.length > 0 ? subcategory : null,
+      mealSlot: requestedMealSlot.length > 0 ? requestedMealSlot as AdvancedFilterOptions['mealSlot'] : null,
     };
     const matched = searchRecipes(query, category, combinedFilters)
-      .filter(r => requestedOrigin === ALL_OPTION || (r.origin ?? 'file') === requestedOrigin)
-      .filter(r => requestedSource === ALL_OPTION || r.source === requestedSource)
-      .filter(r => requestedSeason === ALL_OPTION || (Array.isArray(r.seasons) && r.seasons.includes(requestedSeason as any)))
+      .filter(r => requestedOrigin.length === 0 || requestedOrigin.includes(r.origin ?? 'file'))
+      .filter(r => requestedSource.length === 0 || requestedSource.includes(r.source))
+      .filter(r => requestedSeason.length === 0 || (Array.isArray(r.seasons) && r.seasons.some(season => requestedSeason.includes(season))))
       .filter(r => matchesDiet(r, requestedVariants.get(r.id) ?? [], requestedDiet))
-      .filter(r => !requestedFavoritesOnly || checkFavorite(r.id));
+      .filter(r => !requestedFavoritesOnly || Boolean(checkFavorite?.(r.id)));
     // While searching the results keep the relevance order; otherwise the chosen order applies
     return query.trim() ? matched : sortRecipes(matched, requestedSort);
   }, [deferredFilterRequest]);
 
   // Filtering and rendering update at lower priority, so selectors remain responsive on large catalogs.
   const deferredRecipes = filteredRecipes;
-  const listLoading = deferredFilterRequest !== recipeFilterRequest;
+  const listLoading = searchQuery !== debouncedQuery || deferredFilterRequest !== recipeFilterRequest;
 
   // Responsive column count calculation
   const numColumns = useMemo(() => {
@@ -675,7 +662,7 @@ export default function ExploreScreen() {
 
         {variantBusy && (
           <View style={styles.busyOverlay} pointerEvents="none">
-            <Spinner size="large" />
+            <Spinner size="large" icon="brand" />
             <Text style={styles.busyText}>{t('explore.variantGenerating')}</Text>
           </View>
         )}

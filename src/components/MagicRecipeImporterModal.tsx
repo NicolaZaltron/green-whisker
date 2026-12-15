@@ -46,7 +46,7 @@ import { AppTextField } from './ui/AppTextField';
 import { Select } from './ui/Select';
 import { SHOPPING_UNITS, sortUnitOptions } from '../constants/shoppingUnits';
 import { unitCount, unitLabel } from '../constants/simpleTags';
-import { parseQuantity } from '../utils/servingsScaler';
+import { ingredientItemText, parseQuantity } from '../utils/servingsScaler';
 import { QB_UNIT } from '../utils/importResolution';
 import { Button } from './ui/Button';
 import { CircleButton } from './ui/CircleButton';
@@ -293,7 +293,7 @@ export function MagicRecipeImporterModal({
     setCapturedPages(prev => prev.filter((_, i) => i !== index));
   }
 
-  async function handleStartParsing() {
+  async function handleStartParsing(additionalInstructions = '', currentRecipe?: Recipe) {
     if (activeTab === 'text' && !inputText.trim()) {
       setErrorMsg(t('recipeImporter.enterTextOrLink'));
       return;
@@ -328,8 +328,11 @@ export function MagicRecipeImporterModal({
               uri: p.uri
             }))
           : undefined,
+        additionalInstructions,
+        currentRecipe,
       });
 
+      setRetryInstructions('');
       loadRecipeIntoForm(recipe, activeTab === 'photo' && capturedPages[0] ? capturedPages[0].uri : '');
     } catch (e: any) {
       if (isAiHighDemand(e.message)) {
@@ -370,68 +373,70 @@ export function MagicRecipeImporterModal({
     );
   }
 
+  function buildRecipeFromForm(): Recipe | null {
+    if (!parsedRecipe) return null;
+
+    const items = draftRowsToItems(editIngredients);
+    const steps = editInstructions
+      .split('\n')
+      .map(s => s.trim().replace(/^[-*•]\s*|^\d+[\.\)]\s*/, ''))
+      .filter(Boolean);
+    const tips = editTips
+      .split('\n')
+      .map(tip => tip.trim().replace(/^[-*•]\s*|^\d+[\.\)]\s*/, ''))
+      .filter(Boolean);
+    const servings = parseInt(editServings, 10) || 4;
+    const totalMinutes = parseInt(editTotalTime, 10) || 30;
+    const macroCategory = (editCategory as MacroCategory) || 'MACRO_PRIMI_E_CEREALI';
+    const category = editSubCategory || (RECIPE_TAXONOMY[macroCategory]?.[0] || 'CAT_PRIMI_PIATTI');
+
+    return {
+      ...parsedRecipe,
+      title: editTitle.trim(),
+      category,
+      macro_category: macroCategory,
+      subcategory: category,
+      recommended_slot: editSlot as any,
+      servings,
+      servings_text: `${servings} porzioni`,
+      difficulty: editDifficulty,
+      image: isBlockedImage(editImageUrl.trim()) ? '' : editImageUrl.trim(),
+      source: editSource.trim() || parsedRecipe.source || '',
+      times: {
+        total_minutes: totalMinutes,
+        prep_time: `${Math.round(totalMinutes * 0.4)} minuti`,
+        cook_time: `${Math.round(totalMinutes * 0.6)} minuti`,
+        display_time: `Prep: ${Math.round(totalMinutes * 0.4)} min, Cottura: ${Math.round(totalMinutes * 0.6)} min`
+      },
+      ingredients: items.map(item => ingredientItemText(item)),
+      detailed_ingredients: items,
+      instructions: steps,
+      tips,
+      // Keeps the recipe tags, replacing the category one (e.g. after a category change)
+      tags: [...(parsedRecipe.tags ?? []).filter(tag => tag !== '100% Vegetale' && !tag.startsWith('CAT_')), ...(editDiet === 'vegan' ? ['100% Vegetale'] : []), category],
+      diet: editDiet,
+      diet_source: dietChosenByHand ? 'manual' : 'auto',
+      seasons: editSeasons,
+      protein_group: parsedRecipe.protein_group || 'legumi_interi',
+      carb_family: parsedRecipe.carb_family || 'pasta',
+      veggie_color: parsedRecipe.veggie_color || 'green',
+      is_complete_plate: parsedRecipe.is_complete_plate ?? true,
+    };
+  }
+
   async function handleSaveRecipe() {
     if (!editTitle.trim()) {
       Alert.alert(t('recipeImporter.attentionTitle'), t('recipeImporter.titleEmpty'));
       return;
     }
 
-    const items = draftRowsToItems(editIngredients);
-    const ings = items.map(item => item.text);
+    const finalRecipe = buildRecipeFromForm();
+    if (!finalRecipe) return;
 
-    if (items.length === 0) {
+    if (!finalRecipe.detailed_ingredients?.length) {
       Alert.alert(t('recipeImporter.attentionTitle'), t('recipeImporter.ingredientRequired'));
       return;
     }
-
-    const steps = editInstructions
-      .split('\n')
-      .map(s => s.trim().replace(/^[-*•]\s*|^\d+[\.\)]\s*/, ''))
-      .filter(Boolean);
-
-    const tips = editTips
-      .split('\n')
-      .map(t => t.trim().replace(/^[-*•]\s*|^\d+[\.\)]\s*/, ''))
-      .filter(Boolean);
-
-    const porz = parseInt(editServings, 10) || 4;
-    const totTime = parseInt(editTotalTime, 10) || 30;
-
-    const chosenMacro = (editCategory as MacroCategory) || 'MACRO_PRIMI_E_CEREALI';
-    const chosenCat = editSubCategory || (RECIPE_TAXONOMY[chosenMacro]?.[0] || 'CAT_PRIMI_PIATTI');
-
-    const finalRecipe: Recipe = {
-      ...parsedRecipe!,
-      title: editTitle.trim(),
-      category: chosenCat,
-      macro_category: chosenMacro,
-      subcategory: chosenCat,
-      recommended_slot: editSlot as any,
-      servings: porz,
-      servings_text: `${porz} porzioni`,
-      difficulty: editDifficulty,
-      image: isBlockedImage(editImageUrl.trim()) ? '' : editImageUrl.trim(),
-      source: editSource.trim() || parsedRecipe?.source || '',
-      times: {
-        total_minutes: totTime,
-        prep_time: `${Math.round(totTime * 0.4)} minuti`,
-        cook_time: `${Math.round(totTime * 0.6)} minuti`,
-        display_time: `Prep: ${Math.round(totTime * 0.4)} min, Cottura: ${Math.round(totTime * 0.6)} min`
-      },
-      ingredients: ings,
-      detailed_ingredients: items,
-      instructions: steps,
-      tips: tips,
-      // Keeps the recipe tags, replacing the category one (e.g. after a category change)
-      tags: [...(parsedRecipe?.tags ?? []).filter(tag => tag !== '100% Vegetale' && !tag.startsWith('CAT_')), ...(editDiet === 'vegan' ? ['100% Vegetale'] : []), chosenCat],
-      diet: editDiet,
-      diet_source: dietChosenByHand ? 'manual' : 'auto',
-      seasons: editSeasons,
-      protein_group: parsedRecipe?.protein_group || 'legumi_interi',
-      carb_family: parsedRecipe?.carb_family || 'pasta',
-      veggie_color: parsedRecipe?.veggie_color || 'green',
-      is_complete_plate: parsedRecipe?.is_complete_plate ?? true,
-    };
 
     let unresolved: UnresolvedIngredient[];
     try {
@@ -453,7 +458,7 @@ export function MagicRecipeImporterModal({
     try {
       // Rename choices (picker or fallback modal) rewrite the recipe lines with the database name
       const renamed = applyRenameChoices(recipeToSave.detailed_ingredients ?? [], choices, await knownIngredients());
-      const lines = renamed.map(item => item.text);
+      const lines = renamed.map(item => ingredientItemText(item));
       const finalRecipe: Recipe = {
         ...recipeToSave,
         detailed_ingredients: renamed,
@@ -466,6 +471,7 @@ export function MagicRecipeImporterModal({
         return;
       }
       // An edit of an existing recipe keeps origin and creation date
+      // eslint-disable-next-line react-hooks/purity -- this runs from the explicit save handler.
       const now = Date.now();
       // Recipe and links in a single transaction
       const record: Recipe = {
@@ -488,11 +494,15 @@ export function MagicRecipeImporterModal({
   }
 
   async function handleRetry() {
-    if (!review) return;
+    if (!review && (!parsedRecipe || editingRecipe)) return;
     setRetrying(true);
     try {
-      await review.onRetry(retryInstructions.trim());
-      setRetryInstructions('');
+      if (review) {
+        await review.onRetry(retryInstructions.trim());
+        setRetryInstructions('');
+      } else {
+        await handleStartParsing(retryInstructions.trim(), buildRecipeFromForm() ?? undefined);
+      }
     } catch (e: any) {
       Alert.alert(t('recipeImporter.errorTitle'), e.message || t('recipeImporter.retryError'));
     } finally {
@@ -515,6 +525,7 @@ export function MagicRecipeImporterModal({
     setEditImageUrl('');
     setImageLoadError(false);
     setErrorMsg(null);
+    setRetryInstructions('');
   }
 
   // Edit or review: prefills the form with the received recipe (once per object)
@@ -557,7 +568,7 @@ export function MagicRecipeImporterModal({
 
           {!parsedRecipe ? (
             // INPUT SCREEN
-            <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={[styles.scrollContent, styles.inputScrollContent]} keyboardShouldPersistTaps="handled">
               {/* Tab Selector */}
               <View style={styles.tabBar}>
                 <SegmentedControl
@@ -585,13 +596,6 @@ export function MagicRecipeImporterModal({
                     <View style={styles.sectionTitleWrap}>
                       <SectionTitle title={t('recipeImporter.pasteTextTitle')} subtitle={t('recipeImporter.pasteHint')} />
                     </View>
-                    <Button
-                      variant="secondary"
-                      size="M"
-                      icon="clipboard-outline"
-                      label={t('recipeImporter.paste')}
-                      onPress={handlePasteFromClipboard}
-                    />
                   </View>
                   <AppTextField
                     style={styles.textAreaField}
@@ -601,6 +605,15 @@ export function MagicRecipeImporterModal({
                     value={inputText}
                     onChangeText={setInputText}
                   />
+                  <View style={styles.pasteAction}>
+                    <Button
+                      variant="secondary"
+                      size="M"
+                      icon="clipboard-outline"
+                      label={t('recipeImporter.paste')}
+                      onPress={handlePasteFromClipboard}
+                    />
+                  </View>
                 </Card>
               )}
 
@@ -760,7 +773,7 @@ export function MagicRecipeImporterModal({
                       ? t('recipeImporter.extractFromPages', { count: capturedPages.length })
                       : t('recipeImporter.extractRecipe')
                 }
-                onPress={handleStartParsing}
+                onPress={() => handleStartParsing()}
                 disabled={loading}
               />
             </ScrollView>
@@ -1098,14 +1111,15 @@ export function MagicRecipeImporterModal({
                 />
               </View>
 
-              {review && (
+              {(review || (parsedRecipe && !editingRecipe)) && (
                 <View style={styles.fieldGroup}>
-                  {review.recipe.needs_review ? (
+                  {review?.recipe.needs_review ? (
                     <View style={styles.reviewWarning}>
                       <InlineNotice tone="caution" text={t('recipeImporter.needsReviewWarning')} />
                     </View>
                   ) : null}
                   <View style={styles.retrySection}>
+                    {!review && errorMsg ? <InlineNotice tone="danger" icon="alert-circle" text={errorMsg} /> : null}
                     <Text style={styles.fieldLabel}>{t('recipeImporter.retryInstructions')}</Text>
                     <AppTextField
                       onFocus={onFieldFocus}
@@ -1119,9 +1133,9 @@ export function MagicRecipeImporterModal({
                       variant="secondary"
                       size="L"
                       icon="refresh"
-                      label={retrying ? t('recipeImporter.generating') : t('recipeImporter.retry')}
+                      label={retrying || loading ? t('recipeImporter.generating') : t('recipeImporter.retry')}
                       onPress={handleRetry}
-                      disabled={retrying}
+                      disabled={retrying || loading}
                     />
                   </View>
                 </View>
@@ -1135,7 +1149,7 @@ export function MagicRecipeImporterModal({
                   <View style={styles.buttonFill}>
                     <Button
                       variant="secondary"
-                      size="M"
+                      size="XL"
                       icon="trash-outline"
                       label={t('recipeImporter.discard')}
                       onPress={discardReview}
@@ -1146,6 +1160,7 @@ export function MagicRecipeImporterModal({
                     <Button
                       variant="secondary"
                       size="M"
+                      height="L"
                       icon="arrow-back"
                       label={t('recipeImporter.restart')}
                       onPress={handleReset}
@@ -1157,9 +1172,11 @@ export function MagicRecipeImporterModal({
                   <Button
                     variant="primary"
                     size="M"
+                    height="L"
                     icon="checkmark-circle"
                     label={review ? t('recipeImporter.saveVariant') : wantedVariants.length > 0 && !editingRecipe ? t('recipeImporter.saveAndCheckVariants') : t('recipeImporter.saveToRecipeBook')}
                     onPress={handleSaveRecipe}
+                    disabled={loading || retrying}
                   />
                 </View>
               </View>
@@ -1208,6 +1225,9 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     padding: 18,
     paddingBottom: 40,
   },
+  inputScrollContent: {
+    paddingTop: space.none,
+  },
   tabBar: {
     marginBottom: space.xxxl,
   },
@@ -1224,6 +1244,7 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: space.sm,
   },
+  pasteAction: { alignItems: 'flex-end', marginTop: space.md },
   sectionTitleWrap: { flex: 1, marginRight: space.md },
   reviewWarning: { marginBottom: space.xl },
   retrySection: {
@@ -1316,7 +1337,7 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     fontWeight: '500',
   },
   dietCard: {
-    marginTop: space.xxxl,
+    // The preceding input card already provides the vertical separation.
     marginBottom: space.xxxl,
   },
   dietRow: {

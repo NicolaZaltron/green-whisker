@@ -13,6 +13,7 @@ export interface ConfirmDialogProps {
   title: string;
   body: string;
   confirmLabel: string;
+  confirmLoading?: boolean;
   /** Without cancelLabel the dialog is a message with one button. */
   cancelLabel?: string;
   onConfirm: () => void;
@@ -24,9 +25,9 @@ export interface ConfirmDialogProps {
   /** Optional content between the text and the actions. */
   children?: React.ReactNode;
   /** Optional second action under the confirm one (same variant unless set). */
-  extraAction?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost' };
+  extraAction?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; size?: 'M' | 'L' | 'XL' };
   /** Further actions shown below the optional second action. */
-  additionalActions?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost' }[];
+  additionalActions?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; size?: 'M' | 'L' | 'XL' }[];
 }
 
 // Confirmation: title, text, actions. Built on CenterDialog (tap outside or back cancels)
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  confirmLoading = false,
   cancelLabel,
   onConfirm,
   onCancel,
@@ -61,12 +63,12 @@ export function ConfirmDialog({
         <Text style={styles.body}>{body}</Text>
         {children}
         <View style={styles.actions}>
-          <Button label={confirmLabel} onPress={onConfirm} size="L" variant={confirmVariant} />
+          <Button label={confirmLabel} onPress={onConfirm} size="L" variant={confirmVariant} loading={confirmLoading} />
           {extraAction ? (
             <Button
               label={extraAction.label}
               onPress={extraAction.onPress}
-              size="L"
+              size={extraAction.size ?? 'L'}
               variant={extraAction.variant ?? confirmVariant}
             />
           ) : null}
@@ -75,7 +77,7 @@ export function ConfirmDialog({
               key={`${action.label}-${index}`}
               label={action.label}
               onPress={action.onPress}
-              size="L"
+              size={action.size ?? 'L'}
               variant={action.variant ?? confirmVariant}
             />
           ))}

@@ -175,9 +175,13 @@ export async function planCatalogUpsert(recipes: Recipe[], mode: 'overwrite' | '
 }
 
 /** Writes the recipes to the web catalog (localStorage): one read and one write. */
-export async function writeCatalogRecipesWeb(toWrite: Recipe[]): Promise<void> {
+export async function writeCatalogRecipesWeb(toWrite: Recipe[], onRecipe?: (done: number) => void): Promise<void> {
   const byId = new Map(getWebData<Recipe[]>(WEB_STORAGE_KEYS.CATALOG, []).map(r => [r.id, r]));
-  toWrite.forEach(r => byId.set(r.id, r));
+  for (const [index, recipe] of toWrite.entries()) {
+    byId.set(recipe.id, recipe);
+    onRecipe?.(index + 1);
+    if (onRecipe && (index + 1) % 10 === 0) await yieldToEventLoop();
+  }
   setWebData(WEB_STORAGE_KEYS.CATALOG, Array.from(byId.values()));
 }
 
@@ -238,8 +242,8 @@ export async function upsertCatalogRecipes(recipes: Recipe[], mode: 'overwrite' 
 }
 
 /**
- * Removes from the planner, favorites and notes the recipes deleted from the catalog.
- * The shopping list is not touched: it already keeps the ingredient text.
+ * Removes dependent planner, favorite, note and ingredient-link records. Shopping items keep their
+ * ingredient text but lose the reference to the deleted recipe.
  */
 export async function removeRecipeReferences(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
@@ -254,10 +258,19 @@ export async function removeRecipeReferences(ids: string[]): Promise<void> {
     setWebData(WEB_STORAGE_KEYS.PLANNER, plans
       .filter(p => !p.recipe_id || !gone.has(p.recipe_id)));
     setWebData(WEB_STORAGE_KEYS.RECIPE_INGREDIENTS, getWebData<any[]>(WEB_STORAGE_KEYS.RECIPE_INGREDIENTS, []).filter(r => !gone.has(r.recipe_id)));
+    const shoppingItems = getWebData<any[]>(WEB_STORAGE_KEYS.SHOPPING, []);
+    setWebData(WEB_STORAGE_KEYS.SHOPPING, shoppingItems.map(item => gone.has(item.recipe_id)
+      ? { ...item, recipe_id: undefined, recipe_title: undefined }
+      : item));
     return;
   }
 
-  // Native: the foreign keys (ON DELETE CASCADE) already remove favorites, notes, planned entries and links
+  // Native: foreign keys already remove favorites, notes, planned entries and recipe ingredient links.
+  const placeholders = ids.map(() => '?').join(',');
+  await runWrite(() => getDatabase().runAsync(
+    `UPDATE shopping_item SET recipe_id = NULL, recipe_title = NULL WHERE recipe_id IN (${placeholders})`,
+    ids,
+  ));
 }
 
 /**

@@ -10,7 +10,7 @@ export interface PerformanceSpan {
 let nextSpanId = 0;
 
 function writePerformanceLog(scope: string, event: string, details: PerformanceDetails): void {
-  if (!__DEV__) return;
+  if (process.env.EXPO_PUBLIC_VERBOSE_LOGGING !== 'true') return;
   console.info('[performance]', JSON.stringify({
     scope,
     event,

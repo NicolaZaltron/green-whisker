@@ -1,5 +1,5 @@
 import '../utils/devWarnings';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
 import { Stack, SplashScreen, ThemeProvider as NavThemeProvider, DefaultTheme } from 'expo-router';
 import type { Theme } from 'expo-router';
@@ -15,6 +15,9 @@ import { cleanupRecipesV1 } from '../services/recipeCleanupService';
 import { seedOutOfHomeOptions } from '../services/outOfHomeService';
 import { rescheduleAllReminders } from '../services/notificationsService';
 import { startSyncScheduler } from '../services/syncScheduler';
+import { clearIncomingImportUri, getIncomingImportUri, setIncomingImportUri, subscribeIncomingImport } from '../services/incomingImport';
+import { RestoreModal } from '../components/RestoreModal';
+import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 
 import { FavoritesProvider } from '../context/FavoritesContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
@@ -25,6 +28,11 @@ import { restoreSavedLanguage } from '../i18n';
 import { logPerformanceEvent, measurePerformance, startPerformanceSpan } from '../utils/performanceLogging';
 import { useTranslation } from 'react-i18next';
 import { cardRadius, display, elevation, icon, radius, space, text } from '../theme/tokens';
+// Metro resolves this optional module to the profile loader or the no-op stock fallback.
+// eslint-disable-next-line import/no-unresolved
+import { preloadBrandIcon } from '@rebrand/BrandIcon';
+
+void preloadBrandIcon('outline');
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -33,6 +41,51 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function ThemedStatusBar() {
   const { isDark } = useTheme();
   return <StatusBar style={isDark ? 'light' : 'dark'} />;
+}
+
+// Opens RestoreModal directly when a JSON file is opened via Android "Open with" or Share sheet
+function IncomingImportHost() {
+  const [modalVisible, setModalVisible] = useState(() => Boolean(getIncomingImportUri()));
+  const [importUri, setImportUri] = useState<string | null>(() => getIncomingImportUri());
+  const { shareIntent, resetShareIntent } = useShareIntentContext();
+  const sharedJsonPath = shareIntent?.files?.find(
+    file => file.mimeType === 'application/json' || file.fileName?.toLowerCase().endsWith('.json'),
+  )?.path;
+  const handledShareFileRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!sharedJsonPath) {
+      handledShareFileRef.current = null;
+      return;
+    }
+    if (sharedJsonPath === handledShareFileRef.current) return;
+    handledShareFileRef.current = sharedJsonPath;
+    setIncomingImportUri(sharedJsonPath);
+    resetShareIntent();
+  }, [sharedJsonPath, resetShareIntent]);
+
+  useEffect(() => {
+    return subscribeIncomingImport(uri => {
+      setImportUri(uri);
+      setModalVisible(true);
+    });
+  }, []);
+
+  return (
+    <RestoreModal
+      visible={modalVisible}
+      initialImportUri={importUri}
+      onInitialImportConsumed={() => {
+        clearIncomingImportUri();
+        setImportUri(null);
+      }}
+      onClose={() => {
+        clearIncomingImportUri();
+        setImportUri(null);
+        setModalVisible(false);
+      }}
+    />
+  );
 }
 
 // Navigation theme from the chosen palette, so scenes and tab bar do not follow the system scheme
@@ -190,20 +243,23 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-       <UiPreferencesProvider>
-        <ThemedStatusBar />
-        <FavoritesProvider>
-          <ThemedNavigation>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            </Stack>
-          </ThemedNavigation>
-        </FavoritesProvider>
-       </UiPreferencesProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <ShareIntentProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <UiPreferencesProvider>
+            <ThemedStatusBar />
+            <FavoritesProvider>
+              <ThemedNavigation>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                </Stack>
+                <IncomingImportHost />
+              </ThemedNavigation>
+            </FavoritesProvider>
+          </UiPreferencesProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </ShareIntentProvider>
   );
 }
 

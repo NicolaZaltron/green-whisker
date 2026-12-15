@@ -10,7 +10,7 @@ export interface FilterOptionDef {
   label: string;
 }
 
-export interface FilterDef {
+interface FilterDefBase {
   /** Also the key of the pin in the pinnedFilters map */
   id: string;
   titleKey: string;
@@ -18,39 +18,43 @@ export interface FilterDef {
   barLabelKey: string;
   icon: IconName;
   options: FilterOptionDef[];
-  value: string;
-  onChange: (key: string) => void;
   /** Shows the bookmark and allows the bar in the home */
   pinnable: boolean;
   pinLabelKey?: string;
   unpinLabelKey?: string;
 }
 
+export interface FilterDef extends FilterDefBase {
+  multiple?: boolean;
+  value: string | string[];
+  onChange: ((key: string) => void) | ((keys: string[]) => void);
+}
+
 export interface FilterState {
-  selectedCategory: string;
-  selectedSubCategory: string;
-  dietFilter: string;
-  mealSlotFilter: string;
+  selectedCategory: string[];
+  selectedSubCategory: string[];
+  dietFilter: string[];
+  mealSlotFilter: string[];
   favoritesFilter?: string;
   maxMinutesFilter?: string;
-  difficultyFilter?: string;
-  originFilter?: string;
+  difficultyFilter?: string[];
+  originFilter?: string[];
   originOptions?: FilterOptionDef[];
-  sourceFilter?: string;
+  sourceFilter?: string[];
   sourceOptions?: FilterOptionDef[];
-  seasonFilter?: string;
-  featuresFilter?: string;
-  onSelectCategory: (key: string) => void;
-  onSelectSubCategory: (key: string) => void;
-  onSelectDiet: (key: string) => void;
-  onSelectMealSlot: (key: string) => void;
+  seasonFilter?: string[];
+  featuresFilter?: string[];
+  onSelectCategory: (keys: string[]) => void;
+  onSelectSubCategory: (keys: string[]) => void;
+  onSelectDiet: (keys: string[]) => void;
+  onSelectMealSlot: (keys: string[]) => void;
   onSelectFavorites?: (key: string) => void;
   onSelectMaxMinutes?: (key: string) => void;
-  onSelectDifficulty?: (key: string) => void;
-  onSelectOrigin?: (key: string) => void;
-  onSelectSource?: (key: string) => void;
-  onSelectSeason?: (key: string) => void;
-  onSelectFeatures?: (key: string) => void;
+  onSelectDifficulty?: (keys: string[]) => void;
+  onSelectOrigin?: (keys: string[]) => void;
+  onSelectSource?: (keys: string[]) => void;
+  onSelectSeason?: (keys: string[]) => void;
+  onSelectFeatures?: (keys: string[]) => void;
 }
 
 // Single key of the "all" option of every selector (labels are translated in the UI)
@@ -60,11 +64,9 @@ export const isAllOption = (key: string | null | undefined) => key === ALL_OPTIO
 export const ALL_CATEGORIES = ALL_OPTION;
 export const CATEGORIES = [ALL_CATEGORIES, ...MACRO_CATEGORIES];
 
-// With "all" every subcategory is offered (they are unique across macros); empty when the category is unknown
-export function subcategoriesOf(category: string): string[] {
-  if (category === ALL_CATEGORIES) return [ALL_CATEGORIES, ...MACRO_CATEGORIES.flatMap(macro => RECIPE_TAXONOMY[macro])];
-  if (!RECIPE_TAXONOMY[category as MacroCategory]) return [];
-  return [ALL_CATEGORIES, ...RECIPE_TAXONOMY[category as MacroCategory]];
+export function subcategoriesOfCategories(categories: string[]): string[] {
+  const selected = categories.length > 0 ? categories : MACRO_CATEGORIES;
+  return [ALL_CATEGORIES, ...new Set(selected.flatMap(category => RECIPE_TAXONOMY[category as MacroCategory] ?? []))];
 }
 
 /**
@@ -109,6 +111,7 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
       barLabelKey: "explore.categoriesLabel",
       icon: "grid-outline",
       options: CATEGORIES.map(key => ({ key, label: categoryLabel(key) })),
+      multiple: true,
       value: state.selectedCategory,
       onChange: state.onSelectCategory,
       pinnable: true,
@@ -120,8 +123,9 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
       titleKey: "explore.advanced.subcategoryTitle",
       barLabelKey: "explore.subcategoriesLabel",
       icon: "list-outline",
-      // Depends on the selected category: no options hides the filter
-      options: subcategoriesOf(state.selectedCategory).map(key => ({ key, label: categoryLabel(key) })),
+      // Depends on the selected categories: no selection offers every subcategory
+      options: subcategoriesOfCategories(state.selectedCategory).map(key => ({ key, label: categoryLabel(key) })),
+      multiple: true,
       value: state.selectedSubCategory,
       onChange: state.onSelectSubCategory,
       pinnable: true,
@@ -139,6 +143,7 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: "vegetarian", label: t("explore.advanced.dietOptions.vegetarian") },
         { key: "vegan", label: t("explore.advanced.dietOptions.vegan") },
       ],
+      multiple: true,
       value: state.dietFilter,
       onChange: state.onSelectDiet,
       pinnable: true,
@@ -156,6 +161,7 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: "colazione", label: t("explore.advanced.mealSlotOptions.breakfast") },
         { key: "spuntino", label: t("explore.advanced.mealSlotOptions.snack") },
       ],
+      multiple: true,
       value: state.mealSlotFilter,
       onChange: state.onSelectMealSlot,
       pinnable: true,
@@ -190,7 +196,8 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: "Media", label: t("explore.advanced.difficultyLevel.medium") },
         { key: "Difficile", label: t("explore.advanced.difficultyLevel.hard") },
       ],
-      value: state.difficultyFilter ?? ALL_OPTION,
+      multiple: true,
+      value: state.difficultyFilter ?? [],
       onChange: state.onSelectDifficulty,
       pinnable: true,
       pinLabelKey: "explore.advanced.pinDifficulty",
@@ -205,7 +212,8 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: ALL_OPTION, label: t("explore.advanced.all") },
         ...state.originOptions,
       ],
-      value: state.originFilter ?? ALL_OPTION,
+      multiple: true,
+      value: state.originFilter ?? [],
       onChange: state.onSelectOrigin,
       pinnable: true,
       pinLabelKey: "explore.advanced.pinOrigin",
@@ -220,7 +228,8 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: ALL_OPTION, label: t("explore.advanced.all") },
         ...state.sourceOptions,
       ],
-      value: state.sourceFilter ?? ALL_OPTION,
+      multiple: true,
+      value: state.sourceFilter ?? [],
       onChange: state.onSelectSource,
       pinnable: true,
       pinLabelKey: "explore.advanced.pinSource",
@@ -238,7 +247,8 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: "estate", label: t("explore.advanced.seasonEstate") },
         { key: "autunno", label: t("explore.advanced.seasonAutunno") },
       ],
-      value: state.seasonFilter ?? ALL_OPTION,
+      multiple: true,
+      value: state.seasonFilter ?? [],
       onChange: state.onSelectSeason,
       pinnable: true,
       pinLabelKey: "explore.advanced.pinSeason",
@@ -255,7 +265,8 @@ export function createFilterDefs(state: FilterState, t: TFunction): FilterDef[] 
         { key: "Al forno", label: t("explore.filters.baked") },
         { key: "Senza cottura", label: t("explore.advanced.noCooking") },
       ],
-      value: state.featuresFilter ?? ALL_OPTION,
+      multiple: true,
+      value: state.featuresFilter ?? [],
       onChange: state.onSelectFeatures,
       pinnable: true,
       pinLabelKey: "explore.advanced.pinFeatures",

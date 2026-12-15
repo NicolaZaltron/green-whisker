@@ -56,7 +56,7 @@ export function ReminderEditorView({ reminder, isNew, onSave, onDelete, onBack }
     const ordered = [2, 3, 4, 5, 6, 7, 1];
     return ordered.map(d => ({
       key: String(d),
-      label: t(`nutrition.reminders.weekdays.${d}`),
+      label: t(`nutrition.reminders.weekdaysShort.${d}`),
     }));
   }, [t]);
 
@@ -218,7 +218,7 @@ export function ReminderEditorView({ reminder, isNew, onSave, onDelete, onBack }
         <View style={styles.actions}>
           <Button
             variant="primary"
-            size="M"
+            size="L"
             label={t('common.save')}
             disabled={!isFormValid}
             onPress={handleSave}
@@ -226,13 +226,13 @@ export function ReminderEditorView({ reminder, isNew, onSave, onDelete, onBack }
           {!isNew && onDelete ? (
             <Button
               variant="danger"
-              size="M"
+              size="L"
               label={t('nutrition.reminders.delete')}
               onPress={() => setConfirmDeleteOpen(true)}
             />
           ) : null}
           <Button
-            variant="secondary"
+            variant="ghost"
             size="M"
             label={t('common.cancel')}
             onPress={onBack}

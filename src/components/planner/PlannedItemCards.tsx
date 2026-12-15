@@ -149,6 +149,7 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
             onCancel={handleCancelFoodEdit}
             onConfirm={handleSaveFoodEdit}
             confirmLabel={t('planner.saveEdit')}
+            fullWidthActions
             attached
           />
         ) : null}
@@ -182,6 +183,7 @@ export const PlannedItemCard = React.memo(function PlannedItemCard({
           onCancel={handleCancelEdit}
           onConfirm={handleSaveEdit}
           confirmLabel={t('planner.saveEdit')}
+          fullWidthActions
           attached
         />
       ) : null}

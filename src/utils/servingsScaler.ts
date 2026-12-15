@@ -58,17 +58,20 @@ export function unitWordForAmount(unit: string | undefined, amount: number | nul
 export function scaleIngredient(
   amount: number | null | undefined,
   unit: string | undefined,
-  ingredientName: string,
-  rawText: string,
+  ingredientName: string | null | undefined,
+  rawText: string | null | undefined,
   scale: number
 ): ScaledIngredientResult {
-  const cleanName = ingredientName || rawText;
+  const sourceText = typeof rawText === 'string' ? rawText : '';
+  const sourceName = typeof ingredientName === 'string' ? ingredientName : '';
+  const cleanName = sourceName.trim() ? sourceName : sourceText.trim() ? sourceText : '';
+  const hasSourceText = sourceText.trim().length > 0;
 
   // "q.b." = no quantity: never an invented number
   const isQb = /^q\.?\s*b\.?$/i.test((unit || '').trim());
   if (isQb || amount === null || amount === undefined || isNaN(amount) || amount <= 0) {
     return {
-      formattedText: rawText,
+      formattedText: hasSourceText ? sourceText : cleanName,
       scaledAmount: null,
       unit: isQb ? '' : unit || '',
       name: cleanName
@@ -78,7 +81,13 @@ export function scaleIngredient(
   // If the scale is exactly 1, keep the original text, with the unit in the right singular/plural form
   if (scale === 1) {
     const form = unitWordForAmount(unit, amount);
-    const originalText = unit && form !== unit.trim() ? rawText.replace(new RegExp(`\\b${unit.trim()}\\w*`, 'i'), form) : rawText;
+    const trimmedUnit = unit?.trim() ?? '';
+    const escapedUnit = trimmedUnit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const originalText = hasSourceText
+      ? escapedUnit && form !== trimmedUnit
+        ? sourceText.replace(new RegExp(`\\b${escapedUnit}\\w*`, 'i'), form)
+        : sourceText
+      : [formatAmount(amount), form || trimmedUnit, cleanName].filter(Boolean).join(' ');
     return {
       formattedText: originalText,
       scaledAmount: amount,
@@ -130,8 +139,9 @@ export function scaleIngredient(
  * Removes 'q.b.', 'quanto basta' and similar from ingredient texts for the shopping list,
  * returning the clean name of the food (e.g. "Olio evo", "Sale fino", "Pepe").
  */
-export function cleanShoppingIngredientText(text: string, fallbackName?: string): string {
-  if (!text) return fallbackName || '';
+export function cleanShoppingIngredientText(text: string | null | undefined, fallbackName?: string): string {
+  const fallback = typeof fallbackName === 'string' ? fallbackName : '';
+  if (typeof text !== 'string' || !text) return fallback;
 
   let cleaned = text;
 
@@ -182,6 +192,24 @@ export function formatAmount(amount: number): string {
   return amount.toFixed(1).replace('.0', '');
 }
 
+/** Builds the required display text for older/imported structured rows that only have fields. */
+export function ingredientItemText(item: Partial<IngredientItem> | null | undefined): string {
+  if (!item || typeof item !== 'object') return '';
+  const existingText = typeof item.text === 'string' ? item.text : '';
+  if (existingText.trim()) return existingText;
+
+  const name = typeof item.ingredient === 'string' ? item.ingredient.trim() : '';
+  if (!name) return '';
+
+  if (typeof item.amount === 'number' && Number.isFinite(item.amount) && item.amount > 0) {
+    const unit = typeof item.unit === 'string' ? unitWordForAmount(item.unit, item.amount) : '';
+    return [formatAmount(item.amount), unit, name].filter(Boolean).join(' ');
+  }
+
+  const unit = typeof item.unit === 'string' ? item.unit.trim() : '';
+  return /^q\.?\s*b\.?$/i.test(unit) ? `${unit} di ${name}` : name;
+}
+
 /**
  * Splits an ingredient's shopping wording into Name (left) and Quantity (right).
  * Examples:
@@ -191,13 +219,14 @@ export function formatAmount(amount: number): string {
  * - "Olio EVO" -> { displayName: "Olio EVO", displayQuantity: "" }
  */
 export function splitShoppingItemDisplay(
-  ingredientText: string,
+  ingredientText: string | null | undefined,
   fallbackName?: string,
   amount?: number | null,
   unit?: string
 ): { displayName: string; displayQuantity: string } {
   const cleanFallback = (fallbackName || '').trim();
-  const rawText = cleanShoppingIngredientText(ingredientText, cleanFallback).trim();
+  const sourceText = typeof ingredientText === 'string' ? ingredientText : '';
+  const rawText = cleanShoppingIngredientText(sourceText, cleanFallback).trim();
 
   // Exact pattern for real units of measure only (never food words like butter, milk, oil)
   const unitPattern = '(?:g|gr|grammi|grammo|kg|chili|chilo|chilogrammi|ml|millilitri|cl|dl|l|litri|litro|tazzin[oaei]?|tazz[oaei]?|cucchiain[oaei]?|cucchiai[oaei]?|pizzic[oaei]?|spicchi[oaei]?|fogli[oaei]?|fogliolin[oaei]?|rotol[oaei]?|panett[oaei]?|confezion[oaei]?|barattol[oaei]?|vasett[oaei]?|scatolett[oaei]?|lattin[oaei]?|bustin[oaei]?|fett[oaei]?|ciuff[oaei]?|ramett[oaei]?)';
@@ -229,7 +258,7 @@ export function splitShoppingItemDisplay(
 
   // 2. Parse any leading quantity in the original text
   const leadingQtyRegex = new RegExp(`^((?:\\d+(?:[.,]\\d+)?|\\d+/\\d+|½|¼|¾)\\s*(?:${unitPattern}\\.?\\s*(?:e\\s+(?:½|1/2|\\d+)\\s*)?)?)\\s*(?:di\\s+|d')?\\s*(.+)$`, 'i');
-  const match = (ingredientText || rawText).trim().match(leadingQtyRegex);
+  const match = (sourceText || rawText).trim().match(leadingQtyRegex);
   if (match) {
     let qtyPart = match[1].trim();
     qtyPart = qtyPart.replace(/1\/2/g, '½').replace(/1\/4/g, '¼').replace(/3\/4/g, '¾');
@@ -241,7 +270,7 @@ export function splitShoppingItemDisplay(
   }
 
   // 3. "q.b. name" (quanto basta, no quantity): "q.b." on the right, the name on the left
-  const qbMatch = (ingredientText || rawText).trim().match(/^q\.?\s*b\.?\s+(.+)$/i);
+  const qbMatch = (sourceText || rawText).trim().match(/^q\.?\s*b\.?\s+(.+)$/i);
   if (qbMatch) {
     const qbName = cleanShoppingIngredientText(qbMatch[1].trim(), cleanFallback);
     return {
@@ -333,9 +362,18 @@ export function getScalableIngredients(recipe: Recipe): IngredientItem[] {
     return (recipe.ingredients || []).map(text => ingredientItemFromText(text));
   }
 
-  return recipe.detailed_ingredients.map(item => {
-    if (item.amount !== null && item.amount !== undefined) return item;
-    const parsed = ingredientItemFromText(item.text || item.ingredient || '', item.section);
-    return parsed.amount === null ? item : { ...item, amount: parsed.amount, unit: parsed.unit, ingredient: parsed.ingredient };
+  return recipe.detailed_ingredients.filter(item => !!item && typeof item === 'object').map(item => {
+    const text = ingredientItemText(item);
+    const normalized: IngredientItem = {
+      ...item,
+      section: typeof item.section === 'string' && item.section.trim() ? item.section : 'Principale',
+      text,
+      amount: typeof item.amount === 'number' && Number.isFinite(item.amount) ? item.amount : null,
+      unit: typeof item.unit === 'string' ? item.unit : '',
+      ingredient: typeof item.ingredient === 'string' && item.ingredient.trim() ? item.ingredient : text,
+    };
+    if (normalized.amount !== null) return normalized;
+    const parsed = ingredientItemFromText(text || normalized.ingredient, normalized.section);
+    return parsed.amount === null ? normalized : { ...normalized, amount: parsed.amount, unit: parsed.unit, ingredient: parsed.ingredient };
   });
 }

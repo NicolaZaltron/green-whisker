@@ -59,6 +59,9 @@ scripts/test_normalization_rules.js
 # File di lavoro e backup locali (dati di riferimento, bozze, esportazioni): non versionati
 /work/
 
+# Optional local brand profile; standard GitHub checkouts use the base profile
+/assets/rebrand/
+
 # Agent tooling & planning/test/one-off files not needed for the app
 .agents/
 skills-lock.json

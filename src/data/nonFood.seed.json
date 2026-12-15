@@ -506,7 +506,7 @@
     {
         "id": "carta-igienica",
         "name": "Carta igienica",
-        "department": "CAT_SHOPPING_CASA_PULIZIA",
+        "department": "CAT_SHOPPING_IGIENE_PERSONA",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -517,7 +517,7 @@
     {
         "id": "carta-igienica-umidificata",
         "name": "Carta igienica umidificata",
-        "department": "CAT_SHOPPING_CASA_PULIZIA",
+        "department": "CAT_SHOPPING_IGIENE_PERSONA",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -539,7 +539,7 @@
     {
         "id": "fazzoletti-carta",
         "name": "Fazzoletti di carta",
-        "department": "CAT_SHOPPING_CASA_PULIZIA",
+        "department": "CAT_SHOPPING_IGIENE_PERSONA",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -550,7 +550,7 @@
     {
         "id": "fazzoletti-tascabili",
         "name": "Fazzoletti tascabili",
-        "department": "CAT_SHOPPING_CASA_PULIZIA",
+        "department": "CAT_SHOPPING_IGIENE_PERSONA",
         "default_amount": 1,
         "default_unit": "pacchetto",
         "aliases": [
@@ -1356,7 +1356,7 @@
     {
         "id": "carta-igienica-maxi",
         "name": "Carta igienica maxi",
-        "department": "CAT_SHOPPING_CASA_PULIZIA",
+        "department": "CAT_SHOPPING_IGIENE_PERSONA",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -1468,7 +1468,7 @@
     {
         "id": "sapone-mani-ricarica",
         "name": "Sapone mani ricarica",
-        "department": "CAT_SHOPPING_CASA_PULIZIA",
+        "department": "CAT_SHOPPING_IGIENE_PERSONA",
         "default_amount": 1,
         "default_unit": "ricarica",
         "aliases": [
@@ -5440,7 +5440,7 @@
     {
         "id": "pile-ricaricabili-aa",
         "name": "Pile ricaricabili AA",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -5450,7 +5450,7 @@
     {
         "id": "pile-ricaricabili-aaa",
         "name": "Pile ricaricabili AAA",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -5460,7 +5460,7 @@
     {
         "id": "cavo-usb",
         "name": "Cavo USB",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5470,7 +5470,7 @@
     {
         "id": "adattatore-presa",
         "name": "Adattatore presa elettrica",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5480,7 +5480,7 @@
     {
         "id": "multipresa",
         "name": "Multipresa elettrica",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5490,7 +5490,7 @@
     {
         "id": "prolunga-elettrica",
         "name": "Prolunga elettrica",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5500,7 +5500,7 @@
     {
         "id": "nastro-isolante",
         "name": "Nastro isolante",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "rotolo",
         "aliases": [
@@ -5510,7 +5510,7 @@
     {
         "id": "lampada-emergenza",
         "name": "Lampada di emergenza",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5520,7 +5520,7 @@
     {
         "id": "torcia",
         "name": "Torcia elettrica",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5530,7 +5530,7 @@
     {
         "id": "pile-torcia",
         "name": "Batterie per torcia",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [
@@ -5540,7 +5540,7 @@
     {
         "id": "lampada-notturna",
         "name": "Lampada notturna",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "pz",
         "aliases": [
@@ -5550,7 +5550,7 @@
     {
         "id": "candele-emergenza",
         "name": "Candele di emergenza",
-        "department": "CAT_SHOPPING_CUCINA_ACCESSORI",
+        "department": "CAT_SHOPPING_VARIE",
         "default_amount": 1,
         "default_unit": "confezione",
         "aliases": [

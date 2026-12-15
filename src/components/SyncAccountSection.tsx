@@ -75,6 +75,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
   const [deferredList, setDeferredList] = useState<DeferredItem[] | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [activationBusy, setActivationBusy] = useState(false);
 
   // Reloads the state after an action (async, so the state is only set from the promise callback)
   const refresh = () =>
@@ -105,6 +106,18 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
     } finally {
       setBusy(false);
       await refresh();
+    }
+  };
+
+  const handleActivateSync = async () => {
+    setActivationBusy(true);
+    try {
+      await run(async () => {
+        await activateSync();
+        await syncNow('sync_settings');
+      }, t('sync.activatedOk'));
+    } finally {
+      setActivationBusy(false);
     }
   };
 
@@ -205,9 +218,12 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
     try {
       const raw = await pickJsonText();
       if (!raw) return;
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const url = parsed.EXPO_PUBLIC_SUPABASE_URL ?? parsed.supabaseUrl ?? parsed.url;
-      const key = parsed.EXPO_PUBLIC_SUPABASE_KEY ?? parsed.supabaseKey ?? parsed.key ?? parsed.anonKey;
+      const parsed = JSON.parse(raw) as Record<string, any>;
+      const backupConfig = typeof parsed.format === 'string' && parsed.format.endsWith('/backup')
+        ? parsed.data?.settings?.supabaseConfig
+        : null;
+      const url = backupConfig?.url ?? parsed.EXPO_PUBLIC_SUPABASE_URL ?? parsed.supabaseUrl ?? parsed.url;
+      const key = backupConfig?.key ?? parsed.EXPO_PUBLIC_SUPABASE_KEY ?? parsed.supabaseKey ?? parsed.key ?? parsed.anonKey;
       if (typeof url !== 'string' || !url.trim() || typeof key !== 'string' || !key.trim()) {
         setMessage(t('sync.importConfigInvalid'));
         return;
@@ -296,6 +312,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
 
   // ----- Signed in: account, household and sync groups -----
   const hasHousehold = !!householdId;
+  const deferredDetailsVisible = (deferredList?.length ?? 0) > 0;
   const ownerlessHousehold = hasHousehold && state.role === 'member' && !membersLoading && !membersError && !members.some(member => member.role === 'owner');
   return (
     <View>
@@ -308,7 +325,8 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
         <Button
           label={t('sync.signOut')}
           icon="log-out-outline"
-          variant="secondary"
+          variant="danger"
+          size="L"
           disabled={busy}
           onPress={() => setConfirmation('signOut')}
         />
@@ -368,6 +386,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
               <Button
                 label={t('sync.createInvite')}
                 variant="secondary"
+                size="L"
                 disabled={busy}
                 onPress={() => run(async () => {
                   setInviteCode(await createInviteCode(householdId as string));
@@ -410,7 +429,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                 {!renameOpen ? (
                   <Button
                     label={t('sync.renameHousehold')}
-                    icon="pencil-outline"
+                    size="L"
                     variant="secondary"
                     disabled={busy}
                     onPress={() => { setRenameDraft(state.householdName ?? ''); setRenameOpen(true); }}
@@ -496,6 +515,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
               <Button
                 label={t('sync.leaveHousehold')}
                 icon="exit-outline"
+                size="L"
                 variant="secondary"
                 disabled={busy}
                 onPress={() => { setManageHouseholdOpen(false); setConfirmation('leave'); }}
@@ -504,6 +524,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                 <Button
                   label={t('sync.deleteHousehold')}
                   icon="trash-outline"
+                  size="L"
                   variant="danger"
                   disabled={busy}
                   onPress={() => { setManageHouseholdOpen(false); setConfirmation('delete'); }}
@@ -521,31 +542,45 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
             <Text style={styles.body}>{t(state.enabled ? 'sync.syncOn' : 'sync.syncOff')}</Text>
             {state.enabled && <Text style={styles.hint}>{lastRunText(t)}</Text>}
             {state.enabled && state.deferred > 0 && <Text style={styles.hint}>{t('sync.deferred', { count: state.deferred })}</Text>}
-            {state.enabled && state.deferred > 0 && (
-              <Button
-                label={t('sync.showDeferred')}
-                variant="secondary"
-                disabled={busy}
-                onPress={() => { void getDeferredDetails().then(setDeferredList).catch(() => setDeferredList([])); }}
-              />
-            )}
-            {deferredList && deferredList.map(item => (
-              <Text key={`${item.entity}:${item.rowId}`} style={styles.hint}>
-                {`${item.label}: ${item.missing.length ? 'manca ' + item.missing.join(', ') : 'in attesa di un altro passaggio'}`}
-              </Text>
-            ))}
             <View style={styles.gap} />
             {state.enabled ? (
-              <Button label={t('sync.deactivate')} variant="danger" disabled={busy} onPress={() => run(deactivateSync)} />
+              <Button label={t('sync.deactivate')} size="L" variant="danger" disabled={busy} onPress={() => run(deactivateSync)} />
             ) : (
               <>
                 <Text style={styles.hint}>{t('sync.readyHint')}</Text>
                 <Button
-                  label={t('sync.activate')}
+                  label={t(activationBusy ? 'sync.activating' : 'sync.activate')}
+                  size="L"
                   disabled={busy}
-                  onPress={() => run(async () => { await activateSync(); await syncNow('sync_settings'); }, t('sync.activatedOk'))}
+                  loading={activationBusy}
+                  onPress={() => { void handleActivateSync(); }}
                 />
               </>
+            )}
+            {state.enabled && state.deferred > 0 && (
+              <View style={styles.deferredSection}>
+                <Button
+                  label={t(deferredDetailsVisible ? 'sync.hideDeferred' : 'sync.showDeferred')}
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={() => {
+                    if (deferredDetailsVisible) {
+                      setDeferredList(null);
+                      return;
+                    }
+                    void getDeferredDetails().then(setDeferredList).catch(() => setDeferredList([]));
+                  }}
+                />
+                {deferredDetailsVisible && deferredList && (
+                  <View style={styles.deferredDetails}>
+                    {deferredList.map(item => (
+                      <Text key={`${item.entity}:${item.rowId}`} style={styles.deferredDetail}>
+                        {`${item.label}: ${item.missing.length ? 'manca ' + item.missing.join(', ') : 'in attesa di un altro passaggio'}`}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </View>
             )}
           </View>
         </>
@@ -666,6 +701,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   codePressed: { opacity: 0.7 },
   code: { width: '100%', fontSize: text.heading, fontWeight: '800', color: colors.text, textAlign: 'center', letterSpacing: 3 },
   inviteCopied: { fontSize: text.caption, color: colors.primaryText, textAlign: 'center', marginTop: space.xs },
+  deferredSection: { marginTop: space.lg, gap: space.md },
+  deferredDetails: { gap: space.sm, paddingHorizontal: space.sm },
+  deferredDetail: { fontSize: text.caption, color: colors.textSecondary, lineHeight: 18 },
   message: { fontSize: text.caption, fontWeight: '700', color: colors.primaryText, marginTop: space.md, marginBottom: space.md },
   managePage: { flex: 1, backgroundColor: colors.background },
   manageContent: { padding: space.xxxl, paddingTop: space.md, gap: space.xl, paddingBottom: space.huge },

@@ -6,7 +6,12 @@ import { ingredientItemFromText } from '../utils/servingsScaler';
 import { matchCatalogName } from '../utils/catalogNameMatch';
 import { ALL_SEASONS, inferSeasonsFromTitle, inferSourceFromUrl } from '../utils/recipeMetadata';
 import { isExpiringImageUrl } from '../utils/imageUrl';
-import { buildRecipeRequestPayload, namesAndAliasesFromSeed } from './recipePayload';
+import {
+  buildRecipeRequestPayload,
+  formatAdditionalRecipeInstructions,
+  formatCurrentRecipeDraft,
+  namesAndAliasesFromSeed,
+} from './recipePayload';
 import i18n from '../i18n';
 
 export type AIProvider = 'gemini' | 'openai' | 'claude' | 'openrouter' | 'custom';
@@ -41,9 +46,9 @@ interface ProviderDefaults {
 export const PROVIDER_DEFAULTS: Record<AIProvider, ProviderDefaults> = {
   gemini: {
     label: 'Gemini',
-    model: 'gemini-flash-lite-latest',
-    complexModel: 'gemini-flash-latest',
-    modelPresets: ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-4-hydrogen'],
+    model: 'gemini-4-hydrogen',
+    complexModel: 'gemini-4-hydrogen',
+    modelPresets: ['gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-flash-lite-latest'],
   },
   openai: { label: 'OpenAI', model: 'gpt-4o-mini', complexModel: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1', baseUrlEditable: true },
   // claude-3-5-sonnet-20241022 has been retired by Anthropic: requests with it fail
@@ -473,6 +478,8 @@ export interface RecipeImageInput {
 export interface ParseRecipeInput {
   text?: string;
   url?: string;
+  additionalInstructions?: string;
+  currentRecipe?: Recipe;
   imageBase64?: string;
   imageMimeType?: string;
   images?: RecipeImageInput[];
@@ -705,6 +712,12 @@ async function parseWithOpenAICompatible(input: ParseRecipeInput, config: AIConf
     });
   }
 
+  const draftText = formatCurrentRecipeDraft(input.currentRecipe);
+  if (draftText) userContentParts.push({ type: 'text', text: draftText });
+
+  const additionalInstructionsText = formatAdditionalRecipeInstructions(input.additionalInstructions);
+  if (additionalInstructionsText) userContentParts.push({ type: 'text', text: additionalInstructionsText });
+
   if (input.url) {
     userContentParts.push({
       type: 'text',
@@ -811,6 +824,11 @@ async function parseWithClaude(input: ParseRecipeInput, config: AIConfig): Promi
   let textPrompt = '';
   if (input.text) textPrompt += `Extract and structure the recipe from this text:\n\n${input.text}\n\n`;
   if (input.url) textPrompt += `Extract and structure the recipe from this URL: ${input.url}\n\n`;
+  const draftText = formatCurrentRecipeDraft(input.currentRecipe);
+  if (draftText) textPrompt += `${draftText}\n\n`;
+
+  const additionalInstructionsText = formatAdditionalRecipeInstructions(input.additionalInstructions);
+  if (additionalInstructionsText) textPrompt += `${additionalInstructionsText}\n\n`;
   textPrompt += 'Output ONLY the raw JSON object adhering to the schema.';
 
   userContent.push({ type: 'text', text: textPrompt });
@@ -867,9 +885,11 @@ function parseStructuredIngredients(
   if (items.length === 0) return null;
 
   const detailed = items.map((i: any) => {
-    const amount: number | null = typeof i.amount === 'number' && Number.isFinite(i.amount) ? i.amount : null;
+    const amount: number | null = typeof i.amount === 'number' && Number.isFinite(i.amount) && i.amount > 0 ? i.amount : null;
     const rawUnit = typeof i.unit === 'string' ? i.unit.trim().toLowerCase() : '';
-    const unit = amount !== null && rawUnit !== 'q.b.' && INGREDIENT_UNITS.includes(rawUnit) ? rawUnit : '';
+    const unit = amount === null
+      ? 'q.b.'
+      : (rawUnit !== 'q.b.' && rawUnit !== 'qb' && INGREDIENT_UNITS.includes(rawUnit) ? rawUnit : '');
     const match = matchCatalogName(i.name.trim(), catalogEntries);
     const section = typeof i.section === 'string' && i.section.trim() ? i.section.trim() : 'Principale';
     const text = amount === null

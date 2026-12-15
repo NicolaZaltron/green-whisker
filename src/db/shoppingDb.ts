@@ -33,7 +33,7 @@ export async function getShoppingItems(): Promise<ShoppingItem[]> {
   }
 }
 
-function isNonPurchasableItem(cleanName: string, key: string): boolean {
+export function isNonPurchasableItem(cleanName: string, key: string): boolean {
   if (!cleanName && !key) return true;
   const n = (cleanName || '').toLowerCase().trim();
   const k = (key || '').toLowerCase().trim();
@@ -62,7 +62,7 @@ export async function addShoppingItems(items: {
     .filter(item => {
       const clean = cleanSupermarketIngredientName(item.name || item.ingredientText);
       const key = normalizeIngredientKey(clean);
-      return !isNonPurchasableItem(clean, key);
+      return Boolean(clean || key);
     })
     .map(item => {
       const cleanName = cleanSupermarketIngredientName(item.name || item.ingredientText);
@@ -246,7 +246,7 @@ async function consolidateShoppingListWork(
     const item = unchecked[index];
     const cleanName = cleanSupermarketIngredientName(item.name || item.ingredient_text);
     const baseKey = normalizeIngredientKey(cleanName);
-    if (isNonPurchasableItem(cleanName, baseKey)) {
+    if (!cleanName && !baseKey) {
       continue;
     }
     const rawGroup = unitGroupKey(item.unit);

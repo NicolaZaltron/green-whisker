@@ -51,6 +51,34 @@ const SYNONYM_KEYS = new Map<string, string>(
   Object.entries(SYNONYMS).map(([from, to]) => [normalizeIngredientName(from), normalizeIngredientName(to)])
 );
 
+// Ingredient matching runs once per imported row. Rebuilding this index for every row turns a
+// large recipe import into rows × catalog work; keep one index for each catalog array instead.
+const catalogIndexes = new WeakMap<
+  readonly { name: string; id?: string; aliases?: readonly string[]; aliasesNormalized?: boolean }[],
+  Map<string, { name: string; id?: string }>
+>();
+
+function catalogIndex(
+  catalogEntries: readonly { name: string; id?: string; aliases?: readonly string[]; aliasesNormalized?: boolean }[],
+): Map<string, { name: string; id?: string }> {
+  const cached = catalogIndexes.get(catalogEntries);
+  if (cached) return cached;
+  const index = new Map<string, { name: string; id?: string }>();
+  for (const entry of catalogEntries) {
+    const target = { name: entry.name, id: entry.id };
+    const catalogKey = normalizeIngredientName(entry.name);
+    if (catalogKey && !index.has(catalogKey)) index.set(catalogKey, target);
+    for (const alias of entry.aliases ?? []) {
+      // Database alias columns already contain normalized keys. Normalizing them again can
+      // strip another trailing vowel and make the stored alias impossible to match.
+      const aliasKey = entry.aliasesNormalized ? alias : normalizeIngredientName(alias);
+      if (aliasKey && !index.has(aliasKey)) index.set(aliasKey, target);
+    }
+  }
+  catalogIndexes.set(catalogEntries, index);
+  return index;
+}
+
 function foundMatch(target: { name: string; id?: string }): CatalogNameMatch {
   return target.id ? { name: target.name, matched: true, id: target.id } : { name: target.name, matched: true };
 }
@@ -60,7 +88,7 @@ function foundMatch(target: { name: string; id?: string }): CatalogNameMatch {
 // If catalogEntries contains aliases, those are indexed too for matching.
 export function matchCatalogName(
   name: string,
-  catalogEntries: readonly { name: string; id?: string; aliases?: readonly string[] }[],
+  catalogEntries: readonly { name: string; id?: string; aliases?: readonly string[]; aliasesNormalized?: boolean }[],
 ): CatalogNameMatch {
   const original = typeof name === 'string' ? name : '';
   const key = normalizeIngredientName(original);
@@ -68,24 +96,7 @@ export function matchCatalogName(
     return { name: original, matched: false };
   }
 
-  const index = new Map<string, { name: string; id?: string }>();
-  for (const entry of catalogEntries) {
-    const target = { name: entry.name, id: entry.id };
-    const catalogKey = normalizeIngredientName(entry.name);
-    if (catalogKey && !index.has(catalogKey)) {
-      index.set(catalogKey, target);
-    }
-    // Also add the aliases to the index: normalize them like the catalog names
-    if (Array.isArray(entry.aliases)) {
-      for (const alias of entry.aliases) {
-        const aliasKey = normalizeIngredientName(alias);
-        if (aliasKey && !index.has(aliasKey)) {
-          index.set(aliasKey, target);
-        }
-      }
-    }
-  }
-
+  const index = catalogIndex(catalogEntries);
   const direct = index.get(key);
   if (direct) return foundMatch(direct);
 

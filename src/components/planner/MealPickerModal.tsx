@@ -604,6 +604,7 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
               onCancel={handleCancelPending}
               onConfirm={handleConfirmPending}
               confirmLabel={t('mealPicker.add')}
+              fullWidthActions
             />
           ) : null}
           onStart={handleStartRecipe}
@@ -738,6 +739,7 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
             onCancel={handleCancelPending}
             onConfirm={handleConfirmPending}
             confirmLabel={t('mealPicker.add')}
+            fullWidthActions
           />
           </View>
         )}
@@ -805,8 +807,8 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
               )}
 
               <View style={styles.alertButtons}>
-                <Button size="M" variant="primary" label={t('mealPicker.mealComplete')} onPress={handleClose} />
-                <Button size="M" variant="secondary" label={t('mealPicker.addMore')} onPress={() => { setQuery(''); setAdded(null); }} />
+                <Button size="XL" variant="primary" label={t('mealPicker.mealComplete')} onPress={handleClose} />
+                <Button size="XL" variant="secondary" label={t('mealPicker.addMore')} onPress={() => { setQuery(''); setAdded(null); }} />
               </View>
             </View>
         </SheetModal>

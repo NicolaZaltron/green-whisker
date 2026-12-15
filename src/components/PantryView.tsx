@@ -14,12 +14,12 @@ import { RecipeSummary } from '../types/recipe';
 import { RecipeCard, PantryMatchInfo } from './RecipeCard';
 import { useResponsiveDimensions } from '../hooks/useResponsiveDimensions';
 import {
-  searchPantryRecipes,
   getIngredientSuggestions,
   buildIngredientVocabulary,
   POPULAR_PANTRY_ITEMS,
   IngredientVocabularyItem,
-  PantryMatchResult
+  PantryMatchResult,
+  searchPantryRecipes,
 } from '../services/pantryService';
 import { listIngredients } from '../db/ingredientsDb';
 import { addShoppingItems } from '../db/database';
@@ -35,6 +35,7 @@ import { SegmentedControl } from './ui/SegmentedControl';
 import { Card } from './ui/Card';
 import { ALL_OPTION } from '../constants/filters';
 import { SectionLabel } from './ui/SectionLabel';
+import { Spinner } from './ui/Spinner';
 import { cardRadius, radius, space, text, icon } from '../theme/tokens';
 
 interface PantryViewProps {
@@ -48,8 +49,12 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   const { t } = useTranslation();
   const { width } = useResponsiveDimensions();
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
-  const [inputText, setInputText] = useState('');
   const [assumeStaples, setAssumeStaples] = useState(true);
+  const [allResults, setAllResults] = useState<PantryMatchResult[]>([]);
+  const searchKey = JSON.stringify([selectedIngredients, assumeStaples]);
+  const [completedSearchKey, setCompletedSearchKey] = useState(searchKey);
+  const isMatchingRecipes = completedSearchKey !== searchKey;
+  const [inputText, setInputText] = useState('');
   // The smart pantry banner can be closed; the rest of the page moves up into the freed space
   const [bannerOpen, setBannerOpen] = useState(true);
   const [activeFilter, setActiveFilter] = useState<'all' | 'ready' | 'almost'>(ALL_OPTION);
@@ -77,10 +82,40 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
     return POPULAR_PANTRY_ITEMS.filter(item => !selectedLower.has(item.toLowerCase())).slice(0, 12);
   }, [selectedIngredients]);
 
-  // Execute matching algorithm
-  const allResults = useMemo(() => {
-    return searchPantryRecipes(selectedIngredients, assumeStaples);
-  }, [selectedIngredients, assumeStaples]);
+  // Delay and chunk recipe matching so pantry edits render immediately.
+  useEffect(() => {
+    let cancelled = false;
+    if (selectedIngredients.length === 0) {
+      const timer = setTimeout(() => {
+        if (cancelled) return;
+        setAllResults([]);
+        setCompletedSearchKey(searchKey);
+      }, 0);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }
+
+    const timer = setTimeout(() => {
+      void searchPantryRecipes(selectedIngredients, assumeStaples, () => cancelled)
+        .then(results => {
+          if (cancelled) return;
+          setAllResults(results);
+          setCompletedSearchKey(searchKey);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setAllResults([]);
+          setCompletedSearchKey(searchKey);
+        });
+    }, 100);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [selectedIngredients, assumeStaples, searchKey]);
 
   // Count by category
   const readyCount = useMemo(() => {
@@ -109,14 +144,30 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
     return 1;
   }, [width]);
 
-  const handleAddIngredient = (name: string) => {
+  const handleAddIngredient = (name: string, clearSearch = true) => {
     const clean = name.trim();
     if (!clean) return;
     const exists = selectedIngredients.some(i => i.toLowerCase() === clean.toLowerCase());
     if (!exists) {
       setSelectedIngredients(prev => [...prev, clean]);
     }
-    setInputText('');
+    if (clearSearch) setInputText('');
+  };
+
+  const handleAddAllSuggestions = () => {
+    const suggestionsToAdd = suggestions;
+    if (suggestionsToAdd.length === 0) return;
+
+    setSelectedIngredients(current => {
+      const existing = new Set(current.map(item => item.toLocaleLowerCase()));
+      const additions = suggestionsToAdd.filter(item => {
+        const normalized = item.toLocaleLowerCase();
+        if (existing.has(normalized)) return false;
+        existing.add(normalized);
+        return true;
+      });
+      return additions.length > 0 ? [...current, ...additions] : current;
+    });
   };
 
   const handleRemoveIngredient = (name: string) => {
@@ -234,9 +285,16 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
                   icon="add"
                   label={item}
                   size="M"
-                  onPress={() => handleAddIngredient(item)}
+                  onPress={() => handleAddIngredient(item, false)}
                 />
               ))}
+              <Pill
+                icon="add"
+                label={t('pantry.addAllSuggestions', { count: suggestions.length })}
+                size="M"
+                variant="primary"
+                onPress={handleAddAllSuggestions}
+              />
             </View>
           </View>
         )}
@@ -307,7 +365,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
       </Card>
 
       {/* Results Header & Tabs */}
-      {selectedIngredients.length > 0 && (
+      {selectedIngredients.length > 0 && !isMatchingRecipes && (
         <View style={styles.resultsHeader}>
           <View style={styles.resultsTitleRow}>
             <Text style={styles.resultsCount}>
@@ -340,7 +398,11 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   );
 
   // Empty state element
-  const listEmptyElement = selectedIngredients.length === 0 ? (
+  const listEmptyElement = isMatchingRecipes ? (
+    <View style={styles.matchLoading}>
+      <Spinner size="large" icon="brand" />
+    </View>
+  ) : selectedIngredients.length === 0 ? (
     <Card style={styles.emptyCard}>
       <EmptyState icon="basket-outline" title={t('pantry.emptyTitle')} subtitle={t('pantry.emptySub')} />
     </Card>
@@ -357,7 +419,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
 
       <TabFlatList
         key={`pantry-grid-${numColumns}`}
-        data={filteredResults}
+        data={isMatchingRecipes ? [] : filteredResults}
         keyExtractor={item => item.recipe.id}
         numColumns={numColumns}
         columnWrapperStyle={numColumns > 1 ? { gap: space.xxxl } : undefined}
@@ -497,6 +559,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   resultsHeader: {
     marginBottom: space.xl,
+  },
+  matchLoading: {
+    minHeight: 180,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   resultsTitleRow: {
     flexDirection: 'row',

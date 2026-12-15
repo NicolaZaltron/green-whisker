@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CenterDialog } from '../ui/CenterDialog';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
-import { icon, radius, space, text } from '../../theme/tokens';
+import { space, text } from '../../theme/tokens';
 import type { WeekDayInfo } from '../../services/plannerService';
 import type { MealPlanEntry, RecipeSource } from '../../types/recipe';
 import {
@@ -19,6 +18,7 @@ import { plannedQuantityText } from '../../utils/quantities';
 import { ModalHeader } from '../ui/ModalHeader';
 import { Button } from '../ui/Button';
 import { plannedItemLabel, type DayMealItem } from './PlannedItemCards';
+import { PlannerDayStateButton, PlannerDayStateLegend } from './PlannerDayStateButton';
 
 export interface CopyEntryModalProps {
   visible: boolean;
@@ -127,81 +127,27 @@ export const CopyEntryModal: React.FC<CopyEntryModalProps> = ({ visible, item, d
           onClose={onClose}
           closeLabel={t('common.close')}
         />
-        {meals.map(slot => (
-          <View key={slot} style={styles.meal}>
-            <Text style={styles.mealLabel}>{t('planner.copyEntry.meal', { slot: t(`planner.slots.${slot}`) })}</Text>
-            <View style={styles.daysBar} accessibilityLabel={t('planner.copyEntry.days')}>
-              {days.map(d => {
-                const source = selected.get(dayMealKey(slot, d.dateString));
-                const isPrepare = isRecipe && source === 'prepare';
-                const isReady = isRecipe && source === 'ready';
-                const isSimpleSelected = !isRecipe && !!source;
-                const stateLabel = isPrepare
-                  ? t('planner.recipeSource.prepare')
-                  : isReady
-                    ? t('planner.recipeSource.ready')
-                    : '';
-                return (
-                  <TouchableOpacity
+        {meals.map(slot => {
+          const rowHasSelection = days.some(d => selected.has(dayMealKey(slot, d.dateString)));
+          return (
+            <View key={slot} style={styles.meal}>
+              <Text style={styles.mealLabel}>{t('planner.copyEntry.meal', { slot: t(`planner.slots.${slot}`) })}</Text>
+              <View style={styles.daysBar} accessibilityLabel={t('planner.copyEntry.days')}>
+                {days.map(d => (
+                  <PlannerDayStateButton
                     key={d.dateString}
-                    style={[
-                      styles.dayChip,
-                      d.isToday && !source && styles.dayChipToday,
-                      (isPrepare || isSimpleSelected) && styles.dayChipPrepare,
-                      isReady && styles.dayChipReady,
-                    ]}
+                    day={d}
+                    source={selected.get(dayMealKey(slot, d.dateString))}
+                    isRecipe={isRecipe}
+                    reserveIconSpace={rowHasSelection}
                     onPress={() => cycleDay(slot, d.dateString)}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: !!source }}
-                    accessibilityLabel={stateLabel ? `${d.dayShort} ${d.dayNumber}, ${stateLabel}` : `${d.dayShort} ${d.dayNumber}`}
-                  >
-                    <Text
-                      style={[
-                        styles.dayChipName,
-                        (isPrepare || isSimpleSelected) && styles.dayChipNameOnPrimary,
-                        isReady && styles.dayChipNameReady,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {d.dayShort}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.dayChipNum,
-                        (isPrepare || isSimpleSelected) && styles.dayChipNumOnPrimary,
-                        isReady && styles.dayChipNumReady,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {d.dayNumber}
-                    </Text>
-                    <View style={styles.iconSlot}>
-                      {isPrepare && <Ionicons name="flame-outline" size={icon.sm} color={colors.onPrimary} />}
-                      {isReady && <Ionicons name="bag-check-outline" size={icon.sm} color={colors.primaryText} />}
-                      {isSimpleSelected && <Ionicons name="checkmark" size={icon.sm} color={colors.onPrimary} />}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        ))}
-        {isRecipe && (
-          <View style={styles.legendBlock}>
-            <View style={styles.legend}>
-              <View style={styles.legendItem}>
-                <Ionicons name="flame-outline" size={icon.xs} color={colors.primaryText} />
-                <Text style={styles.legendText}>{t('planner.recipeSource.prepare')}</Text>
-              </View>
-              <View style={styles.legendItem}>
-                <Ionicons name="bag-check-outline" size={icon.xs} color={colors.textSecondary} />
-                <Text style={styles.legendText}>{t('planner.recipeSource.ready')}</Text>
+                  />
+                ))}
               </View>
             </View>
-            <Text style={styles.tapHint}>{t('planner.copyEntry.tapHint')}</Text>
-          </View>
-        )}
+          );
+        })}
+        {isRecipe && <PlannerDayStateLegend />}
         <View style={styles.buttons}>
           <Button size="M" variant="secondary" label={t('planner.copyEntry.cancel')} onPress={onClose} />
           <Button
@@ -225,85 +171,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   meal: { gap: space.sm },
   mealLabel: { fontSize: text.caption, fontWeight: '600', color: colors.textSecondary },
-  daysBar: {
-    flexDirection: 'row',
-    gap: space.xs,
-  },
-  dayChip: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: space.md,
-    paddingHorizontal: 2,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  dayChipToday: {
-    borderColor: colors.primary,
-  },
-  dayChipPrepare: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  dayChipReady: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  dayChipName: {
-    fontSize: text.label,
-    fontWeight: '600',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-  },
-  dayChipNameOnPrimary: {
-    color: colors.onPrimary,
-  },
-  dayChipNameReady: {
-    color: colors.primaryText,
-  },
-  dayChipNum: {
-    fontSize: text.title,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: 2,
-  },
-  dayChipNumOnPrimary: {
-    color: colors.onPrimary,
-  },
-  dayChipNumReady: {
-    color: colors.primaryText,
-  },
-  iconSlot: {
-    height: icon.sm + 2,
-    marginTop: space.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  legendBlock: {
-    gap: space.xs,
-  },
-  legend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xl,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-  },
-  legendText: {
-    fontSize: text.label,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  tapHint: {
-    fontSize: text.label,
-    color: colors.textMuted,
-  },
+  daysBar: { flexDirection: 'row', gap: space.xs },
   buttons: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

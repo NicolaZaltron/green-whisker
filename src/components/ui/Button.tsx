@@ -4,13 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon as iconSize, radius, size as sizes, space, text } from '../../theme/tokens';
+import { Spinner } from './Spinner';
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
   size?: 'M' | 'L' | 'XL';
+  /** Override only the control height while keeping the selected size's width and text sizing. */
+  height?: 'M' | 'L';
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   disabled?: boolean;
+  loading?: boolean;
   /** Optional Ionicons icon before the label. */
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   accessibilityLabel?: string;
@@ -23,8 +27,10 @@ export function Button({
   label,
   onPress,
   size = 'M',
+  height,
   variant = 'primary',
   disabled = false,
+  loading = false,
   icon,
   accessibilityLabel,
   testID,
@@ -33,26 +39,33 @@ export function Button({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isLarge = size !== 'M';
   const minWidth = size === 'M' ? undefined : sizes.buttonMinWidth[size];
+  const minHeight = height ? sizes.field[height] : isLarge ? sizes.field.L : sizes.field.M;
   const textColor = {
     primary: colors.onPrimary,
     secondary: colors.primaryText,
     danger: colors.onPrimary,
     ghost: colors.textSecondary,
   }[variant];
+  const isDisabled = disabled || loading;
+  const spinnerTone = variant === 'primary' || variant === 'danger' ? 'onPrimary' : 'primary';
 
   return (
     <TouchableOpacity
-      style={[styles.base, { minHeight: isLarge ? sizes.field.L : sizes.field.M, minWidth }, styles[variant], disabled && styles.disabled]}
+      style={[styles.base, { minHeight, minWidth }, styles[variant], isDisabled && styles.disabled]}
       onPress={onPress}
-      disabled={disabled}
+      disabled={isDisabled}
       activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
     >
       <View style={styles.row}>
-        {icon ? <Ionicons name={icon} size={isLarge ? iconSize.lg : iconSize.md} color={textColor} /> : null}
+        {loading ? (
+          <Spinner size={iconSize.md} tone={spinnerTone} />
+        ) : icon ? (
+          <Ionicons name={icon} size={isLarge ? iconSize.lg : iconSize.md} color={textColor} />
+        ) : null}
         <Text style={[styles.text, isLarge && styles.textL, { color: textColor }]} numberOfLines={1}>
           {label}
         </Text>

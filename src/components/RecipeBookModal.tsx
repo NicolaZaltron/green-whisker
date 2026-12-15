@@ -156,7 +156,9 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
     setProgress({ phase: 'checking', done: 0, total: parsed.recipes.length });
     let items: UnresolvedIngredient[];
     try {
-      items = await findUnresolvedImportIngredients(parsed);
+      items = await findUnresolvedImportIngredients(parsed, [], (done, total) => {
+        if (done === total || done % 10 === 0) setProgress({ phase: 'checking', done, total });
+      });
     } catch (e) {
       console.warn('Controllo ingredienti del ricettario fallito', e);
       showStatus(t('common.error'), true);
@@ -343,7 +345,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
                   <Button label={t('common.delete')} onPress={() => runDelete(pendingDelete)} size="L" variant="danger" />
                 </View>
                 <View style={styles.confirmBtn}>
-                  <Button label={t('common.cancel')} onPress={() => setPendingDelete(null)} size="L" variant="ghost" />
+                  <Button label={t('common.cancel')} onPress={() => setPendingDelete(null)} size="M" variant="ghost" />
                 </View>
               </View>
             </View>
@@ -379,7 +381,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
               {progress ? (
                 <Text style={styles.progressText}>
                   {progress.phase === 'checking'
-                    ? t('recipeBook.checking', { total: progress.total })
+                    ? t('recipeBook.checking', { done: progress.done, total: progress.total })
                     : t('recipeBook.progress', { done: progress.done, total: progress.total })}
                 </Text>
               ) : null}

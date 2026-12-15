@@ -129,7 +129,7 @@ export function IngredientPickerSheet({ visible, name, candidates, onLink, onCre
         onConfirm={() => answer(true)}
         onCancel={() => answer(false)}
         // Close: drop the dialog without linking anything
-        extraAction={{ label: t('common.close'), onPress: () => setPending(null), variant: 'ghost' }}
+        extraAction={{ label: t('common.close'), onPress: () => setPending(null), variant: 'ghost', size: 'M' }}
       />
     </View>
   );

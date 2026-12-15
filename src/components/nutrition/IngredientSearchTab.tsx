@@ -8,6 +8,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { InlineNotice } from '../ui/InlineNotice';
 import { ListRow } from '../ui/ListRow';
 import { SearchBar } from '../ui/SearchBar';
+import { KeyboardResponsiveView } from '../ui/KeyboardResponsiveView';
 import { SectionLabel } from '../ui/SectionLabel';
 import { NutritionFacts } from './NutritionFacts';
 import { useTheme } from '../../context/ThemeContext';
@@ -62,63 +63,67 @@ export function IngredientSearchTab() {
   };
 
   return (
-    <TabScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        placeholder={t('nutrition.search.placeholder')}
-        accessibilityLabel={t('nutrition.search.a11y')}
-        size="M"
-      />
+    <KeyboardResponsiveView style={styles.keyboardArea}>
+      <TabScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('nutrition.search.placeholder')}
+          accessibilityLabel={t('nutrition.search.a11y')}
+          size="M"
+          autoFocus
+        />
 
-      {selected ? (
-        <View style={styles.details}>
-          <View style={styles.selectedHeader}>
-            <Text style={styles.selectedName} numberOfLines={2}>{ingredientDisplayName(selected, t)}</Text>
-            <Button
-              variant="secondary"
-              size="M"
-              label={t('nutrition.search.change')}
-              onPress={() => setSelectedId(null)}
-            />
+        {selected ? (
+          <View style={styles.details}>
+            <View style={styles.selectedHeader}>
+              <Text style={styles.selectedName} numberOfLines={2}>{ingredientDisplayName(selected, t)}</Text>
+              <Button
+                variant="secondary"
+                size="M"
+                label={t('nutrition.search.change')}
+                onPress={() => setSelectedId(null)}
+              />
+            </View>
+            <View style={styles.quantity}>
+              <SectionLabel text={t('nutrition.search.quantity')} />
+              <AppTextField
+                value={gramsText}
+                onChangeText={setGramsText}
+                keyboardType="decimal-pad"
+                accessibilityLabel={t('nutrition.search.quantityA11y')}
+                size="M"
+              />
+            </View>
+            {Object.keys(selected.nutrients).length === 0 ? (
+              <InlineNotice tone="caution" text={t('nutrition.search.noData')} />
+            ) : null}
+            <NutritionFacts nutrients={selected.nutrients} grams={grams ?? REFERENCE_GRAMS} />
+            <Text style={styles.footnote}>{t('nutrition.search.footnote')}</Text>
           </View>
-          <View style={styles.quantity}>
-            <SectionLabel text={t('nutrition.search.quantity')} />
-            <AppTextField
-              value={gramsText}
-              onChangeText={setGramsText}
-              keyboardType="decimal-pad"
-              accessibilityLabel={t('nutrition.search.quantityA11y')}
-              size="M"
-            />
+        ) : query.trim() === '' ? (
+          <EmptyState icon="nutrition-outline" title={t('nutrition.search.hint')} />
+        ) : results.length === 0 ? (
+          <EmptyState icon="nutrition-outline" title={t('nutrition.search.noResults')} />
+        ) : (
+          <View style={styles.list}>
+            {results.map(ingredient => (
+              <ListRow
+                key={ingredient.id}
+                title={ingredientDisplayName(ingredient, t)}
+                onPress={() => select(ingredient)}
+                accessibilityLabel={ingredientDisplayName(ingredient, t)}
+              />
+            ))}
           </View>
-          {Object.keys(selected.nutrients).length === 0 ? (
-            <InlineNotice tone="caution" text={t('nutrition.search.noData')} />
-          ) : null}
-          <NutritionFacts nutrients={selected.nutrients} grams={grams ?? REFERENCE_GRAMS} />
-          <Text style={styles.footnote}>{t('nutrition.search.footnote')}</Text>
-        </View>
-      ) : query.trim() === '' ? (
-        <EmptyState icon="nutrition-outline" title={t('nutrition.search.hint')} />
-      ) : results.length === 0 ? (
-        <EmptyState icon="nutrition-outline" title={t('nutrition.search.noResults')} />
-      ) : (
-        <View style={styles.list}>
-          {results.map(ingredient => (
-            <ListRow
-              key={ingredient.id}
-              title={ingredientDisplayName(ingredient, t)}
-              onPress={() => select(ingredient)}
-              accessibilityLabel={ingredientDisplayName(ingredient, t)}
-            />
-          ))}
-        </View>
-      )}
-    </TabScrollView>
+        )}
+      </TabScrollView>
+    </KeyboardResponsiveView>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
+  keyboardArea: { flex: 1 },
   content: { paddingHorizontal: space.xxxl, gap: space.xl },
   details: { gap: space.xl },
   selectedHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },

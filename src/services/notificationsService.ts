@@ -5,6 +5,7 @@ import { lightPalette } from '../theme/palette';
 import i18n from '../i18n';
 import { loadReminders } from './remindersService';
 import { getTriggersForReminder } from '../utils/reminderTriggers';
+import { getNotificationBrandName } from '../utils/notificationBrand';
 
 export const SUPPLEMENTS_CHANNEL_ID = 'supplements';
 
@@ -25,8 +26,8 @@ Notifications.setNotificationHandler({
 export async function ensureNotificationChannel(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(SUPPLEMENTS_CHANNEL_ID, {
-      name: i18n.t('nutrition.reminders.channelName', { defaultValue: 'Promemoria integratori' }),
-      description: i18n.t('nutrition.reminders.channelDesc', { defaultValue: 'Notifiche per l\'assunzione di integratori' }),
+      name: i18n.t('nutrition.reminders.channelName', { defaultValue: 'Promemoria personali' }),
+      description: i18n.t('nutrition.reminders.channelDesc', { defaultValue: 'Promemoria per acqua e integratori' }),
       importance: AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: lightPalette.primary,
@@ -98,7 +99,10 @@ export async function rescheduleAllReminders(): Promise<void> {
     // 4. Schedule each active reminder's triggers
     for (const reminder of activeReminders) {
       const triggers = getTriggersForReminder(reminder, SUPPLEMENTS_CHANNEL_ID);
-      const title = i18n.t('nutrition.reminders.notificationTitle', { defaultValue: 'Promemoria integratori' });
+      const title = i18n.t('nutrition.reminders.notificationTitle', {
+        brand: getNotificationBrandName(),
+        defaultValue: '{{brand}} ricorda',
+      });
       const body = reminder.name;
 
       for (const t of triggers) {

@@ -15,7 +15,7 @@ export function makeEnvelope(format: string, items: unknown[]): TransferEnvelope
   return { format, version: TRANSFER_VERSION, items };
 }
 
-/** Items of a file of the given format. Throws if the text is not JSON or the header does not match. */
+/** Items of a file of the given format (or extracted from a modular/full backup). Throws if the text is not JSON or the header does not match. */
 export function parseEnvelope(text: string, format: string): unknown[] {
   let data: any;
   try {
@@ -24,6 +24,13 @@ export function parseEnvelope(text: string, format: string): unknown[] {
     throw new Error('transfer_invalid_json');
   }
   const formatKind = format.split('/').pop();
+  if (data && typeof data.format === 'string' && data.format.endsWith('/backup') && data.version === TRANSFER_VERSION && data.data && typeof data.data === 'object') {
+    const backupKey = formatKind === 'ingredients' ? 'ingredients' : formatKind === 'ready-meals' ? 'readyMeals' : formatKind === 'out-of-home' ? 'outOfHome' : null;
+    if (backupKey && Array.isArray(data.data[backupKey])) {
+      return data.data[backupKey];
+    }
+    throw new Error('transfer_invalid_format');
+  }
   const hasMatchingFormat = typeof data?.format === 'string' && data.format.endsWith(`/${formatKind}`);
   if (!data || !hasMatchingFormat || data.version !== TRANSFER_VERSION || !Array.isArray(data.items)) {
     throw new Error('transfer_invalid_format');

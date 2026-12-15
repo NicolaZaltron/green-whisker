@@ -16,6 +16,7 @@ import { listRecipeIngredients } from '../db/recipeIngredientsDb';
 import { catalogRecipes } from '../services/recipeCatalog';
 import { computeShoppingPreview, ShoppingPreviewRow } from '../services/shoppingPreview';
 import { saveShoppingSelection } from '../services/shoppingPlanSave';
+import { isNonPurchasableItem } from '../db/shoppingDb';
 import type { MealPlanEntry, RecipeSummary, ShoppingItem } from '../types/recipe';
 import type { Ingredient, ReadyMeal } from '../types/catalog';
 import { AppTextField } from './ui/AppTextField';
@@ -122,8 +123,8 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
 
         const initialSelected: Record<string, boolean> = {};
         computed.forEach(row => {
-          // Rows that are actually missing in the list are preselected
-          initialSelected[row.key] = row.missing !== null;
+          // Rows that are actually missing in the list are preselected, except tap water / ice
+          initialSelected[row.key] = row.missing !== null && !isNonPurchasableItem(row.name, row.key);
         });
 
         setHasPlannedMeals(entries.length > 0);
@@ -311,15 +312,15 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
 
         <View style={styles.footer}>
           <View style={styles.footerBtn}>
-            <Button label={t('shoppingPlan.back')} onPress={onClose} size="L" variant="secondary" />
-          </View>
-          <View style={styles.footerBtn}>
             <Button
               label={t('shoppingPlan.save')}
               onPress={handleSave}
               size="L"
               disabled={selectedRows.length === 0 || saving}
             />
+          </View>
+          <View style={styles.footerBtn}>
+            <Button label={t('shoppingPlan.back')} onPress={onClose} size="M" variant="ghost" />
           </View>
         </View>
       </SafeAreaView>

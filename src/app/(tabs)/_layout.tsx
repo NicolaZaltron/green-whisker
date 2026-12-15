@@ -10,6 +10,9 @@ import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { HIDEABLE_TABS, type HideableTab } from '../../utils/visibleTabs';
 import type { Palette } from '../../theme/palette';
 import { elevation, icon, space, text } from '../../theme/tokens';
+// Optional module is resolved by Metro to the profile component or the base fallback.
+// eslint-disable-next-line import/no-unresolved
+import { BrandIcon } from '@rebrand/BrandIcon';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -31,12 +34,21 @@ function tabContent(
   title: string,
   colors: Palette,
   styles: ReturnType<typeof makeStyles>,
+  useBrandIcon = false,
 ) {
   // The active pill is drawn by TabButton, so the content only changes color and weight
   const tint = focused ? colors.primaryText : color;
   return (
     <View style={styles.inactive}>
-      <Ionicons name={name} color={tint} size={focused ? icon.lg : icon.xl} />
+      {useBrandIcon ? (
+        <BrandIcon
+          variant={focused ? 'filled' : 'outline'}
+          size={icon.xl}
+          color={tint}
+        />
+      ) : (
+        <Ionicons name={name} color={tint} size={icon.xl} />
+      )}
       <Text style={[styles.inactiveText, { color: tint }, focused && styles.activeText]} numberOfLines={1}>{title}</Text>
     </View>
   );
@@ -158,7 +170,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('tabs.explore'),
-          tabBarIcon: ({ color, focused }) => tabContent('leaf', color as string, focused, t('tabs.explore'), colors, styles),
+          tabBarIcon: ({ color, focused }) => tabContent('leaf', color as string, focused, t('tabs.explore'), colors, styles, true),
         }}
       />
       {TABS.map(tab => (
