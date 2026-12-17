@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Tabs, router, usePathname } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { AppIcon } from '../../components/ui/AppIcon';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +11,8 @@ import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { HIDEABLE_TABS, type HideableTab } from '../../utils/visibleTabs';
 import type { Palette } from '../../theme/palette';
 import { elevation, icon, space, text } from '../../theme/tokens';
-// Optional module is resolved by Metro to the profile component or the base fallback.
-// eslint-disable-next-line import/no-unresolved
-import { BrandIcon } from '@rebrand/BrandIcon';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 // Floating navigation bar in Material You style
 const BAR_HEIGHT = 64;
@@ -34,21 +32,12 @@ function tabContent(
   title: string,
   colors: Palette,
   styles: ReturnType<typeof makeStyles>,
-  useBrandIcon = false,
 ) {
   // The active pill is drawn by TabButton, so the content only changes color and weight
   const tint = focused ? colors.primaryText : color;
   return (
     <View style={styles.inactive}>
-      {useBrandIcon ? (
-        <BrandIcon
-          variant={focused ? 'filled' : 'outline'}
-          size={icon.xl}
-          color={tint}
-        />
-      ) : (
-        <Ionicons name={name} color={tint} size={icon.xl} />
-      )}
+      <AppIcon name={name} iconFamily="materialCommunity" color={tint} size={icon.xl} />
       <Text style={[styles.inactiveText, { color: tint }, focused && styles.activeText]} numberOfLines={1}>{title}</Text>
     </View>
   );
@@ -105,9 +94,14 @@ function TabBarBackground({ fadeHeight }: { fadeHeight: number }) {
 const TABS: { name: HideableTab; icon: IconName; iconActive: IconName }[] = [
   { name: 'favorites', icon: 'heart-outline', iconActive: 'heart' },
   { name: 'shopping', icon: 'cart-outline', iconActive: 'cart' },
-  { name: 'planner', icon: 'calendar-outline', iconActive: 'calendar' },
-  { name: 'nutrition', icon: 'nutrition-outline', iconActive: 'nutrition' },
+  { name: 'planner', icon: 'calendar-month-outline', iconActive: 'calendar-month' },
+  { name: 'nutrition', icon: 'food-apple-outline', iconActive: 'food-apple' },
 ];
+
+const EXPLORE_TAB_ICONS: { outline: IconName; filled: IconName } = {
+  outline: 'book-open-variant-outline',
+  filled: 'book-open-variant-outline',
+};
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -170,7 +164,14 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('tabs.explore'),
-          tabBarIcon: ({ color, focused }) => tabContent('leaf', color as string, focused, t('tabs.explore'), colors, styles, true),
+          tabBarIcon: ({ color, focused }) => tabContent(
+            focused ? EXPLORE_TAB_ICONS.filled : EXPLORE_TAB_ICONS.outline,
+            color as string,
+            focused,
+            t('tabs.explore'),
+            colors,
+            styles,
+          ),
         }}
       />
       {TABS.map(tab => (

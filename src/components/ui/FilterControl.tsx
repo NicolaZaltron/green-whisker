@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,7 +62,7 @@ export function FilterControl(props: FilterControlProps) {
   return (
     <>
       <View style={styles.labelRow}>
-        <Ionicons name={iconName} size={icon.sm} color={colors.primaryText} style={styles.icon} />
+        <AppIcon name={iconName} size={icon.sm} color={colors.primaryText} style={styles.icon} />
         <Text style={styles.title}>{title}</Text>
         {onTogglePin && pinKey ? (
           <View style={styles.pinButton}>

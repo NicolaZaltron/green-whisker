@@ -8,6 +8,8 @@ import {
   getFullCatalogRecipes,
   getMealPlans,
   getShoppingItems,
+  getHouseholdProducts,
+  replaceHouseholdProducts,
   isWebMode,
 } from '../db/database';
 import {
@@ -45,17 +47,29 @@ import { rescheduleAllReminders } from './notificationsService';
 import { addOutOfHomeLabels, listOutOfHomeOptions } from './outOfHomeService';
 import { getPlannerPreferences, savePlannerPreferences } from './plannerService';
 import {
+  loadDismissedNotices,
+  loadKeepScreenAwakeInRecipe,
+  loadPantryStapleIngredientIds,
+  loadPlannerLowStockWarnings,
   loadLanguage,
   loadPinAllOption,
   loadPinnedFilters,
   loadRecipeCardSize,
+  loadShowFrequentProducts,
+  loadShowShoppingDepartmentFilter,
   loadSegmentedBackground,
   loadThemeMode,
   loadVisibleTabs,
+  saveDismissedNotices,
+  saveKeepScreenAwakeInRecipe,
+  savePantryStapleIngredientIds,
+  savePlannerLowStockWarnings,
   saveLanguage,
   savePinAllOption,
   savePinnedFilters,
   saveRecipeCardSize,
+  saveShowFrequentProducts,
+  saveShowShoppingDepartmentFilter,
   saveSegmentedBackground,
   saveThemeMode,
   saveVisibleTabs,
@@ -90,6 +104,7 @@ export interface RestoreSummary {
   outOfHome: number;
   nonFoodProducts: number;
   shoppingItems: number;
+  pantryProducts: number;
   favorites: number;
   recipeNotes: number;
   plannerEntries: number;
@@ -175,6 +190,9 @@ export async function collectBackup(modules: readonly BackupModule[] = ALL_BACKU
   if (selected.has('shoppingList')) {
     tasks.push(getShoppingItems().then(items => { data.shoppingItems = items; }));
   }
+  if (selected.has('pantry')) {
+    tasks.push(getHouseholdProducts().then(products => { data.householdProducts = products; }));
+  }
   if (selected.has('planner')) {
     tasks.push(getMealPlans().then(entries => { data.plannerEntries = entries; }));
   }
@@ -195,7 +213,13 @@ export async function collectBackup(modules: readonly BackupModule[] = ALL_BACKU
         loadVisibleTabs(),
         loadSegmentedBackground(),
         loadRecipeCardSize(),
-      ]).then(([themeMode, language, plannerPreferences, pinnedFilters, pinAllOption, visibleTabs, segmentedBackground, recipeCardSize]) => {
+        loadKeepScreenAwakeInRecipe(),
+        loadDismissedNotices(),
+        loadPlannerLowStockWarnings(),
+        loadShowShoppingDepartmentFilter(),
+        loadShowFrequentProducts(),
+        loadPantryStapleIngredientIds(),
+      ]).then(([themeMode, language, plannerPreferences, pinnedFilters, pinAllOption, visibleTabs, segmentedBackground, recipeCardSize, keepScreenAwakeInRecipe, dismissedNotices, plannerLowStockWarnings, showShoppingDepartmentFilter, showFrequentProducts, pantryStapleIngredientIds]) => {
         settings.themeMode = themeMode;
         settings.language = language;
         settings.plannerPreferences = plannerPreferences;
@@ -204,6 +228,12 @@ export async function collectBackup(modules: readonly BackupModule[] = ALL_BACKU
         settings.visibleTabs = visibleTabs;
         settings.segmentedBackground = segmentedBackground;
         settings.recipeCardSize = recipeCardSize;
+        settings.keepScreenAwakeInRecipe = keepScreenAwakeInRecipe;
+        settings.dismissedNotices = dismissedNotices;
+        settings.plannerLowStockWarnings = plannerLowStockWarnings;
+        settings.showShoppingDepartmentFilter = showShoppingDepartmentFilter;
+        settings.showFrequentProducts = showFrequentProducts;
+        settings.pantryStapleIngredientIds = pantryStapleIngredientIds;
       }),
     );
   }
@@ -283,7 +313,7 @@ export async function restoreBackup(
   const data = modules ? filterBackupData(rawData, modules) : rawData;
   const restoredModules = detectBackupModules(data);
   const progressOrder: BackupModule[] = [
-    'products', 'recipes', 'planner', 'shoppingList', 'favorites',
+    'products', 'pantry', 'recipes', 'planner', 'shoppingList', 'favorites',
     'settings', 'aiSettings', 'dbConnection', 'accountSync',
   ].filter(module => restoredModules.includes(module as BackupModule)) as BackupModule[];
   const completedModules: BackupModule[] = [];
@@ -331,6 +361,14 @@ export async function restoreBackup(
     nonFoodCount = await upsertNonFoodProducts(data.nonFoodProducts);
   }
   if (restoredModules.includes('products')) completeModule('products');
+
+  let pantryProductsCount = 0;
+  if (Array.isArray(data.householdProducts)) {
+    reportProgress('pantry');
+    await replaceHouseholdProducts(data.householdProducts);
+    pantryProductsCount = data.householdProducts.length;
+    completeModule('pantry');
+  }
 
   // 2. Recipes: unknown ingredient names become new ingredients so restore never stops on them
   let recipesCount = 0;
@@ -423,6 +461,12 @@ export async function restoreBackup(
       if (s.visibleTabs !== undefined) await saveVisibleTabs(normalizeVisibleTabs(s.visibleTabs));
       if (s.segmentedBackground !== undefined) await saveSegmentedBackground(s.segmentedBackground);
       if (s.recipeCardSize !== undefined) await saveRecipeCardSize(s.recipeCardSize);
+      if (s.keepScreenAwakeInRecipe !== undefined) await saveKeepScreenAwakeInRecipe(s.keepScreenAwakeInRecipe);
+      if (s.dismissedNotices !== undefined) await saveDismissedNotices(s.dismissedNotices);
+      if (s.plannerLowStockWarnings !== undefined) await savePlannerLowStockWarnings(s.plannerLowStockWarnings);
+      if (s.showShoppingDepartmentFilter !== undefined) await saveShowShoppingDepartmentFilter(s.showShoppingDepartmentFilter);
+      if (s.showFrequentProducts !== undefined) await saveShowFrequentProducts(s.showFrequentProducts);
+      if (s.pantryStapleIngredientIds !== undefined) await savePantryStapleIngredientIds(s.pantryStapleIngredientIds);
     }
     completeModule('settings');
   }
@@ -467,6 +511,7 @@ export async function restoreBackup(
     outOfHome: outOfHomeCount,
     nonFoodProducts: nonFoodCount,
     shoppingItems: shoppingItemsCount,
+    pantryProducts: pantryProductsCount,
     favorites: favoritesCount,
     recipeNotes: recipeNotesCount,
     plannerEntries: plannerEntriesCount,

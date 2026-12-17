@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,7 +33,7 @@ export function TextButton({ label, onPress, icon: iconName, disabled = false, a
       testID={testID}
     >
       <View style={styles.row}>
-        {iconName ? <Ionicons name={iconName} size={icon.sm} color={colors.primaryText} /> : null}
+        {iconName ? <AppIcon name={iconName} size={icon.sm} color={colors.primaryText} /> : null}
         <Text style={styles.text} numberOfLines={1}>
           {label}
         </Text>

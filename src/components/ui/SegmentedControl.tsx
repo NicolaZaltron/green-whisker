@@ -1,18 +1,23 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { ALL_OPTION } from '../../constants/filters';
 import type { Palette } from '../../theme/palette';
 import { icon, radius, size as sizes, space, text } from '../../theme/tokens';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IonIconName = React.ComponentProps<typeof Ionicons>['name'];
+type MaterialCommunityIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export interface SegmentedOption {
   key: string;
   label: string;
-  icon?: IconName;
+  icon?: IonIconName | MaterialCommunityIconName;
+  /** Solid icon used while this option is selected (for icon families with paired variants). */
+  iconActive?: IonIconName | MaterialCommunityIconName;
+  iconFamily?: 'ionicons' | 'materialCommunity';
   /** Option not available yet (e.g. to generate): unselected it gets a dashed border */
   dashed?: boolean;
 }
@@ -22,6 +27,8 @@ interface BaseProps {
   /** Mandatory label of the whole group */
   accessibilityLabel: string;
   size?: 'M' | 'L' | 'XL';
+  /** Optional icon size for view selectors with icons; other controls keep the compact default. */
+  iconSize?: number;
   disabled?: boolean;
   /** Key of an option to keep fixed on the left, outside the scrolling capsule (overrides the automatic pin of the "all" option) */
   pinnedKey?: string;
@@ -41,7 +48,7 @@ export type SegmentedControlProps = SingleProps | MultipleProps;
 
 // Capsule with a capsule indicator on the active option(s). Scrolls horizontally when options do not fit.
 export function SegmentedControl(props: SegmentedControlProps) {
-  const { options, accessibilityLabel, testID, disabled = false, size = 'M' } = props;
+  const { options, accessibilityLabel, testID, disabled = false, size = 'M', iconSize = icon.sm } = props;
   const { colors } = useTheme();
   const { segmentedBackground: withBackground, pinAllOption } = useUiPreferences();
   // An explicit pinnedKey wins; otherwise the "all" option is pinned when the global setting is on
@@ -70,7 +77,14 @@ export function SegmentedControl(props: SegmentedControlProps) {
         accessibilityRole="button"
         accessibilityState={{ selected, disabled }}
       >
-        {opt.icon ? <Ionicons name={opt.icon} size={icon.sm} color={color} /> : null}
+        {opt.icon ? (
+          <AppIcon
+            name={selected && opt.iconActive ? opt.iconActive : opt.icon}
+            iconFamily={opt.iconFamily}
+            size={iconSize}
+            color={color}
+          />
+        ) : null}
         <Text style={[styles.text, selected && styles.textActive, { color }]} numberOfLines={1}>
           {opt.label}
         </Text>

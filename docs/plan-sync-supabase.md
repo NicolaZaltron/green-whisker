@@ -26,11 +26,11 @@ Scelte già fatte:
 Email e password non vanno nelle nostre tabelle. Le gestisce Supabase Auth nello schema `auth`, che non è esposto dall'API pubblica e non è leggibile dal client.
 
 - `auth.users` (Supabase): `id` UUID, `email`, hash della password (bcrypt, mai in chiaro), metadati. Non la creiamo noi.
-- ~~`profiles`~~: tabella della prima versione, rimossa in fase 5 (non serviva). L'id utente è `auth.users.id`, nessuna email nelle tabelle.
+- `profiles`: tabella legacy non più usata e non ricreata. Il file SQL attuale la lascia intatta se presente, così rieseguirlo non cancella dati. L'id utente è `auth.users.id`, nessuna email nelle tabelle.
 - `household`: `id`, `name`, `created_by`, `created_at`.
 - `household_member`: `household_id`, `user_id`, `role`.
 - `household_invite`: `code`, `household_id`, `expires_at`.
-- `shopping_item` e `meal_plan`: colonne attuali più `household_id`, `updated_at` (impostato dal server), `deleted_at`.
+- `shopping_item`, `household_product` e `meal_plan`: colonne attuali più `household_id`, `updated_at` (impostato dal server), `deleted_at`.
 
 Sul dispositivo la password non viene salvata: serve una sola volta al login. Resta solo il token di sessione gestito dal client Supabase, nel database locale. Il token va trattato come una credenziale: non va incluso nel backup.
 
@@ -39,7 +39,7 @@ Sul dispositivo la password non viene salvata: serve una sola volta al login. Re
 - SQLite resta la fonte di verità dell'interfaccia (offline-first). Un livello di sync fa push e pull.
 - Dati remoti:
   - `household`, `household_member(household_id, user_id, role)`, invito con codice;
-  - `shopping_item` e `meal_plan` con `household_id`, `updated_at` (impostato dal server) e `deleted_at`;
+  - `shopping_item`, `household_product` e `meal_plan` con `household_id`, `updated_at` (impostato dal server) e `deleted_at`;
   - policy RLS con helper `is_member(household_id)`;
   - schema SQL in un solo file, `supabase/schema.sql`, idempotente e rieseguibile (non c'è una cartella di migrazioni).
 - **Non si sincronizza il backup**: contiene le chiavi AI.
@@ -85,7 +85,7 @@ Sul dispositivo la password non viene salvata: serve una sola volta al login. Re
    - Ricette `file` con varianti: la variante si condivide, l'originale `file` no.
    - Filtro separato per le varianti in Esplora e nel Ricettario. Migrazione all'avvio: le varianti esistenti passano a `ai_variant`.
 
-11. **Ordine e riprova.** Le entità si sincronizzano in ordine di dipendenza: ingredienti, pronti, ricette, favoriti, note, spesa, planner. Una riga che dipende da un riferimento non ancora presente (ricetta con un ingrediente mancante, planner con una ricetta mancante) finisce in `sync_deferred` e viene riprovata a ogni sync, fino a tre passate. Le righe non vengono più scartate: una ricetta aspetta tutti i suoi ingredienti, quindi nessuna riga va persa.
+11. **Ordine e riprova.** Le entità si sincronizzano in ordine di dipendenza: ingredienti, pronti, prodotti di famiglia, ricette, favoriti, note, spesa, planner. Una riga che dipende da un riferimento non ancora presente (ricetta con un ingrediente mancante, planner con una ricetta mancante) finisce in `sync_deferred` e viene riprovata a ogni sync, fino a tre passate. Le righe non vengono più scartate: una ricetta aspetta tutti i suoi ingredienti, quindi nessuna riga va persa.
 12. **Ricette come documento JSON.** Solo le ricette (`origin` `ai` e `ai_variant`) passano dal server come documento: tabella `recipe_doc` con `doc` (JSON con tutto il contenuto), `schema_version` e le date. Il server non legge il contenuto. Spesa, planner, ingredienti e pronti restano tabelle tipizzate: non ci sono scenari di cambio schema che lo giustifichino. Una ricetta con una versione dello schema non riconosciuta resta in attesa, senza essere letta male. Dimensione: le ricette del catalogo pesano 1–3 KB in JSON, ben sotto i limiti di una colonna `jsonb`. La tabella `recipe` del progetto (vecchio formato) non è più usata: si può eliminare a mano.
 13. **Ritorno in app e promemoria di riapertura.** Ad ogni apertura: una richiesta anonima alla radice dell'API (mantiene il progetto gratuito attivo; non è verificato che Supabase la conti come attività). Una notifica locale due giorni dopo l'ultima apertura, a un orario casuale tra le 11:00 e le 21:59, con uno dei dieci ganci casuali (in `reengagement.*` nelle traduzioni). Programmata solo se l'utente ha concesso esplicitamente il permesso: su iOS il permesso provvisorio non basta. Il promemoria non chiede il permesso.
 
@@ -125,22 +125,24 @@ Sul dispositivo la password non viene salvata: serve una sola volta al login. Re
 5. Entità create dall'utente (ingredienti, pronti, ricette).
    - **Ingredienti: fatti** (`ingredient` in `schema.sql`, con nutrienti e alias come colonne JSON). Solo `source = 'user'` viene sincronizzato. Trigger su `ingredient`, `ingredient_nutrition` e `ingredient_alias`. Regola del seed: decisione 9.
    - **Pronti: fatti.** `ready_meal` in `schema.sql`. Solo i pronti non del seed passano dal server (il seed si riconosce dal file dati). Regola del seed applicata. Fusione nel seed sia dal pull sia dal seed locale.
-   - **Ricette: fatte, solo origin `ai`** (create con il magic importer). Le ricette `bundled` (seed) e `file` (importate a mano) restano sul dispositivo. Corpo e righe ingredienti in JSON sul server. Fusione nel seed per titolo uguale. Riferimenti a ingredienti assenti: la riga viene saltata, la ricetta resta. Non ancora fatto: le ricette `file` non sincronizzate restano indietro quando si cambia dispositivo, e favoriti e note non sono sincronizzati.
-   - **Revisione.** Fusione: le righe di `recipe_ingredient` passano al seed (prima venivano cancellate in cascata). Figlie degli ingredienti (nutrienti, alias): accodate solo se il genitore è un prodotto utente. Il pull emette un evento per tabella: lista della spesa, planner e catalogo si aggiornano da soli. Inviti: ogni nuovo invito cancella i precedenti della famiglia. Tabella `profiles` rimossa (drop esplicito, era vuota). Documenti ricetta (`recipe_doc`): ripuliti all'ingresso e in `RECIPE.apply` da `nutrition`, `nutrition_original_index` e `ingredients_by_section`. Test: `npm run test:sync` (8 controlli su motore, fusioni e seed).
+   - **Ricette: fatte, solo origin `ai`** (create con il magic importer). Le ricette `bundled` (seed) e `file` (importate a mano) restano sul dispositivo. Corpo e righe ingredienti in JSON sul server. Fusione nel seed per titolo uguale. Riferimenti a ingredienti assenti: la riga viene saltata, la ricetta resta in attesa e viene riprovata nei sync successivi. Le ricette `file` non sincronizzate restano indietro quando si cambia dispositivo; favoriti e note invece sono condivisi.
+   - **Revisione.** Fusione: le righe di `recipe_ingredient` passano al seed (prima venivano cancellate in cascata). Figlie degli ingredienti (nutrienti, alias): accodate solo se il genitore è un prodotto utente. Il pull emette un evento per tabella: lista della spesa, planner e catalogo si aggiornano da soli. Inviti: ogni nuovo invito cancella i precedenti della famiglia. La tabella legacy `profiles` non è usata; il file SQL attuale non la elimina durante le riesecuzioni. Documenti ricetta (`recipe_doc`): ripuliti all'ingresso e in `RECIPE.apply` da `nutrition`, `nutrition_original_index` e `ingredients_by_section`. Test: `npm run test:sync`.
 6. Rifinitura. Fatti: stato della sync con errori ed elementi in attesa, ping di riapertura e promemoria (decisione 13). Esclusi per scelta: SMTP e reset password. Ancora da fare: cancellazione dei dati remoti alla disattivazione (oggi restano sul server).
+7. **Dispensa: implementata e verificata nel codice.** La tabella locale `household_product` tiene identità stabile, scorta e unità, soglia di riacquisto, conteggio degli episodi in lista e dei trasferimenti alla dispensa. Il conteggio in lista aumenta quando il prodotto passa da assente a presente nella lista non spuntata; consolidamenti e aggiunte duplicate durante lo stesso episodio non lo incrementano. La scorta e i conteggi sono sincronizzati tra membri tramite l'entità omonima; come concordato, se due dispositivi modificano la stessa riga vince l'ultimo push. La migrazione SQLite da versione 5 a 6 conserva i dati esistenti; anche le installazioni con sync già attivo aggiornano outbox e trigger senza perdere cursori o server stamps. `supabase/schema.sql` include tabella, trigger, limiti, grant, RLS e pulizia dei tombstone. Dopo il controllo statico dei campi locali/remoti, si può eseguire per intero in **Supabase Dashboard → SQL Editor**. Verifiche locali: `npm test`, `npm run lint`, `npx tsc --noEmit` e `git diff --check` passati. Non è stato applicato al progetto remoto né validato da un PostgreSQL locale o su dispositivo in questa revisione.
 
 ## Domande aperte
 
 - SMTP: escluso per la prima versione (nessuna email).
 - Pausa del progetto: gestita con il ping di riapertura e il promemoria (decisione 13); il ripristino è dalla dashboard.
 - Voci del planner che puntano a dati non ancora presenti: risolto con la coda di riprova (decisione 11).
-- Aperti: coda di riprova per i favoriti e le note verso riferimenti non ancora presenti; fusione locale delle ricette con lo stesso titolo sullo stesso dispositivo; ricette `file` non sincronizzate; verifica sul dispositivo del ping di riapertura come attività per Supabase.
+- Aperti: fusione locale delle ricette con lo stesso titolo sullo stesso dispositivo; ricette `file` non sincronizzate; verifica sul dispositivo del ping di riapertura come attività per Supabase.
 
-- **Sicurezza e limiti di dimensione**: vedi sezione `-- Limiti di dimensione (anti abuso)` in `supabase/schema.sql` (vincoli `not valid` su `recipe_doc`, `recipe_note`, `shopping_item`, `meal_plan`, `ingredient`, `ready_meal`).
+- **Sicurezza e limiti di dimensione**: vedi sezione `-- Limiti di dimensione (anti abuso)` in `supabase/schema.sql` (vincoli `not valid` su `recipe_doc`, `recipe_note`, `shopping_item`, `household_product`, `meal_plan`, `ingredient`, `ready_meal`).
 
 ## Decisioni architetturali (confermate)
 
 - **Politica dei conflitti del sync**: resta *last-push-wins* (vince l'ultimo dispositivo che esegue il push).
+- **Dispensa e svuotafrigo**: la dispensa è una vista della schermata Spesa. Le sue voci alimentari inizializzano la selezione temporanea dello svuotafrigo; togliere una chip dalla ricerca non modifica la scorta salvata. Unità non confrontabili non producono l'avviso di scorta bassa.
 - **Pulizia `deleted_at` sul server**: eliminazione periodica delle righe cancellate da oltre **180 giorni** (vedi funzione `cleanup_deleted_rows` in `supabase/schema.sql`).
 - **Chiavi AI sul web**: restano in `localStorage` per uso personale.
 - **Frequenza di sync**: resta il pull ogni 60 s (con cache di `getSyncState` a 10 minuti).

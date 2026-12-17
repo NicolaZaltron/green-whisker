@@ -1,6 +1,10 @@
 import { RecipeSummary } from '../types/recipe';
-import { catalogRecipes } from './recipeCatalog';
+import { listRecipeIngredientPositionsByIds } from '../db/recipeIngredientsDb';
+import { catalogRecipes, getCatalogVersion } from './recipeCatalog';
 import { yieldToEventLoop } from '../utils/idle';
+import { DEFAULT_STAPLE_INGREDIENT_IDS } from '../constants/pantryStaples';
+
+export { DEFAULT_STAPLE_INGREDIENT_IDS } from '../constants/pantryStaples';
 
 export interface PantryMatchResult {
   recipe: RecipeSummary;
@@ -39,8 +43,33 @@ export const POPULAR_PANTRY_ITEMS = [
   'Mandorle'
 ];
 
-// Base condiments that normally everyone has at home
-export const DEFAULT_STAPLES = ['sale', 'pepe', 'olio', 'acqua'];
+type IngredientPositionsByRecipe = Map<string, Set<number>>;
+let cachedStaplePositions: { catalogVersion: number; ingredientKey: string; positions: IngredientPositionsByRecipe } | null = null;
+let pendingStaplePositions: { catalogVersion: number; ingredientKey: string; promise: Promise<IngredientPositionsByRecipe> } | null = null;
+
+async function getStaplePositions(ingredientIds: readonly string[]): Promise<IngredientPositionsByRecipe> {
+  const ids = [...new Set(ingredientIds.filter(Boolean))].sort();
+  if (ids.length === 0) return new Map();
+  const catalogVersion = getCatalogVersion();
+  const ingredientKey = ids.join('|');
+  if (cachedStaplePositions?.catalogVersion === catalogVersion && cachedStaplePositions.ingredientKey === ingredientKey) {
+    return cachedStaplePositions.positions;
+  }
+  if (pendingStaplePositions?.catalogVersion === catalogVersion && pendingStaplePositions.ingredientKey === ingredientKey) {
+    return pendingStaplePositions.promise;
+  }
+
+  const promise = listRecipeIngredientPositionsByIds(ids);
+  const pending = { catalogVersion, ingredientKey, promise };
+  pendingStaplePositions = pending;
+  try {
+    const positions = await promise;
+    if (getCatalogVersion() === catalogVersion) cachedStaplePositions = { catalogVersion, ingredientKey, positions };
+    return positions;
+  } finally {
+    if (pendingStaplePositions === pending) pendingStaplePositions = null;
+  }
+}
 
 function normalize(str: string): string {
   return str
@@ -112,11 +141,14 @@ export async function searchPantryRecipes(
   userPantry: string[],
   assumeStaples: boolean = true,
   isCancelled: () => boolean = () => false,
+  stapleIngredientIds: readonly string[] = DEFAULT_STAPLE_INGREDIENT_IDS,
 ): Promise<PantryMatchResult[]> {
   if (!userPantry || userPantry.length === 0) return [];
 
   const normalizedPantry = userPantry.map(normalize).filter(Boolean);
   if (normalizedPantry.length === 0) return [];
+  const staplePositionsByRecipe = assumeStaples ? await getStaplePositions(stapleIngredientIds) : new Map<string, Set<number>>();
+  if (isCancelled()) return [];
 
   const results: PantryMatchResult[] = [];
   const batchSize = 24;
@@ -132,9 +164,9 @@ export async function searchPantryRecipes(
       const matched: string[] = [];
       const missing: string[] = [];
 
-      for (const rawIng of recipe.ingredients || []) {
+      for (const [ingredientPosition, rawIng] of (recipe.ingredients || []).entries()) {
         const normIng = normalize(rawIng);
-        const isStaple = DEFAULT_STAPLES.some(staple => normIng.includes(staple));
+        const isStaple = staplePositionsByRecipe.get(recipe.id)?.has(ingredientPosition) ?? false;
 
         if (isStaple && assumeStaples) {
           matched.push(rawIng);

@@ -1,3 +1,4 @@
+import { AppIcon } from './AppIcon';
 import React, { forwardRef, useMemo } from 'react';
 import {
   StyleProp,
@@ -8,7 +9,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -172,7 +173,7 @@ export const AppTextField = forwardRef<AppTextFieldHandle, AppTextFieldProps>(fu
           accessibilityLabel={t('common.clear')}
           style={styles.clearButton}
         >
-          <Ionicons name="close-circle" size={icon.md} color={colors.textMuted} />
+          <AppIcon name="close-circle" size={icon.md} color={colors.textMuted} />
         </TouchableOpacity>
       ) : null}
     </View>

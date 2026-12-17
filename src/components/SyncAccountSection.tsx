@@ -1,6 +1,7 @@
+import { AppIcon } from './ui/AppIcon';
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Platform, ScrollView, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Platform, Pressable } from 'react-native';
+
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
@@ -8,11 +9,11 @@ import type { Palette } from '../theme/palette';
 import { AppTextField } from './ui/AppTextField';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
-import { SectionTitle } from './ui/SectionTitle';
 import { ListRow } from './ui/ListRow';
 import { IconBadge } from './ui/IconBadge';
 import { CircleButton } from './ui/CircleButton';
 import { ModalHeader } from './ui/ModalHeader';
+import { SettingsCard, SettingsGroup, SettingsModalContent } from './ui/SettingsLayout';
 import { SheetModal } from './SheetModal';
 import { cardRadius, space, text } from '../theme/tokens';
 import {
@@ -258,9 +259,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
   // ----- Not signed in: only the account group -----
   if (!state.signedIn) {
     return (
-      <View>
-        <SectionTitle title={t('sync.userSection')} subtitle={t('sync.userSectionDesc')} />
-        <View style={styles.card}>
+      <SettingsCard title={t('sync.userSection')} subtitle={t('sync.userSectionDesc')}>
           <Text style={styles.hint}>{t('sync.signedOutHint')}</Text>
           <AppTextField
             value={email}
@@ -305,8 +304,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
             }}
           />
           {feedback}
-        </View>
-      </View>
+      </SettingsCard>
     );
   }
 
@@ -315,11 +313,10 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
   const deferredDetailsVisible = (deferredList?.length ?? 0) > 0;
   const ownerlessHousehold = hasHousehold && state.role === 'member' && !membersLoading && !membersError && !members.some(member => member.role === 'owner');
   return (
-    <View>
+    <View style={styles.rootContent}>
       {feedback}
 
-      <SectionTitle title={t('sync.userSection')} subtitle={t('sync.userSectionDesc')} />
-      <View style={styles.card}>
+      <SettingsCard title={t('sync.userSection')} subtitle={t('sync.userSectionDesc')}>
         <Text style={styles.body}>{t('sync.signedInAs', { email: state.email ?? '' })}</Text>
         <View style={styles.gap} />
         <Button
@@ -330,12 +327,47 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
           disabled={busy}
           onPress={() => setConfirmation('signOut')}
         />
-      </View>
+      </SettingsCard>
 
-      <SectionTitle title={t('sync.householdSection')} subtitle={t('sync.householdSectionDesc')} />
-      <View style={hasHousehold ? styles.householdGroup : undefined}>
-        {!hasHousehold && (
+      {hasHousehold ? (
+        <SettingsGroup title={t('sync.householdSection')} subtitle={t('sync.householdSectionDesc')}>
+          <ListRow
+            title={state.householdName ?? ''}
+            subtitle={t(state.role === 'owner' ? 'sync.roleOwner' : 'sync.roleMember')}
+            leading={<IconBadge icon="happy-outline" />}
+            trailing={<AppIcon name="chevron-forward" size={20} color={colors.textMuted} />}
+            onPress={openHouseholdManager}
+            accessibilityLabel={t('sync.manageHousehold')}
+          />
           <View style={styles.card}>
+            <Button
+              label={t('sync.createInvite')}
+              variant="secondary"
+              size="L"
+              disabled={busy}
+              onPress={() => run(async () => {
+                setInviteCode(await createInviteCode(householdId as string));
+                setInviteCopied(false);
+              })}
+            />
+            {!!inviteCode && (
+              <View style={styles.inviteDetails}>
+                <Text style={styles.hint}>{t('sync.inviteHint')}</Text>
+                <Pressable
+                  style={({ pressed }) => [styles.codeButton, pressed && styles.codePressed]}
+                  onPress={() => { void copyInviteCode(); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('sync.copyInviteCode')}
+                >
+                  <Text style={styles.code}>{inviteCode}</Text>
+                </Pressable>
+                {inviteCopied && <Text style={styles.inviteCopied}>{t('sync.inviteCopied')}</Text>}
+              </View>
+            )}
+          </View>
+        </SettingsGroup>
+      ) : (
+        <SettingsCard title={t('sync.householdSection')} subtitle={t('sync.householdSectionDesc')}>
             <Text style={styles.hint}>{t('sync.noHouseholdHint')}</Text>
             <AppTextField
               value={householdName}
@@ -369,53 +401,13 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
               disabled={busy || !inviteInput.trim()}
               onPress={() => run(() => joinHousehold(inviteInput))}
             />
-          </View>
-        )}
-
-        {hasHousehold && (
-          <>
-            <ListRow
-              title={state.householdName ?? ''}
-              subtitle={t(state.role === 'owner' ? 'sync.roleOwner' : 'sync.roleMember')}
-              leading={<IconBadge icon="happy-outline" />}
-              trailing={<Ionicons name="chevron-forward" size={20} color={colors.textMuted} />}
-              onPress={openHouseholdManager}
-              accessibilityLabel={t('sync.manageHousehold')}
-            />
-            <View style={styles.card}>
-              <Button
-                label={t('sync.createInvite')}
-                variant="secondary"
-                size="L"
-                disabled={busy}
-                onPress={() => run(async () => {
-                  setInviteCode(await createInviteCode(householdId as string));
-                  setInviteCopied(false);
-                })}
-              />
-              {!!inviteCode && (
-                <View style={styles.inviteDetails}>
-                  <Text style={styles.hint}>{t('sync.inviteHint')}</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.codeButton, pressed && styles.codePressed]}
-                    onPress={() => { void copyInviteCode(); }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('sync.copyInviteCode')}
-                  >
-                    <Text style={styles.code}>{inviteCode}</Text>
-                  </Pressable>
-                  {inviteCopied && <Text style={styles.inviteCopied}>{t('sync.inviteCopied')}</Text>}
-                </View>
-              )}
-            </View>
-          </>
-        )}
-      </View>
+        </SettingsCard>
+      )}
 
       <SheetModal visible={manageHouseholdOpen} onClose={() => setManageHouseholdOpen(false)} fullScreen>
         <View style={styles.managePage}>
           <ModalHeader title={t('sync.manageHouseholdTitle')} onClose={() => setManageHouseholdOpen(false)} closeLabel={t('common.close')} />
-          <ScrollView contentContainerStyle={styles.manageContent} keyboardShouldPersistTaps="handled">
+          <SettingsModalContent keyboardShouldPersistTaps="handled">
             <ListRow
               title={state.householdName ?? ''}
               subtitle={t(state.role === 'owner' ? 'sync.roleOwner' : 'sync.roleMember')}
@@ -424,8 +416,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
             />
 
             {state.role === 'owner' && (
-              <View style={styles.manageSection}>
-                <SectionTitle title={t('sync.householdNameLabel')} />
+              <SettingsCard title={t('sync.householdNameLabel')}>
                 {!renameOpen ? (
                   <Button
                     label={t('sync.renameHousehold')}
@@ -435,7 +426,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                     onPress={() => { setRenameDraft(state.householdName ?? ''); setRenameOpen(true); }}
                   />
                 ) : (
-                  <View style={styles.card}>
+                  <View style={styles.renameForm}>
                     <AppTextField value={renameDraft} onChangeText={setRenameDraft} placeholder={t('sync.renameHouseholdPlaceholder')} />
                     <View style={styles.gap} />
                     <Button
@@ -449,11 +440,10 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                     <Button label={t('common.cancel')} variant="ghost" disabled={busy} onPress={() => setRenameOpen(false)} />
                   </View>
                 )}
-              </View>
+              </SettingsCard>
             )}
 
-            <View style={styles.manageSection}>
-              <SectionTitle title={t('sync.otherMembers')} />
+            <SettingsGroup title={t('sync.otherMembers')}>
               {!!manageMessage && <Text style={styles.message}>{manageMessage}</Text>}
               {ownerlessHousehold && (
                 <View style={styles.card}>
@@ -499,7 +489,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                         onPress={() => { setSelectedMember(member); setManageHouseholdOpen(false); setConfirmation('transfer'); }}
                       />
                       <CircleButton
-                        icon="trash-outline"
+                        icon="trash-can-outline" iconFamily="materialCommunity"
                         variant="danger"
                         accessibilityLabel={t('sync.removeMember')}
                         disabled={busy}
@@ -509,7 +499,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                   )}
                 </View>
               ))}
-            </View>
+            </SettingsGroup>
 
             <View style={styles.manageSection}>
               <Button
@@ -523,7 +513,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
               {state.role === 'owner' && (
                 <Button
                   label={t('sync.deleteHousehold')}
-                  icon="trash-outline"
+                  icon="trash-can-outline" iconFamily="materialCommunity"
                   size="L"
                   variant="danger"
                   disabled={busy}
@@ -531,14 +521,12 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                 />
               )}
             </View>
-          </ScrollView>
+          </SettingsModalContent>
         </View>
       </SheetModal>
 
       {hasHousehold && (
-        <>
-          <SectionTitle title={t('sync.syncSection')} subtitle={t('sync.syncSectionDesc')} />
-          <View style={styles.card}>
+        <SettingsCard title={t('sync.syncSection')} subtitle={t('sync.syncSectionDesc')}>
             <Text style={styles.body}>{t(state.enabled ? 'sync.syncOn' : 'sync.syncOff')}</Text>
             {state.enabled && <Text style={styles.hint}>{lastRunText(t)}</Text>}
             {state.enabled && state.deferred > 0 && <Text style={styles.hint}>{t('sync.deferred', { count: state.deferred })}</Text>}
@@ -582,8 +570,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
                 )}
               </View>
             )}
-          </View>
-        </>
+        </SettingsCard>
       )}
 
       <ConfirmDialog
@@ -613,7 +600,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
       <ConfirmDialog
         visible={confirmation === 'delete'}
         variant="destructive"
-        icon="trash-outline"
+        icon="trash-can-outline" iconFamily="materialCommunity"
         title={t('sync.deleteTitle')}
         body={t('sync.deleteBody')}
         confirmLabel={t('sync.deleteHousehold')}
@@ -647,7 +634,7 @@ export function SyncAccountSection({ visible }: SyncAccountSectionProps) {
       <ConfirmDialog
         visible={confirmation === 'remove' && !!selectedMember}
         variant="destructive"
-        icon="trash-outline"
+        icon="trash-can-outline" iconFamily="materialCommunity"
         title={t('sync.removeMemberTitle')}
         body={t('sync.removeMemberBody', { email: selectedMember?.email || t('sync.unknownMember') })}
         confirmLabel={t('sync.removeMember')}
@@ -689,13 +676,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: cardRadius,
     padding: space.lg,
-    marginBottom: space.xl,
   },
+  rootContent: { gap: space.xl },
   hint: { fontSize: text.caption, color: colors.textSecondary, marginBottom: space.md, lineHeight: 18 },
   body: { fontSize: text.body, color: colors.text },
   label: { fontSize: text.caption, fontWeight: '700', color: colors.textSecondary, marginTop: space.xl, marginBottom: space.md },
   gap: { height: space.md },
-  householdGroup: { gap: space.xl, marginBottom: space.xl },
   inviteDetails: { marginTop: space.xl },
   codeButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: space.xs },
   codePressed: { opacity: 0.7 },
@@ -706,8 +692,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   deferredDetail: { fontSize: text.caption, color: colors.textSecondary, lineHeight: 18 },
   message: { fontSize: text.caption, fontWeight: '700', color: colors.primaryText, marginTop: space.md, marginBottom: space.md },
   managePage: { flex: 1, backgroundColor: colors.background },
-  manageContent: { padding: space.xxxl, paddingTop: space.md, gap: space.xl, paddingBottom: space.huge },
   manageSection: { gap: space.md },
+  renameForm: { gap: space.md },
   memberCard: {
     flexDirection: 'row', alignItems: 'center', gap: space.md,
     backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth,

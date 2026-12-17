@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
@@ -16,7 +16,7 @@ import { Card } from './ui/Card';
 import { Checkbox } from './ui/Checkbox';
 import { InlineNotice } from './ui/InlineNotice';
 import { ModalHeader } from './ui/ModalHeader';
-import { SectionTitle } from './ui/SectionTitle';
+import { SettingsModalContent, SettingsCard } from './ui/SettingsLayout';
 import { TextButton } from './ui/TextButton';
 
 interface BackupModalProps {
@@ -107,19 +107,16 @@ export function BackupModal({ visible, onClose }: BackupModalProps) {
     <SheetModal visible={visible} onClose={onClose} fullScreen>
       <View style={styles.page}>
         <ModalHeader title={t('backup.title')} onClose={onClose} closeLabel={t('common.close')} />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <SettingsModalContent keyboardShouldPersistTaps="handled">
           {notice && (
-            <View style={styles.noticeWrap}>
-              {notice.isError ? (
-                <InlineNotice tone="danger" text={notice.text} onDismiss={() => setNotice(null)} dismissLabel={t('common.close')} />
-              ) : (
-                <Card padding="md"><Text style={styles.successText}>{notice.text}</Text></Card>
-              )}
-            </View>
+            notice.isError ? (
+              <InlineNotice tone="danger" text={notice.text} onDismiss={() => setNotice(null)} dismissLabel={t('common.close')} />
+            ) : (
+              <Card padding="md"><Text style={styles.successText}>{notice.text}</Text></Card>
+            )
           )}
 
-          <View style={styles.section}>
-            <SectionTitle title={t('backup.fullTitle')} subtitle={t('backup.fullBody')} />
+          <SettingsCard title={t('backup.fullTitle')} subtitle={t('backup.fullBody')}>
             <Button
               label={t('backup.fullExport')}
               icon="download-outline"
@@ -128,29 +125,26 @@ export function BackupModal({ visible, onClose }: BackupModalProps) {
               disabled={busy}
               onPress={handleFullExport}
             />
-          </View>
+          </SettingsCard>
 
-          <View style={styles.section}>
-            <SectionTitle title={t('backup.modularTitle')} subtitle={t('backup.modularBody')} />
-            <Card padding="lg">
-              <View style={styles.quickActions}>
-                <TextButton label={t('backup.selectAll')} disabled={busy} onPress={() => setExportModules(new Set(ALL_BACKUP_MODULES))} />
-                <TextButton label={t('backup.deselectAll')} disabled={busy} onPress={() => setExportModules(new Set())} />
-              </View>
-              <View style={styles.moduleList}>{ALL_BACKUP_MODULES.map(renderModuleRow)}</View>
-              <View style={styles.cardAction}>
-                <Button
-                  label={t('backup.modularExport', { count: exportModules.size })}
-                  icon="download-outline"
-                  size="L"
-                  variant="primary"
-                  disabled={busy || exportModules.size === 0}
-                  onPress={handleModularExport}
-                />
-              </View>
-            </Card>
-          </View>
-        </ScrollView>
+          <SettingsCard title={t('backup.modularTitle')} subtitle={t('backup.modularBody')}>
+            <View style={styles.quickActions}>
+              <TextButton label={t('backup.selectAll')} disabled={busy} onPress={() => setExportModules(new Set(ALL_BACKUP_MODULES))} />
+              <TextButton label={t('backup.deselectAll')} disabled={busy} onPress={() => setExportModules(new Set())} />
+            </View>
+            <View style={styles.moduleList}>{ALL_BACKUP_MODULES.map(renderModuleRow)}</View>
+            <View style={styles.cardAction}>
+              <Button
+                label={t('backup.modularExport', { count: exportModules.size })}
+                icon="download-outline"
+                size="L"
+                variant="primary"
+                disabled={busy || exportModules.size === 0}
+                onPress={handleModularExport}
+              />
+            </View>
+          </SettingsCard>
+        </SettingsModalContent>
       </View>
     </SheetModal>
   );
@@ -158,13 +152,10 @@ export function BackupModal({ visible, onClose }: BackupModalProps) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: space.huge, paddingBottom: space.huge },
-  noticeWrap: { marginBottom: space.xl },
   successText: { fontSize: text.caption, color: colors.text, lineHeight: 20 },
-  section: { marginBottom: space.xxxl },
   quickActions: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: space.md },
   moduleList: { gap: space.lg },
-  moduleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  moduleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   moduleText: { flex: 1, gap: space.xs },
   moduleTitle: { fontSize: text.body, fontWeight: '600', color: colors.text },
   moduleDesc: { fontSize: text.caption, color: colors.textSecondary, lineHeight: 18 },

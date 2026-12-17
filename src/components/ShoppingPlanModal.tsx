@@ -20,9 +20,14 @@ import { isNonPurchasableItem } from '../db/shoppingDb';
 import type { MealPlanEntry, RecipeSummary, ShoppingItem } from '../types/recipe';
 import type { Ingredient, ReadyMeal } from '../types/catalog';
 import { AppTextField } from './ui/AppTextField';
+import { Select } from './ui/Select';
 import { InlineNotice } from './ui/InlineNotice';
 import { Button } from './ui/Button';
 import { space, text } from '../theme/tokens';
+import { SHOPPING_UNITS, sortUnitOptions } from '../constants/shoppingUnits';
+import { unitCount, unitLabel } from '../constants/simpleTags';
+import { normalizeIngredientKey } from '../utils/ingredientAggregator';
+import { toBase } from '../utils/unitConversion';
 
 interface ShoppingPlanModalProps {
   visible: boolean;
@@ -51,8 +56,20 @@ function parseAmount(text: string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function convertAmountBetweenUnits(amountText: string, fromUnit: string, toUnit: string, ingredientName: string): string {
+  const amount = parseAmount(amountText);
+  if (amount === null || !fromUnit || !toUnit) return amountText;
+
+  const ingredientKey = normalizeIngredientKey(ingredientName);
+  const from = toBase(amount, fromUnit, ingredientKey);
+  const to = toBase(1, toUnit, ingredientKey);
+  if (from.family === 'none' || from.family !== to.family || to.amount === 0) return amountText;
+
+  return String(Math.round((from.amount / to.amount) * 1_000_000) / 1_000_000);
+}
+
 export default function ShoppingPlanModal({ visible, onClose, onSaved }: ShoppingPlanModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -63,6 +80,7 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
   // Rows selected and quantities edited by the user, indexed by row.key
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [units, setUnits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -132,6 +150,7 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
         setRows(computed);
         setSelected(initialSelected);
         setAmounts({});
+        setUnits({});
       } catch (e) {
         console.error('Error loading shopping plan:', e);
         if (!cancelled) setError(t('shoppingPlan.saveError'));
@@ -148,6 +167,11 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
   const getAmountText = useCallback(
     (row: ShoppingPreviewRow) => (amounts[row.key] !== undefined ? amounts[row.key] : defaultAmountText(row)),
     [amounts]
+  );
+
+  const getUnit = useCallback(
+    (row: ShoppingPreviewRow) => (units[row.key] !== undefined ? units[row.key] : row.unit),
+    [units]
   );
 
   // A row is selectable only if it has a quantity (default or typed)
@@ -190,6 +214,18 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
     setSelected(prev => ({ ...prev, [row.key]: true }));
   };
 
+  const changeUnit = (row: ShoppingPreviewRow, nextUnit: string) => {
+    const currentUnit = getUnit(row);
+    if (currentUnit === nextUnit) return;
+    const currentAmount = getAmountText(row);
+    const convertedAmount = convertAmountBetweenUnits(currentAmount, currentUnit, nextUnit, row.name);
+    if (convertedAmount !== currentAmount) {
+      setAmounts(prev => ({ ...prev, [row.key]: convertedAmount }));
+    }
+    setUnits(prev => ({ ...prev, [row.key]: nextUnit }));
+    setSelected(prev => ({ ...prev, [row.key]: true }));
+  };
+
   const handleSave = async () => {
     if (selectedRows.length === 0 || saving) return;
     setSaving(true);
@@ -198,7 +234,7 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
       await saveShoppingSelection(
         selectedRows.map(row => ({
           name: row.name,
-          unit: row.unit,
+          unit: getUnit(row),
           amount: parseAmount(getAmountText(row)),
           sourceLabel: row.sources[0]?.label,
         }))
@@ -216,6 +252,15 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
   const renderRow = ({ item: row }: { item: ShoppingPreviewRow }) => {
     const selectable = isSelectable(row);
     const isChecked = !!selected[row.key] && selectable;
+    const amountText = getAmountText(row);
+    const unit = getUnit(row);
+    const unitOptions = sortUnitOptions(
+      [...new Set<string>(['', ...SHOPPING_UNITS, row.unit, unit])].map(value => ({
+        value,
+        label: unitLabel(value, t, unitCount(parseAmount(amountText))) || t('shopping.unitNone'),
+      })),
+      i18n.language,
+    );
 
     return (
       <View style={styles.row}>
@@ -255,7 +300,17 @@ export default function ShoppingPlanModal({ visible, onClose, onSaved }: Shoppin
             keyboardType="decimal-pad"
             accessibilityLabel={row.name}
           />
-          {row.unit !== '' && <Text style={styles.unit}>{row.unit}</Text>}
+          <View style={styles.unitSelect}>
+            <Select
+              value={unit}
+              options={unitOptions}
+              onChange={value => changeUnit(row, value)}
+              accessibilityLabel={t('shopping.quantityUnit')}
+              size="M"
+              sheet
+              sheetTitle={t('shopping.quantityUnit')}
+            />
+          </View>
         </View>
       </View>
     );
@@ -378,15 +433,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     paddingVertical: space.xl,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
     gap: space.lg,
   },
-  checkbox: {
-    paddingTop: 2,
-  },
+  checkbox: { alignSelf: 'center' },
   rowBody: {
     flex: 1,
   },
@@ -412,14 +465,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   amountBox: {
     alignItems: 'flex-end',
-    minWidth: 84,
+    minWidth: 144,
   },
   amountInput: {
-    width: 80,
+    width: 144,
   },
-  unit: {
-    fontSize: text.caption,
-    color: colors.textSecondary,
+  unitSelect: {
+    width: 144,
     marginTop: space.xs,
   },
   error: {

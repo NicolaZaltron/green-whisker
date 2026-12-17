@@ -1,3 +1,4 @@
+import { AppIcon } from '../ui/AppIcon';
 import { useMemo, type ComponentProps } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -114,7 +115,7 @@ function RuleCard({ rule, styles, configuredPresets, onOpenReminderPreset, onOpe
   return (
     <Card padding="xxl" style={styles.card}>
       <View style={styles.header}>
-        <Ionicons name={rule.icon as ComponentProps<typeof Ionicons>['name']} size={icon.xl} color={colors.primaryText} />
+        <AppIcon name={rule.icon as ComponentProps<typeof Ionicons>['name']} size={icon.xl} color={colors.primaryText} />
         <Text style={styles.title}>{t(`${base}.title`)}</Text>
       </View>
       <Text style={styles.body}>{t(`${base}.body`)}</Text>
@@ -149,7 +150,7 @@ function HydrationCard({ styles, configuredPresets, onOpenReminderPreset, onOpen
   return (
     <Card padding="xxl" style={styles.card}>
       <View style={styles.header}>
-        <Ionicons name="water-outline" size={icon.xl} color={colors.primaryText} />
+        <AppIcon name="water-outline" size={icon.xl} color={colors.primaryText} />
         <Text style={styles.title}>{t('nutrition.hydration.title')}</Text>
       </View>
       <Text style={styles.body}>{t('nutrition.hydration.body')}</Text>

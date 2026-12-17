@@ -70,6 +70,26 @@ const SHOPPING = plainEntity(
   always,
 );
 
+const HOUSEHOLD_PRODUCT_BASE = plainEntity(
+  'household_product',
+  'household_product',
+  [
+    'id', 'product_key', 'ingredient_id', 'name', 'category', 'in_pantry', 'quantity', 'unit',
+    'threshold_amount', 'threshold_unit', 'shopping_add_count', 'pantry_add_count',
+    'last_shopping_added_at', 'last_pantry_added_at', 'created_at',
+  ],
+  ['in_pantry'],
+  always,
+);
+const HOUSEHOLD_PRODUCT: EntityConfig = {
+  ...HOUSEHOLD_PRODUCT_BASE,
+  async apply(db, remote) {
+    const applied = await HOUSEHOLD_PRODUCT_BASE.apply(db, remote);
+    if (applied) await db.runAsync('UPDATE household_product SET updated_at = ? WHERE id = ?', [Date.now(), remote.id]);
+    return applied;
+  },
+};
+
 // Planner: recipe, ingredient and ready meal references are applied only when they exist on this device.
 // Recipes created by the user are not synced yet (fase 5, last step): their entries are skipped elsewhere.
 async function exists(db: any, table: string, id: string | null | undefined): Promise<boolean> {
@@ -404,4 +424,4 @@ const RECIPE_NOTE: EntityConfig = {
 };
 
 // Order: ingredients and ready meals first, so a planner entry that uses them finds them in the same run
-export const SYNC_ENTITY_CONFIGS: EntityConfig[] = [INGREDIENT, READY_MEAL, RECIPE, FAVORITE, RECIPE_NOTE, SHOPPING, MEAL_PLAN];
+export const SYNC_ENTITY_CONFIGS: EntityConfig[] = [INGREDIENT, READY_MEAL, HOUSEHOLD_PRODUCT, RECIPE, FAVORITE, RECIPE_NOTE, SHOPPING, MEAL_PLAN];

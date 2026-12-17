@@ -1,6 +1,6 @@
+import { AppIcon } from '../ui/AppIcon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import type { WeekDayInfo } from '../../services/plannerService';
 import type { RecipeSource } from '../../types/recipe';
@@ -66,9 +66,9 @@ export function PlannerDayStateButton({ day, source, isRecipe, reserveIconSpace 
       </Text>
       {(isPrepare || isReady || isSimpleSelected || reserveIconSpace) && (
         <View style={styles.iconSlot}>
-          {isPrepare && <Ionicons name="flame-outline" size={icon.sm} color={colors.onPrimary} />}
-          {isReady && <Ionicons name="bag-check-outline" size={icon.sm} color={colors.primaryText} />}
-          {isSimpleSelected && <Ionicons name="checkmark" size={icon.sm} color={colors.onPrimary} />}
+          {isPrepare && <AppIcon name="chef-hat" iconFamily="materialCommunity" size={icon.sm} color={colors.onPrimary} />}
+          {isReady && <AppIcon name="restaurant-outline" size={icon.sm} color={colors.primaryText} />}
+          {isSimpleSelected && <AppIcon name="checkmark" size={icon.sm} color={colors.onPrimary} />}
         </View>
       )}
     </TouchableOpacity>
@@ -85,11 +85,11 @@ export function PlannerDayStateLegend() {
     <View style={styles.legendBlock}>
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <Ionicons name="flame-outline" size={icon.xs} color={colors.primaryText} />
+          <AppIcon name="chef-hat" iconFamily="materialCommunity" size={icon.xs} color={colors.primaryText} />
           <Text style={styles.legendText}>{t('planner.recipeSource.prepare')}</Text>
         </View>
         <View style={styles.legendItem}>
-          <Ionicons name="bag-check-outline" size={icon.xs} color={colors.textSecondary} />
+          <AppIcon name="restaurant-outline" size={icon.xs} color={colors.textSecondary} />
           <Text style={styles.legendText}>{t('planner.recipeSource.ready')}</Text>
         </View>
       </View>

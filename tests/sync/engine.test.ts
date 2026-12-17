@@ -3,7 +3,7 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { enableSync } from '../../src/db/syncSchema';
+import { enableSync, ensureSyncTables, SYNC_TRIGGERS } from '../../src/db/syncSchema';
 import { mergeRecipeIntoSeed, mergeUserIntoSeed } from '../../src/db/ingredientMerge';
 import { deferredItems, getLastSyncStatus, syncNow } from '../../src/services/syncEngine';
 import { onSyncApplied } from '../../src/services/syncEvents';
@@ -61,6 +61,11 @@ function makeEnv(): Env {
     CREATE TABLE shopping_item (id TEXT PRIMARY KEY, recipe_id TEXT, recipe_title TEXT, ingredient_text TEXT NOT NULL,
       name TEXT NOT NULL, amount REAL, unit TEXT, checked INTEGER NOT NULL DEFAULT 0,
       category TEXT NOT NULL DEFAULT 'CAT_SHOPPING_VARIE', created_at INTEGER NOT NULL);
+    CREATE TABLE household_product (id TEXT PRIMARY KEY, product_key TEXT NOT NULL UNIQUE, ingredient_id TEXT,
+      name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'CAT_SHOPPING_VARIE', in_pantry INTEGER NOT NULL DEFAULT 0,
+      quantity REAL, unit TEXT NOT NULL DEFAULT '', threshold_amount REAL, threshold_unit TEXT NOT NULL DEFAULT '',
+      shopping_add_count INTEGER NOT NULL DEFAULT 0, pantry_add_count INTEGER NOT NULL DEFAULT 0,
+      last_shopping_added_at INTEGER, last_pantry_added_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE meal_plan (id TEXT PRIMARY KEY, date TEXT NOT NULL, slot TEXT NOT NULL, kind TEXT NOT NULL,
       recipe_id TEXT REFERENCES recipe(id) ON DELETE CASCADE,
       ingredient_id TEXT REFERENCES ingredient(id) ON DELETE CASCADE,
@@ -166,6 +171,74 @@ const outbox = (env: Env) => count(env, 'SELECT COUNT(*) n FROM sync_outbox');
 describe('spesa e planner', () => {
   let env: Env;
   beforeEach(() => { env = makeEnv(); });
+
+  it('sincronizza quantità e contatori dei prodotti della famiglia', async () => {
+    env.raw.exec(`INSERT INTO household_product
+      (id, product_key, ingredient_id, name, category, in_pantry, quantity, unit, threshold_amount, threshold_unit,
+       shopping_add_count, pantry_add_count, last_shopping_added_at, last_pantry_added_at, created_at, updated_at)
+      VALUES ('hp-ingredient%3Aegg', 'ingredient:egg', 'egg', 'Uovo', 'CAT_SHOPPING_BANCO_FRIGO', 1, 1, 'pezzo',
+       6, 'pezzo', 3, 2, 10, 20, 1, 20)`);
+    await enableSync(env.db);
+    await syncNow();
+
+    const remote = env.remote.household_product[`${HID}|hp-ingredient%3Aegg`];
+    assert.equal(remote.quantity, 1);
+    assert.equal(remote.threshold_amount, 6);
+    assert.equal(remote.shopping_add_count, 3);
+    assert.equal(outbox(env), 0);
+
+    env.remote.household_product[`${HID}|remote-product`] = {
+      household_id: HID, id: 'remote-product', product_key: 'custom:farro', ingredient_id: null,
+      name: 'Farro', category: 'CAT_SHOPPING_PASTA_E_CEREALI', in_pantry: true, quantity: 500,
+      unit: 'g', threshold_amount: null, threshold_unit: '', shopping_add_count: 1, pantry_add_count: 1,
+      last_shopping_added_at: 30, last_pantry_added_at: 40, created_at: 1,
+      updated_at: serverTs(), deleted_at: null,
+    };
+    await syncNow();
+    assert.equal(row(env, 'household_product', 'remote-product').quantity, 500);
+    assert.equal(row(env, 'household_product', 'remote-product').in_pantry, 1);
+    assert.equal(outbox(env), 0);
+  });
+
+  it('aggiorna una sync attiva preservando outbox, cursori e server stamps', async () => {
+    env.raw.exec(`INSERT INTO shopping_item (id, ingredient_text, name, created_at) VALUES ('queued', 'pane', 'pane', 1)`);
+    await enableSync(env.db);
+    for (const spec of SYNC_TRIGGERS) {
+      env.raw.exec(`DROP TRIGGER IF EXISTS sync_${spec.table}_insert`);
+      env.raw.exec(`DROP TRIGGER IF EXISTS sync_${spec.table}_update`);
+      env.raw.exec(`DROP TRIGGER IF EXISTS sync_${spec.table}_delete`);
+    }
+    env.raw.exec(`
+      INSERT INTO sync_cursor (entity, updated_at) VALUES ('shopping_item', '2026-12-01T10:00:00.000000+00:00');
+      INSERT INTO sync_state (entity, row_id, server_updated_at) VALUES ('shopping_item', 'old-row', '2026-12-01T10:00:00.000000+00:00');
+      CREATE TABLE sync_outbox_old (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        entity TEXT NOT NULL CHECK (entity IN ('shopping_item', 'meal_plan', 'ingredient', 'ready_meal', 'recipe', 'favorite', 'recipe_note')),
+        row_id TEXT NOT NULL, op TEXT NOT NULL CHECK (op IN ('upsert', 'delete')), queued_at INTEGER NOT NULL
+      );
+      INSERT INTO sync_outbox_old (seq, entity, row_id, op, queued_at) SELECT seq, entity, row_id, op, queued_at FROM sync_outbox;
+      DROP TABLE sync_outbox;
+      ALTER TABLE sync_outbox_old RENAME TO sync_outbox;
+      INSERT INTO sync_outbox (entity, row_id, op, queued_at) VALUES ('shopping_item', 'pending-delete', 'delete', 5);
+      INSERT INTO household_product (id, product_key, name, created_at, updated_at) VALUES ('hp-existing', 'custom:farro', 'Farro', 1, 1);
+    `);
+
+    await ensureSyncTables(env.db);
+
+    const pending = env.raw.prepare('SELECT entity, row_id, op FROM sync_outbox ORDER BY seq').all();
+    assert.deepEqual(pending.map((p: any) => [p.entity, p.row_id, p.op]), [
+      ['shopping_item', 'queued', 'upsert'],
+      ['shopping_item', 'pending-delete', 'delete'],
+      ['household_product', 'hp-existing', 'upsert'],
+    ]);
+    assert.ok(env.raw.prepare("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'sync_household_product_update'").get());
+    assert.equal(env.raw.prepare("SELECT updated_at FROM sync_cursor WHERE entity = 'shopping_item'").get().updated_at,
+      '2026-12-01T10:00:00.000000+00:00');
+    assert.equal(env.raw.prepare("SELECT server_updated_at FROM sync_state WHERE row_id = 'old-row'").get().server_updated_at,
+      '2026-12-01T10:00:00.000000+00:00');
+    env.raw.exec("UPDATE household_product SET quantity = 2 WHERE id = 'hp-existing'");
+    assert.equal(count(env, "SELECT COUNT(*) n FROM sync_outbox WHERE entity = 'household_product' AND row_id = 'hp-existing'"), 2);
+  });
 
   it('invia la spesa e il planner, riceve dal server senza eco', async () => {
     env.raw.exec(`INSERT INTO shopping_item (id, ingredient_text, name, created_at) VALUES ('s1', 'pane', 'pane', 1)`);

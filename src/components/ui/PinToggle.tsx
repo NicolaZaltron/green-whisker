@@ -1,6 +1,7 @@
+import { AppIcon } from './AppIcon';
 import React from 'react';
 import { TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTheme } from '../../context/ThemeContext';
 import { icon, space } from '../../theme/tokens';
 
@@ -20,7 +21,7 @@ export function PinToggle({ active, onPress, accessibilityLabel }: PinToggleProp
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
-      <Ionicons name={active ? 'bookmark' : 'bookmark-outline'} size={icon.md} color={active ? colors.primaryText : colors.textMuted} />
+      <AppIcon name={active ? 'bookmark' : 'bookmark-outline'} size={icon.md} color={active ? colors.primaryText : colors.textMuted} />
     </TouchableOpacity>
   );
 }

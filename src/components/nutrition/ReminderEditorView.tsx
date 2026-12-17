@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../ui/AppIcon';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ModalHeader } from '../ui/ModalHeader';
 import { AppTextField } from '../ui/AppTextField';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Select, type SelectOption } from '../ui/Select';
 import { Button } from '../ui/Button';
+import { SettingsModalContent, SettingsCard } from '../ui/SettingsLayout';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon, radius, space, text } from '../../theme/tokens';
@@ -109,110 +110,129 @@ export function ReminderEditorView({ reminder, isNew, onSave, onDelete, onBack }
         onClose={onBack}
         closeLabel={t('common.close')}
       />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <SettingsModalContent style={styles.scroll} keyboardShouldPersistTaps="handled">
         {/* Name field */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>{t('nutrition.reminders.nameLabel')}</Text>
-          <AppTextField
-            value={name}
-            onChangeText={setName}
-            placeholder={t('nutrition.reminders.namePlaceholder')}
-            autoCapitalize="words"
-            autoFocus={isNew}
-          />
-        </View>
-
-        {/* Days selector */}
-        <View style={styles.section}>
-          <View style={styles.labelRow}>
-            <Text style={styles.sectionLabel}>{t('nutrition.reminders.daysLabel')}</Text>
-            <View style={styles.quickDayButtons}>
-              <Pressable
-                onPress={() => setDays(ALL_WEEKDAYS)}
-                hitSlop={space.md}
-                style={styles.quickDayBtn}
-              >
-                <Text style={styles.quickDayText}>{t('nutrition.reminders.frequency.daily')}</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setDays(TWICE_A_WEEK_DAYS)}
-                hitSlop={space.md}
-                style={styles.quickDayBtn}
-              >
-                <Text style={styles.quickDayText}>Lun, Gio</Text>
-              </Pressable>
-            </View>
-          </View>
-          <SegmentedControl
-            multiple
-            accessibilityLabel={t('nutrition.reminders.daysLabel')}
-            options={dayOptions}
-            values={days.map(String)}
-            onChange={selectedKeys => {
-              const nextDays = selectedKeys.map(k => parseInt(k, 10)).filter(d => !isNaN(d));
-              setDays(nextDays);
-            }}
-          />
-        </View>
-
-        {/* Times selector */}
-        <View style={styles.section}>
-          <View style={styles.labelRow}>
-            <Text style={styles.sectionLabel}>{t('nutrition.reminders.timesLabel')}</Text>
-            <Button
-              variant="ghost"
-              size="M"
-              icon="add-outline"
-              label={t('nutrition.reminders.addTime')}
-              onPress={handleAddTime}
+        <SettingsCard title={t('nutrition.reminders.nameLabel')}>
+          <View style={styles.section}>
+            <AppTextField
+              value={name}
+              onChangeText={setName}
+              placeholder={t('nutrition.reminders.namePlaceholder')}
+              autoCapitalize="words"
+              autoFocus={isNew}
             />
           </View>
+        </SettingsCard>
 
-          <View style={styles.timesList}>
-            {times.map((timeStr, idx) => {
-              const [hh, mm] = (timeStr || '09:00').split(':');
-              return (
-                <View key={idx} style={styles.timeRow}>
-                  <View style={styles.timeSelectWrap}>
-                    <Select
-                      size="M"
-                      sheet
-                      sheetTitle={t('nutrition.reminders.timesLabel')}
-                      value={hh ?? '09'}
-                      options={HOURS}
-                      onChange={val => handleTimeChange(idx, 'hh', val)}
-                      accessibilityLabel={t('nutrition.reminders.timesLabel') + ' ore'}
-                    />
-                  </View>
-                  <Text style={styles.timeSeparator}>:</Text>
-                  <View style={styles.timeSelectWrap}>
-                    <Select
-                      size="M"
-                      sheet
-                      sheetTitle={t('nutrition.reminders.timesLabel')}
-                      value={mm ?? '00'}
-                      options={minuteOptionsFor(mm ?? '00')}
-                      onChange={val => handleTimeChange(idx, 'mm', val)}
-                      accessibilityLabel={t('nutrition.reminders.timesLabel') + ' minuti'}
-                    />
-                  </View>
-                  {times.length > 1 ? (
-                    <Pressable
-                      onPress={() => handleRemoveTime(idx)}
-                      style={styles.removeTimeBtn}
-                      accessibilityLabel={t('nutrition.reminders.removeTime')}
-                      hitSlop={space.md}
-                    >
-                      <Ionicons name="trash-outline" size={icon.md} color={colors.danger} />
-                    </Pressable>
-                  ) : (
-                    <View style={styles.removeTimePlaceholder} />
-                  )}
-                </View>
-              );
-            })}
+        {/* Days selector */}
+        <SettingsCard
+          title={t('nutrition.reminders.daysLabel')}
+          subtitle={t('nutrition.reminders.daysDescription')}
+        >
+          <View style={styles.section}>
+            <View style={styles.quickDayRow}>
+              <View style={styles.quickDayButtons}>
+                <Pressable
+                  onPress={() => setDays(ALL_WEEKDAYS)}
+                  hitSlop={space.md}
+                  style={styles.quickDayBtn}
+                >
+                  <Text style={styles.quickDayText}>{t('nutrition.reminders.frequency.daily')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setDays(TWICE_A_WEEK_DAYS)}
+                  hitSlop={space.md}
+                  style={styles.quickDayBtn}
+                >
+                  <Text style={styles.quickDayText}>Lun, Gio</Text>
+                </Pressable>
+              </View>
+            </View>
+            <SegmentedControl
+              multiple
+              accessibilityLabel={t('nutrition.reminders.daysLabel')}
+              options={dayOptions}
+              values={days.map(String)}
+              onChange={selectedKeys => {
+                const nextDays = selectedKeys.map(k => parseInt(k, 10)).filter(d => !isNaN(d));
+                setDays(nextDays);
+              }}
+            />
           </View>
-        </View>
+        </SettingsCard>
+
+        {/* Times selector */}
+        <SettingsCard
+          title={t('nutrition.reminders.timesLabel')}
+          subtitle={t('nutrition.reminders.timesDescription')}
+        >
+          <View style={styles.section}>
+            <View style={styles.actionsRow}>
+              <Pressable
+                onPress={handleAddTime}
+                style={styles.quickDayBtn}
+                accessibilityRole="button"
+                accessibilityLabel={t('nutrition.reminders.addTime')}
+                hitSlop={space.md}
+              >
+                <View style={styles.addTimeContent}>
+                  <AppIcon
+                    name="plus"
+                    iconFamily="materialCommunity"
+                    size={icon.sm}
+                    color={colors.primaryText}
+                  />
+                  <Text style={styles.quickDayText}>{t('nutrition.reminders.addTime')}</Text>
+                </View>
+              </Pressable>
+            </View>
+
+            <View style={styles.timesList}>
+              {times.map((timeStr, idx) => {
+                const [hh, mm] = (timeStr || '09:00').split(':');
+                return (
+                  <View key={idx} style={styles.timeRow}>
+                    <View style={styles.timeSelectWrap}>
+                      <Select
+                        size="M"
+                        sheet
+                        sheetTitle={t('nutrition.reminders.timesLabel')}
+                        value={hh ?? '09'}
+                        options={HOURS}
+                        onChange={val => handleTimeChange(idx, 'hh', val)}
+                        accessibilityLabel={t('nutrition.reminders.timesLabel') + ' ore'}
+                      />
+                    </View>
+                    <Text style={styles.timeSeparator}>:</Text>
+                    <View style={styles.timeSelectWrap}>
+                      <Select
+                        size="M"
+                        sheet
+                        sheetTitle={t('nutrition.reminders.timesLabel')}
+                        value={mm ?? '00'}
+                        options={minuteOptionsFor(mm ?? '00')}
+                        onChange={val => handleTimeChange(idx, 'mm', val)}
+                        accessibilityLabel={t('nutrition.reminders.timesLabel') + ' minuti'}
+                      />
+                    </View>
+                    {times.length > 1 ? (
+                      <Pressable
+                        onPress={() => handleRemoveTime(idx)}
+                        style={styles.removeTimeBtn}
+                        accessibilityLabel={t('nutrition.reminders.removeTime')}
+                        hitSlop={space.md}
+                      >
+                        <AppIcon name="trash-can-outline" iconFamily="materialCommunity" size={icon.md} color={colors.danger} />
+                      </Pressable>
+                    ) : (
+                      <View style={styles.removeTimePlaceholder} />
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </SettingsCard>
 
         {/* Actions */}
         <View style={styles.actions}>
@@ -238,7 +258,7 @@ export function ReminderEditorView({ reminder, isNew, onSave, onDelete, onBack }
             onPress={onBack}
           />
         </View>
-      </ScrollView>
+      </SettingsModalContent>
 
       <ConfirmDialog
         visible={confirmDeleteOpen}
@@ -262,23 +282,11 @@ const makeStyles = (colors: Palette) =>
     scroll: {
       flex: 1,
     },
-    scrollContent: {
-      padding: space.xxxl,
-      gap: space.xl,
-    },
     section: {
       gap: space.sm,
     },
-    labelRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    sectionLabel: {
-      fontSize: text.label,
-      fontWeight: '600',
-      color: colors.textSecondary,
-    },
+    quickDayRow: { alignItems: 'flex-end' },
+    actionsRow: { alignItems: 'flex-end' },
     quickDayButtons: {
       flexDirection: 'row',
       gap: space.md,
@@ -288,6 +296,11 @@ const makeStyles = (colors: Palette) =>
       paddingVertical: 2,
       borderRadius: radius.sm,
       backgroundColor: colors.surfaceAlt,
+    },
+    addTimeContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.xs,
     },
     quickDayText: {
       fontSize: text.caption,
@@ -318,6 +331,5 @@ const makeStyles = (colors: Palette) =>
     },
     actions: {
       gap: space.md,
-      marginTop: space.md,
     },
   });

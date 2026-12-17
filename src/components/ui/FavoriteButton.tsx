@@ -1,6 +1,7 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { GestureResponderEvent, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon, radius, elevation } from '../../theme/tokens';
@@ -25,7 +26,7 @@ export function FavoriteButton({ isFavorite, onPress, accessibilityLabel }: Favo
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
-      <Ionicons
+      <AppIcon
         name={isFavorite ? 'heart' : 'heart-outline'}
         size={icon.md}
         color={isFavorite ? colors.danger : colors.primaryText}

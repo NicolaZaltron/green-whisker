@@ -39,11 +39,23 @@ function makeFullBackup(): BackupData {
     favorites: ['pasta-al-pomodoro'],
     recipeNotes: { 'pasta-al-pomodoro': 'Ottima' },
     shoppingItems: [{ id: 'sh_1', name: 'Pasta', amount: 200, unit: 'g', checked: false, category: 'dispensa', ingredient_text: '200 g pasta', created_at: 1 } as any],
+    householdProducts: [{
+      id: 'hp-ingredient%3Aing_1', product_key: 'ingredient:ing_1', ingredient_id: 'ing_1', name: 'Pasta',
+      category: 'CAT_SHOPPING_PASTA', in_pantry: true, quantity: 1, unit: 'kg', threshold_amount: 500,
+      threshold_unit: 'g', shopping_add_count: 4, pantry_add_count: 2, last_shopping_added_at: 4,
+      last_pantry_added_at: 5, created_at: 1, updated_at: 5,
+    } as any],
     plannerEntries: [],
     kv: { reminders_list_v1: '[]' },
     settings: {
       themeMode: 'dark',
       language: 'it',
+      keepScreenAwakeInRecipe: true,
+      dismissedNotices: ['smart-pantry-info'],
+      plannerLowStockWarnings: false,
+      showShoppingDepartmentFilter: false,
+      showFrequentProducts: false,
+      pantryStapleIngredientIds: ['garlic'],
       aiSettings: { provider: 'openai', providers: { openai: { apiKey: 'secret-key' } } },
       supabaseConfig: { url: 'https://example.supabase.co', key: 'anon-key' },
     },
@@ -64,9 +76,29 @@ test('detectBackupModules e filterBackupData omettono chiavi IA e account quando
   assert.equal(filtered.ingredients?.length, 1);
   assert.equal(filtered.favorites?.length, 1);
   assert.equal(filtered.shoppingItems?.length, 1);
+  assert.equal(filtered.householdProducts, undefined);
   assert.equal(filtered.settings, undefined);
   assert.equal(filtered.accountSync, undefined);
   assert.equal(filtered.plannerEntries, undefined);
+});
+
+test('le preferenze UI recenti sono conservate solo nel modulo impostazioni', () => {
+  const full = makeFullBackup();
+  const settingsOnly = filterBackupData(full, ['settings']);
+  assert.deepEqual(settingsOnly.settings, {
+    themeMode: 'dark',
+    language: 'it',
+    keepScreenAwakeInRecipe: true,
+    dismissedNotices: ['smart-pantry-info'],
+    plannerLowStockWarnings: false,
+    showShoppingDepartmentFilter: false,
+    showFrequentProducts: false,
+    pantryStapleIngredientIds: ['garlic'],
+  });
+  assert.deepEqual(detectBackupModules(settingsOnly), ['settings']);
+
+  const dataOnly = filterBackupData(full, ['recipes']);
+  assert.equal(dataOnly.settings, undefined);
 });
 
 test('parseImportFileText riconosce backup completo, backup modulare e tutti i JSON dedicati', () => {
@@ -78,6 +110,18 @@ test('parseImportFileText riconosce backup completo, backup modulare e tutti i J
   const parsedFull = parseImportFileText(fullJson);
   assert.equal(parsedFull.kind, 'backup');
   assert.equal(parsedFull.availableModules.length, ALL_BACKUP_MODULES.length);
+
+  // A complete version 1 backup from before pantry support is still classified as full.
+  const legacyFull = makeFullBackup();
+  delete legacyFull.householdProducts;
+  delete legacyFull.settings?.supabaseConfig;
+  assert.equal(parseImportFileText(JSON.stringify({
+    format: BACKUP_FORMAT, version: BACKUP_VERSION, data: legacyFull,
+  })).kind, 'backup');
+
+  const pantryOnly = filterBackupData(makeFullBackup(), ['pantry']);
+  assert.equal(pantryOnly.householdProducts?.length, 1);
+  assert.deepEqual(detectBackupModules(pantryOnly), ['pantry']);
 
   const modularData = filterBackupData(makeFullBackup(), ['recipes', 'shoppingList']);
   const modularJson = JSON.stringify({

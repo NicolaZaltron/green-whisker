@@ -1,17 +1,36 @@
 import { INGREDIENT_TYPES, NUTRIENTS, READY_MEAL_CATEGORIES } from '../types/catalog';
 import { MAX_SERVINGS, MIN_SERVINGS } from '../constants/servings';
 
-// Schema version stored in PRAGMA user_version. Each version is a full rebuild: the data of older
-// versions is not migrated (the app is in alpha and the user accepted the reset). Version 2 splits the
-// recipe catalog into the light index 'recipe' and the card body 'recipe_body'. Version 3 uses singular
-// table names and one wide row per ingredient for the nutrients. Version 5 records who owns each alias
-// ('seed' or 'user'), so a re-seed replaces only the seed aliases and keeps the ones the user added.
-export const SCHEMA_VERSION = 5;
+// Schema version stored in PRAGMA user_version. Versions 1-5 were alpha-era full rebuilds.
+// Version 6 adds household products and is migrated in place so existing data survives.
+export const SCHEMA_VERSION = 6;
 
 const quoted = (values: readonly string[]) => values.map(v => `'${v}'`).join(', ');
 
 // One column per nutrient, NULL when the value is unknown
 const NUTRIENT_COLUMNS = NUTRIENTS.map(n => `    ${n} REAL,`).join('\n').replace(/,$/, '');
+
+const HOUSEHOLD_PRODUCT_DDL = `
+  CREATE TABLE IF NOT EXISTS household_product (
+    id TEXT PRIMARY KEY,
+    product_key TEXT NOT NULL UNIQUE,
+    ingredient_id TEXT,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'CAT_SHOPPING_VARIE',
+    in_pantry INTEGER NOT NULL DEFAULT 0 CHECK (in_pantry IN (0, 1)),
+    quantity REAL CHECK (quantity IS NULL OR quantity >= 0),
+    unit TEXT NOT NULL DEFAULT '',
+    threshold_amount REAL CHECK (threshold_amount IS NULL OR threshold_amount >= 0),
+    threshold_unit TEXT NOT NULL DEFAULT '',
+    shopping_add_count INTEGER NOT NULL DEFAULT 0 CHECK (shopping_add_count >= 0),
+    pantry_add_count INTEGER NOT NULL DEFAULT 0 CHECK (pantry_add_count >= 0),
+    last_shopping_added_at INTEGER,
+    last_pantry_added_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS idx_household_product_pantry ON household_product(in_pantry, name);
+`;
 
 // Children first, parents last: dropping a parent with foreign keys on would cascade into live children
 // Sync side tables exist only while sync is enabled (syncSchema.ts). A rebuild clears them, and kv_store
@@ -30,6 +49,7 @@ const LEGACY_TABLES = [
   'simple_items',
   'meal_plan',
   'shopping_item',
+  'household_product',
   'shopping_items',
   'favorite',
   'favorites',
@@ -164,6 +184,8 @@ ${NUTRIENT_COLUMNS}
   );
   CREATE INDEX idx_shopping_items_checked ON shopping_item(checked, category);
 
+  ${HOUSEHOLD_PRODUCT_DDL}
+
   CREATE TABLE favorite (
     recipe_id TEXT PRIMARY KEY REFERENCES recipe(id) ON DELETE CASCADE,
     created_at INTEGER NOT NULL
@@ -222,13 +244,28 @@ const NON_FOOD_DDL = `
 export async function applySchema(db: any): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const row: any = await db.getFirstAsync('PRAGMA user_version');
-  if ((row?.user_version ?? 0) < SCHEMA_VERSION) {
+  const version = row?.user_version ?? 0;
+  if (version === 5) {
+    await migrateToV6(db);
+  } else if (version < 5) {
     await rebuildSchema(db);
   }
   await db.execAsync(NON_FOOD_DDL);
   const cols: { name: string }[] = await db.getAllAsync('PRAGMA table_info(ingredient)');
   if (!cols.some(c => c.name === 'unit_weight_g')) {
     await db.execAsync('ALTER TABLE ingredient ADD COLUMN unit_weight_g REAL');
+  }
+}
+
+async function migrateToV6(db: any): Promise<void> {
+  await db.execAsync('BEGIN');
+  try {
+    await db.execAsync(HOUSEHOLD_PRODUCT_DDL);
+    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    await db.execAsync('COMMIT');
+  } catch (e) {
+    await db.execAsync('ROLLBACK');
+    throw e;
   }
 }
 

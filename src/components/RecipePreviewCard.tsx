@@ -1,14 +1,16 @@
+import { AppIcon } from './ui/AppIcon';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTranslation } from 'react-i18next';
 import { Recipe } from '../types/recipe';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
-import { display, text, icon, space } from '../theme/tokens';
+import { display, text, space } from '../theme/tokens';
 import { SheetModal } from './SheetModal';
 import { Button } from './ui/Button';
+import { RecipeMetric } from './RecipeMetric';
 
 // Quick preview above the recipe book: closing it leaves the export list and selections unchanged
 export function RecipePreviewCard({ recipe, onClose }: { recipe: Recipe | null; onClose: () => void }) {
@@ -23,23 +25,35 @@ export function RecipePreviewCard({ recipe, onClose }: { recipe: Recipe | null; 
               <Image source={{ uri: recipe.image }} style={styles.image} contentFit="cover" />
             ) : (
               <View style={[styles.image, styles.imagePlaceholder]}>
-                <Ionicons name="image-outline" size={display.md} color={colors.textMuted} />
+                <AppIcon name="image-outline" size={display.md} color={colors.textMuted} />
               </View>
             )}
             <View style={styles.body}>
               <Text style={styles.title}>{recipe.title}</Text>
               <View style={styles.metaRow}>
                 <View style={styles.meta}>
-                  <Ionicons name="time-outline" size={icon.xs} color={colors.textSecondary} />
-                  <Text style={styles.metaText}>{t('common.minutes', { count: recipe.times.total_minutes ?? 0 })}</Text>
+                  <RecipeMetric
+                    kind="duration"
+                    value={recipe.times.total_minutes ?? 0}
+                    style={styles.metric}
+                    labelStyle={styles.metaText}
+                  />
                 </View>
                 <View style={styles.meta}>
-                  <Ionicons name="people-outline" size={icon.xs} color={colors.textSecondary} />
-                  <Text style={styles.metaText}>{t('recipeBook.previewServings', { count: recipe.servings ?? 0 })}</Text>
+                  <RecipeMetric
+                    kind="servings"
+                    value={recipe.servings ?? 0}
+                    style={styles.metric}
+                    labelStyle={styles.metaText}
+                  />
                 </View>
                 <View style={styles.meta}>
-                  <Ionicons name="list-outline" size={icon.xs} color={colors.textSecondary} />
-                  <Text style={styles.metaText}>{t('recipeBook.previewIngredients', { count: recipe.ingredients.length })}</Text>
+                  <RecipeMetric
+                    kind="ingredients"
+                    value={recipe.ingredients.length}
+                    style={styles.metric}
+                    labelStyle={styles.metaText}
+                  />
                 </View>
               </View>
               <View style={styles.actions}>
@@ -60,6 +74,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   title: { fontSize: text.heading, fontWeight: '700', color: colors.text },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl, marginVertical: space.lg },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  metric: { gap: 0 },
   metaText: { fontSize: text.caption, color: colors.textSecondary },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.lg, marginTop: space.sm },
 });

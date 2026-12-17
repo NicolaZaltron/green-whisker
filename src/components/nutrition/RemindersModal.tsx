@@ -1,20 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, Linking } from 'react-native';
+import { StyleSheet, Text, View, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SheetModal } from '../SheetModal';
+import { SettingsModalContent, SettingsCard } from '../ui/SettingsLayout';
 import { ModalHeader } from '../ui/ModalHeader';
 import { ListRow } from '../ui/ListRow';
 import { Toggle } from '../ui/Toggle';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
-import { Card } from '../ui/Card';
 import { InlineNotice } from '../ui/InlineNotice';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { space, text } from '../../theme/tokens';
 import type { Reminder, ReminderPresetId } from '../../types/reminder';
 import type { RemindersController } from '../../hooks/useReminders';
-import { createB12Preset, createOmega3Preset, createWaterPreset, createCustomReminder } from '../../services/remindersService';
+import {
+  createB12Preset,
+  createOmega3Preset,
+  createWaterPreset,
+  createScheduledReengagementPreset,
+  createCustomReminder,
+} from '../../services/remindersService';
 import { getReengagementPreferences, saveReengagementPreferences, type ReengagementPreferences } from '../../services/reengagementService';
 import { ReminderEditorView } from './ReminderEditorView';
 
@@ -56,6 +62,9 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
     (preset: ReminderPresetId): Reminder => {
       if (preset === 'b12') return createB12Preset(t('nutrition.rules.b12.title'));
       if (preset === 'water') return createWaterPreset(t('nutrition.hydration.reminderName'));
+      if (preset === 'scheduled_reengagement') {
+        return createScheduledReengagementPreset(t('reengagement.scheduledPreset.name'));
+      }
       return createOmega3Preset('Omega-3');
     },
     [t],
@@ -142,14 +151,15 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
             onClose={onClose}
             closeLabel={t('common.close')}
           />
-          <ScrollView contentContainerStyle={styles.content}>
+          <SettingsModalContent>
             {!permissionGranted ? (
               <InlineNotice tone="caution" text={t('nutrition.reminders.permissionDenied')}>
                 <View style={styles.noticeAction}>
                   <Button
                     variant="ghost"
                     size="M"
-                    icon="settings-outline"
+                    icon="cog-outline"
+                    iconFamily="materialCommunity"
                     label={t('nutrition.reminders.openSettings')}
                     onPress={() => {
                       void Linking.openSettings();
@@ -159,108 +169,120 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
               </InlineNotice>
             ) : null}
 
-            <View style={styles.reengagementSection}>
-              <Card elevation={1} padding="none">
-                <ListRow
-                  variant="divider"
-                  title={t('reengagement.settings.title')}
-                  subtitle={t('reengagement.settings.subtitle')}
-                  trailing={
-                    <Toggle
-                      value={reengagementPrefs.enabled}
-                      onValueChange={enabled => {
-                        setReengagementPrefs(prev => ({ ...prev, enabled }));
-                        void saveReengagementPreferences({ enabled });
-                      }}
-                      accessibilityLabel={t('reengagement.settings.title')}
-                    />
-                  }
-                />
-                {reengagementPrefs.enabled && (
-                  <View style={styles.daysRow}>
-                    <Text style={styles.daysLabel}>{t('reengagement.settings.daysLabel')}</Text>
-                    <Select
-                      value={String(reengagementPrefs.days)}
-                      options={[1, 2, 3, 5, 7].map(days => ({
-                        value: String(days),
-                        label: t('reengagement.settings.daysOption', { count: days }),
-                      }))}
-                      onChange={value => {
-                        const days = Number(value);
-                        setReengagementPrefs(prev => ({ ...prev, days }));
-                        void saveReengagementPreferences({ days });
-                      }}
-                      accessibilityLabel={t('reengagement.settings.daysLabel')}
-                      size="M"
-                    />
-                  </View>
-                )}
-              </Card>
-            </View>
+            <SettingsCard cardPadding="none">
+              <ListRow
+                variant="plain"
+                title={t('reengagement.settings.title')}
+                subtitle={t('reengagement.settings.subtitle')}
+                trailing={
+                  <Toggle
+                    value={reengagementPrefs.enabled}
+                    onValueChange={enabled => {
+                      setReengagementPrefs(prev => ({ ...prev, enabled }));
+                      void saveReengagementPreferences({ enabled });
+                    }}
+                    accessibilityLabel={t('reengagement.settings.title')}
+                  />
+                }
+              />
+              {reengagementPrefs.enabled && (
+                <View style={styles.daysRow}>
+                  <Text style={styles.daysLabel}>{t('reengagement.settings.daysLabel')}</Text>
+                  <Select
+                    value={String(reengagementPrefs.days)}
+                    options={[1, 2, 3, 5, 7].map(days => ({
+                      value: String(days),
+                      label: t('reengagement.settings.daysOption', { count: days }),
+                    }))}
+                    onChange={value => {
+                      const days = Number(value);
+                      setReengagementPrefs(prev => ({ ...prev, days }));
+                      void saveReengagementPreferences({ days });
+                    }}
+                    accessibilityLabel={t('reengagement.settings.daysLabel')}
+                    size="M"
+                  />
+                </View>
+              )}
+            </SettingsCard>
 
             {/* List of reminders */}
-            {reminders.length === 0 ? (
-              <Text style={styles.emptyText}>{t('nutrition.reminders.empty')}</Text>
-            ) : (
-              <View style={styles.list}>
-                {reminders.map(r => (
-                  <ListRow
-                    key={r.id}
-                    title={r.name}
-                    subtitle={formatSubtitle(r)}
-                    onPress={() => openEditor(r, false)}
-                    trailing={
-                      <Toggle
-                        value={r.enabled}
-                        onValueChange={enabled => {
-                          void controller.toggle(r.id, enabled);
-                        }}
-                        accessibilityLabel={`${r.name} toggle`}
-                      />
-                    }
-                  />
-                ))}
-              </View>
-            )}
+            <SettingsCard title={t('nutrition.reminders.listTitle')} cardPadding="none">
+              {reminders.length === 0 ? (
+                <Text style={styles.emptyText}>{t('nutrition.reminders.empty')}</Text>
+              ) : (
+                <View style={styles.list}>
+                  {reminders.map((r, index) => (
+                    <ListRow
+                      key={r.id}
+                      variant={index === reminders.length - 1 ? 'plain' : 'divider'}
+                      title={r.name}
+                      subtitle={formatSubtitle(r)}
+                      onPress={() => openEditor(r, false)}
+                      trailing={
+                        <Toggle
+                          value={r.enabled}
+                          onValueChange={enabled => {
+                            void controller.toggle(r.id, enabled);
+                          }}
+                          accessibilityLabel={`${r.name} toggle`}
+                        />
+                      }
+                    />
+                  ))}
+                </View>
+              )}
+            </SettingsCard>
 
             {/* Quick presets, only for those not configured yet */}
-            <View style={styles.presetsRow}>
-              {!reminders.some(r => r.presetId === 'b12') ? (
+            <SettingsCard title={t('nutrition.reminders.quickAddTitle')}>
+              <View style={styles.presetsRow}>
+                {!reminders.some(r => r.presetId === 'b12') ? (
+                  <Button
+                    variant="secondary"
+                    size="M"
+                    icon="add-outline"
+                    label={t('nutrition.reminders.presetB12')}
+                    onPress={() => openEditor(makePreset('b12'), true)}
+                  />
+                ) : null}
+                {!reminders.some(r => r.presetId === 'omega3') ? (
+                  <Button
+                    variant="secondary"
+                    size="M"
+                    icon="add-outline"
+                    label={t('nutrition.reminders.presetOmega3')}
+                    onPress={() => openEditor(makePreset('omega3'), true)}
+                  />
+                ) : null}
+                {!reminders.some(r => r.presetId === 'water') ? (
+                  <Button
+                    variant="secondary"
+                    size="M"
+                    icon="add-outline"
+                    label={t('nutrition.reminders.presetWater')}
+                    onPress={() => openEditor(makePreset('water'), true)}
+                  />
+                ) : null}
+                {!reminders.some(r => r.presetId === 'scheduled_reengagement') ? (
+                  <Button
+                    variant="secondary"
+                    size="M"
+                    icon="add-outline"
+                    label={t('reengagement.scheduledPreset.name')}
+                    onPress={() => openEditor(makePreset('scheduled_reengagement'), true)}
+                  />
+                ) : null}
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="M"
                   icon="add-outline"
-                  label={t('nutrition.reminders.presetB12')}
-                  onPress={() => openEditor(makePreset('b12'), true)}
+                  label={t('nutrition.reminders.add')}
+                  onPress={() => openEditor(createCustomReminder(''), true)}
                 />
-              ) : null}
-              {!reminders.some(r => r.presetId === 'omega3') ? (
-                <Button
-                  variant="secondary"
-                  size="M"
-                  icon="add-outline"
-                  label={t('nutrition.reminders.presetOmega3')}
-                  onPress={() => openEditor(makePreset('omega3'), true)}
-                />
-              ) : null}
-              {!reminders.some(r => r.presetId === 'water') ? (
-                <Button
-                  variant="secondary"
-                  size="M"
-                  icon="add-outline"
-                  label={t('nutrition.reminders.presetWater')}
-                  onPress={() => openEditor(makePreset('water'), true)}
-                />
-              ) : null}
-            <Button
-              variant="primary"
-              size="M"
-              icon="add-outline"
-              label={t('nutrition.reminders.add')}
-              onPress={() => openEditor(createCustomReminder(''), true)}
-            />
-            </View>
-          </ScrollView>
+              </View>
+            </SettingsCard>
+          </SettingsModalContent>
         </>
       )}
     </SheetModal>
@@ -269,11 +291,6 @@ export function RemindersModal({ visible, onClose, controller, initialPreset }: 
 
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
-    content: {
-      paddingHorizontal: space.xxxl,
-      paddingBottom: space.huge,
-      gap: space.xl,
-    },
     noticeAction: {
       alignSelf: 'center',
     },
@@ -285,12 +302,11 @@ const makeStyles = (colors: Palette) =>
       fontSize: text.body,
       color: colors.textSecondary,
       textAlign: 'center',
-      paddingVertical: space.xxl,
+      padding: space.xxxl,
     },
     list: {
-      gap: space.md,
+      gap: 0,
     },
-    reengagementSection: { marginTop: space.md },
     daysRow: { gap: space.md, paddingHorizontal: space.xxxl, paddingVertical: space.xl },
     daysLabel: { fontSize: text.caption, color: colors.textMuted, fontWeight: '600' },
   });

@@ -1,6 +1,7 @@
+import { AppIcon } from './ui/AppIcon';
 import { useEffect, useMemo, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { useUiPreferences } from '../context/UiPreferencesContext';
@@ -28,7 +29,7 @@ import { Checkbox } from './ui/Checkbox';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { InlineNotice } from './ui/InlineNotice';
 import { ModalHeader } from './ui/ModalHeader';
-import { SectionTitle } from './ui/SectionTitle';
+import { SettingsModalContent, SettingsCard } from './ui/SettingsLayout';
 import { Spinner } from './ui/Spinner';
 import { UnresolvedIngredientsModal } from './UnresolvedIngredientsModal';
 
@@ -58,7 +59,7 @@ interface PendingConflict {
 }
 
 const RESTORE_MODULE_ORDER: BackupModule[] = [
-  'products', 'recipes', 'planner', 'shoppingList', 'favorites',
+  'products', 'pantry', 'recipes', 'planner', 'shoppingList', 'favorites',
   'settings', 'aiSettings', 'dbConnection', 'accountSync',
 ];
 
@@ -71,7 +72,7 @@ export function RestoreModal({
 }: RestoreModalProps) {
   const { t, i18n } = useTranslation();
   const { colors, setMode: setThemeMode } = useTheme();
-  const { reloadPins } = useUiPreferences();
+  const { reloadPreferences } = useUiPreferences();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const [pendingImport, setPendingImport] = useState<ParsedImportFile | null>(null);
@@ -129,6 +130,7 @@ export function RestoreModal({
     }
     if (summary.restoredModules.includes('favorites')) parts.push(t('backup.summary.favorites', { count: summary.favorites }));
     if (summary.restoredModules.includes('shoppingList')) parts.push(t('backup.summary.shoppingList', { count: summary.shoppingItems }));
+    if (summary.restoredModules.includes('pantry')) parts.push(t('backup.summary.pantry', { count: summary.pantryProducts }));
     if (summary.restoredModules.includes('planner')) {
       parts.push(t('backup.summary.planner', { count: summary.plannerEntries, dropped: summary.droppedPlannerEntries }));
     }
@@ -201,7 +203,7 @@ export function RestoreModal({
       );
 
       if (modules.includes('settings')) {
-        reloadPins();
+        await reloadPreferences();
         const themeMode = pendingImport.data.settings?.themeMode;
         if (themeMode) setThemeMode(themeMode);
         const language = pendingImport.data.settings?.language;
@@ -309,7 +311,7 @@ export function RestoreModal({
             const recipeProgress = current && mod === 'recipes' ? progress.recipeProgress : undefined;
             return (
               <View key={mod} style={styles.progressRow}>
-                <Ionicons name={iconName} size={20} color={color} />
+                <AppIcon name={iconName} size={20} color={color} />
                 <View style={styles.progressTextWrap}>
                   <Text style={[styles.progressText, current && styles.progressCurrent]}>
                     {t(`backup.modules.${mod}.title`)} · {status}
@@ -334,19 +336,16 @@ export function RestoreModal({
     <SheetModal visible={visible} onClose={handleClose} fullScreen>
       <View style={styles.page}>
         <ModalHeader title={t('restore.title')} onClose={handleClose} closeLabel={t('common.close')} />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <SettingsModalContent keyboardShouldPersistTaps="handled">
           {notice && (
-            <View style={styles.noticeWrap}>
-              {notice.isError ? (
-                <InlineNotice tone="danger" text={notice.text} onDismiss={() => setNotice(null)} dismissLabel={t('common.close')} />
-              ) : (
-                <Card padding="md"><Text style={styles.successText}>{notice.text}</Text></Card>
-              )}
-            </View>
+            notice.isError ? (
+              <InlineNotice tone="danger" text={notice.text} onDismiss={() => setNotice(null)} dismissLabel={t('common.close')} />
+            ) : (
+              <Card padding="md"><Text style={styles.successText}>{notice.text}</Text></Card>
+            )
           )}
 
-          <View style={styles.section}>
-            <SectionTitle title={t('restore.importTitle')} subtitle={t('restore.importBody')} />
+          <SettingsCard title={t('restore.importTitle')} subtitle={t('restore.importBody')}>
             {!pendingImport ? (
               <Button
                 label={t('backup.pickFile')}
@@ -357,37 +356,35 @@ export function RestoreModal({
                 onPress={handlePickImport}
               />
             ) : (
-              <Card padding="lg">
-                <View style={styles.importPreview}>
-                  <Text style={styles.detectedKind}>
-                    {t('backup.detectedKind', { kind: t(`backup.kind.${pendingImport.kind}`) })}
-                  </Text>
-                  <View style={styles.moduleList}>
-                    {pendingImport.availableModules.map(mod => renderModuleRow(mod, importModules.has(mod), busy))}
-                  </View>
-                  <Text style={styles.importWarning}>{t('restore.importWarning')}</Text>
-                  <View style={styles.importActions}>
-                    <Button
-                      label={t('backup.importConfirm', { count: importModules.size })}
-                      icon="cloud-download-outline"
-                      size="L"
-                      variant="primary"
-                      disabled={busy || importModules.size === 0}
-                      onPress={() => void handleConfirmImport()}
-                    />
-                    <Button
-                      label={t('common.cancel')}
-                      size="M"
-                      variant="ghost"
-                      disabled={busy}
-                      onPress={() => { setPendingImport(null); setImportModules(new Set()); }}
-                    />
-                  </View>
+              <View style={styles.importPreview}>
+                <Text style={styles.detectedKind}>
+                  {t('backup.detectedKind', { kind: t(`backup.kind.${pendingImport.kind}`) })}
+                </Text>
+                <View style={styles.moduleList}>
+                  {pendingImport.availableModules.map(mod => renderModuleRow(mod, importModules.has(mod), busy))}
                 </View>
-              </Card>
+                <Text style={styles.importWarning}>{t('restore.importWarning')}</Text>
+                <View style={styles.importActions}>
+                  <Button
+                    label={t('backup.importConfirm', { count: importModules.size })}
+                    icon="cloud-download-outline"
+                    size="L"
+                    variant="primary"
+                    disabled={busy || importModules.size === 0}
+                    onPress={() => void handleConfirmImport()}
+                  />
+                  <Button
+                    label={t('common.cancel')}
+                    size="M"
+                    variant="ghost"
+                    disabled={busy}
+                    onPress={() => { setPendingImport(null); setImportModules(new Set()); }}
+                  />
+                </View>
+              </View>
             )}
-          </View>
-        </ScrollView>
+          </SettingsCard>
+        </SettingsModalContent>
         {busy ? progressOverlay() : null}
       </View>
       <ConfirmDialog
@@ -425,7 +422,6 @@ export function RestoreModal({
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: space.huge, paddingBottom: space.huge },
   busyOverlay: {
     ...StyleSheet.absoluteFill,
     zIndex: 10,
@@ -442,11 +438,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   progressText: { fontSize: text.caption, color: colors.textSecondary, lineHeight: 20 },
   progressCurrent: { color: colors.text, fontWeight: '700' },
   progressSubtext: { marginTop: space.xs, fontSize: text.caption, color: colors.textSecondary },
-  noticeWrap: { marginBottom: space.xl },
   successText: { fontSize: text.caption, color: colors.text, lineHeight: 20 },
-  section: { marginBottom: space.xxxl },
   moduleList: { gap: space.lg },
-  moduleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  moduleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   moduleText: { flex: 1, gap: space.xs },
   moduleTitle: { fontSize: text.body, fontWeight: '600', color: colors.text },
   moduleDesc: { fontSize: text.caption, color: colors.textSecondary, lineHeight: 18 },

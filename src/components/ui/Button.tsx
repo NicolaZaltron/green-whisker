@@ -1,6 +1,7 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon as iconSize, radius, size as sizes, space, text } from '../../theme/tokens';
@@ -15,8 +16,11 @@ export interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   disabled?: boolean;
   loading?: boolean;
-  /** Optional Ionicons icon before the label. */
-  icon?: React.ComponentProps<typeof Ionicons>['name'];
+  /** Expands to share available width inside a flex row. */
+  fill?: boolean;
+  /** Optional icon before the label. Defaults to Ionicons for existing callers. */
+  icon?: React.ComponentProps<typeof Ionicons>['name'] | React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  iconFamily?: 'ionicons' | 'materialCommunity';
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -31,7 +35,9 @@ export function Button({
   variant = 'primary',
   disabled = false,
   loading = false,
+  fill = false,
   icon,
+  iconFamily = 'ionicons',
   accessibilityLabel,
   testID,
 }: ButtonProps) {
@@ -51,7 +57,7 @@ export function Button({
 
   return (
     <TouchableOpacity
-      style={[styles.base, { minHeight, minWidth }, styles[variant], isDisabled && styles.disabled]}
+      style={[styles.base, { minHeight, minWidth }, styles[variant], fill && styles.fill, isDisabled && styles.disabled]}
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.8}
@@ -60,15 +66,20 @@ export function Button({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       testID={testID}
     >
-      <View style={styles.row}>
-        {loading ? (
-          <Spinner size={iconSize.md} tone={spinnerTone} />
-        ) : icon ? (
-          <Ionicons name={icon} size={isLarge ? iconSize.lg : iconSize.md} color={textColor} />
-        ) : null}
-        <Text style={[styles.text, isLarge && styles.textL, { color: textColor }]} numberOfLines={1}>
-          {label}
-        </Text>
+      <View style={[styles.content, fill && styles.contentFill]}>
+        <View style={[styles.row, fill && styles.fillRow, loading && styles.loadingContent]}>
+          {icon ? (
+            <AppIcon name={icon} iconFamily={iconFamily} size={isLarge ? iconSize.lg : iconSize.md} color={textColor} />
+          ) : null}
+          <Text style={[styles.text, isLarge && styles.textL, fill && styles.fillLabel, { color: textColor }]} numberOfLines={fill ? 2 : 1}>
+            {label}
+          </Text>
+        </View>
+        {loading && (
+          <View style={styles.spinnerOverlay} pointerEvents="none">
+            <Spinner size={iconSize.md} tone={spinnerTone} />
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -82,7 +93,22 @@ const makeStyles = (colors: Palette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    fill: { flex: 1, paddingHorizontal: space.md },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    fillRow: { width: '100%', justifyContent: 'center' },
+    content: { position: 'relative' },
+    contentFill: { width: '100%' },
+    loadingContent: { opacity: 0 },
+    spinnerOverlay: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fillLabel: { flexShrink: 1, textAlign: 'center' },
     text: { fontSize: text.body, fontWeight: '700' },
     textL: { fontSize: text.title },
     primary: { backgroundColor: colors.primary },

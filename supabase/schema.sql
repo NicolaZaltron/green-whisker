@@ -13,8 +13,8 @@
 
 -- =========================================================================
 -- Tabelle
--- profiles: tabella della prima versione, mai usata (fase 5). Rimossa se presente.
-drop table if exists public.profiles;
+-- La vecchia tabella profiles non è più usata e non viene ricreata. Se è rimasta in un progetto
+-- precedente, questo schema la lascia intatta per non cancellare dati durante una riesecuzione.
 
 -- =========================================================================
 
@@ -60,6 +60,32 @@ create table if not exists public.shopping_item (
   primary key (household_id, id)
 );
 create index if not exists shopping_item_pull_idx on public.shopping_item (household_id, updated_at, id);
+
+-- Product state, stock and household frequency metrics. The row is retained when the stock reaches zero.
+create table if not exists public.household_product (
+  household_id uuid not null references public.household (id) on delete cascade,
+  id text not null,
+  product_key text not null,
+  ingredient_id text,
+  name text not null,
+  category text not null default 'CAT_SHOPPING_VARIE',
+  in_pantry boolean not null default false,
+  quantity double precision check (quantity is null or quantity >= 0),
+  unit text not null default '',
+  threshold_amount double precision check (threshold_amount is null or threshold_amount >= 0),
+  threshold_unit text not null default '',
+  shopping_add_count integer not null default 0 check (shopping_add_count >= 0),
+  pantry_add_count integer not null default 0 check (pantry_add_count >= 0),
+  last_shopping_added_at bigint,
+  last_pantry_added_at bigint,
+  created_at bigint not null,
+  updated_at timestamptz not null default clock_timestamp(),
+  deleted_at timestamptz,
+  primary key (household_id, id),
+  unique (household_id, product_key)
+);
+create index if not exists household_product_pull_idx on public.household_product (household_id, updated_at, id);
+create index if not exists household_product_pantry_idx on public.household_product (household_id, in_pantry, name);
 
 -- Planner. Riferimenti a recipe, ingredient e ready_meal: solo testo, senza foreign key.
 -- Gli id del seed esistono su ogni dispositivo; quelli creati dall'utente arrivano in fase 5.
@@ -108,6 +134,11 @@ $$;
 drop trigger if exists shopping_item_before_write on public.shopping_item;
 create trigger shopping_item_before_write
   before insert or update on public.shopping_item
+  for each row execute function public.sync_before_write();
+
+drop trigger if exists household_product_before_write on public.household_product;
+create trigger household_product_before_write
+  before insert or update on public.household_product
   for each row execute function public.sync_before_write();
 
 drop trigger if exists meal_plan_before_write on public.meal_plan;
@@ -497,6 +528,7 @@ grant select on public.household to authenticated;
 grant select on public.household_member to authenticated;
 grant select on public.household_invite to authenticated;
 grant select, insert, update on public.shopping_item to authenticated;
+grant select, insert, update on public.household_product to authenticated;
 grant select, insert, update on public.meal_plan to authenticated;
 
 -- =========================================================================
@@ -507,6 +539,7 @@ alter table public.household enable row level security;
 alter table public.household_member enable row level security;
 alter table public.household_invite enable row level security;
 alter table public.shopping_item enable row level security;
+alter table public.household_product enable row level security;
 alter table public.meal_plan enable row level security;
 
 drop policy if exists household_select on public.household;
@@ -529,6 +562,17 @@ create policy shopping_item_insert on public.shopping_item for insert to authent
   with check (public.is_member(household_id));
 drop policy if exists shopping_item_update on public.shopping_item;
 create policy shopping_item_update on public.shopping_item for update to authenticated
+  using (public.is_member(household_id))
+  with check (public.is_member(household_id));
+
+drop policy if exists household_product_select on public.household_product;
+create policy household_product_select on public.household_product for select to authenticated
+  using (public.is_member(household_id));
+drop policy if exists household_product_insert on public.household_product;
+create policy household_product_insert on public.household_product for insert to authenticated
+  with check (public.is_member(household_id));
+drop policy if exists household_product_update on public.household_product;
+create policy household_product_update on public.household_product for update to authenticated
   using (public.is_member(household_id))
   with check (public.is_member(household_id));
 
@@ -740,6 +784,7 @@ begin
     ('recipe_doc',    'recipe_doc_doc_size',        'pg_column_size(doc) <= 262144'),
     ('recipe_note',   'recipe_note_notes_len',      'char_length(notes) <= 10000'),
     ('shopping_item', 'shopping_item_text_len',     'char_length(ingredient_text) <= 1000 and char_length(name) <= 500'),
+    ('household_product', 'household_product_text_len', 'char_length(product_key) <= 1200 and char_length(name) <= 500 and char_length(unit) <= 40 and char_length(threshold_unit) <= 40'),
     ('meal_plan',     'meal_plan_text_len',         'coalesce(char_length(notes), 0) <= 2000 and coalesce(char_length(label), 0) <= 500'),
     ('ingredient',    'ingredient_json_size',       'pg_column_size(nutrients) + pg_column_size(aliases) + pg_column_size(tags) <= 32768'),
     ('ready_meal',    'ready_meal_json_size',       'pg_column_size(nutrients) + pg_column_size(tags) + pg_column_size(slots) <= 32768')
@@ -764,6 +809,7 @@ begin
   delete from public.recipe_doc    where deleted_at is not null and deleted_at < cutoff;
   delete from public.recipe_note   where deleted_at is not null and deleted_at < cutoff;
   delete from public.shopping_item where deleted_at is not null and deleted_at < cutoff;
+  delete from public.household_product where deleted_at is not null and deleted_at < cutoff;
   delete from public.meal_plan     where deleted_at is not null and deleted_at < cutoff;
   delete from public.ingredient    where deleted_at is not null and deleted_at < cutoff;
   delete from public.ready_meal    where deleted_at is not null and deleted_at < cutoff;

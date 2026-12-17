@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { applySchema } from './schema';
+import { ensureSyncTables } from './syncSchema';
 import { memoryFallback, getWebData, setWebData, WEB_STORAGE_KEYS } from './webStorage';
 import type { MealPlanEntry } from '../types/recipe';
 
@@ -102,6 +103,7 @@ export async function initDatabase(): Promise<void> {
       const SQLite = await import('expo-sqlite');
       dbInstance = await SQLite.openDatabaseAsync('greenwhisker.db');
       await applySchema(dbInstance);
+      await ensureSyncTables(dbInstance);
       isWebFallback = false;
     } catch (e) {
       console.warn('SQLite non disponibile sul web, uso la memoria locale:', e);
@@ -127,6 +129,7 @@ export async function initDatabase(): Promise<void> {
     dbInstance = await SQLite.openDatabaseAsync('greenwhisker.db');
 
     await applySchema(dbInstance);
+    await ensureSyncTables(dbInstance);
     // Variants get their own origin (ai_variant), whatever their source was: idempotent, runs on every start
     await dbInstance.runAsync("UPDATE recipe SET origin = 'ai_variant' WHERE variant_of IS NOT NULL AND origin IN ('ai', 'file')");
 

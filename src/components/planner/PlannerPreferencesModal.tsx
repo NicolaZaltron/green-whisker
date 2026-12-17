@@ -3,12 +3,13 @@ import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SheetModal } from '../SheetModal';
 import { CircleButton } from '../ui/CircleButton';
+import { ListRow } from '../ui/ListRow';
+import { ModalHeader } from '../ui/ModalHeader';
+import { SettingsModalContent, SettingsCard } from '../ui/SettingsLayout';
 import { PlannerPreferences, savePlannerPreferences } from '../../services/plannerService';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -83,18 +84,13 @@ export const PlannerPreferencesModal: React.FC<PlannerPreferencesModalProps> = (
 
   return (
     <SheetModal visible={visible} onClose={onClose} fullScreen>
-      <SafeAreaView style={styles.prefsSafeArea} edges={['left', 'right']}>
-        <View style={styles.prefsHeader}>
-          <Text style={styles.prefsTitle}>{t('planner.preferencesModal.title')}</Text>
-          <CircleButton icon="close" variant="plain" onPress={onClose} accessibilityLabel={t('common.close')} />
-        </View>
-
-        <ScrollView contentContainerStyle={styles.prefsBody}>
-          <View style={styles.prefRow}>
-            <View style={styles.prefText}>
-              <Text style={styles.prefLabel}>{t('planner.preferencesModal.servings')}</Text>
-              <Text style={styles.prefSub}>{t('planner.preferencesModal.servingsSub')}</Text>
-            </View>
+      <View style={styles.page}>
+        <ModalHeader title={t('planner.preferencesModal.title')} onClose={onClose} closeLabel={t('common.close')} />
+        <SettingsModalContent>
+          <SettingsCard
+            title={t('planner.preferencesModal.servings')}
+            subtitle={t('planner.preferencesModal.servingsSub')}
+          >
             <View style={styles.prefStepper}>
               <CircleButton
                 icon="remove"
@@ -103,7 +99,7 @@ export const PlannerPreferencesModal: React.FC<PlannerPreferencesModalProps> = (
                 onPress={() => handleServingsChange(-1)}
                 accessibilityLabel={t('planner.preferencesModal.servings')}
               />
-              <Text style={styles.stepperVal}>{prefs.servings}</Text>
+              <Text style={styles.stepperValue}>{prefs.servings}</Text>
               <CircleButton
                 icon="add"
                 size="S"
@@ -112,133 +108,86 @@ export const PlannerPreferencesModal: React.FC<PlannerPreferencesModalProps> = (
                 accessibilityLabel={t('planner.preferencesModal.servings')}
               />
             </View>
-          </View>
+          </SettingsCard>
 
-          <View style={styles.prefRow}>
-            <View style={styles.prefText}>
-              <Text style={styles.prefLabel}>{t('planner.preferencesModal.weekend')}</Text>
-              <Text style={styles.prefSub}>{t('planner.preferencesModal.weekendSub')}</Text>
-            </View>
-            <Toggle
-              value={prefs.includeWeekend}
-              onValueChange={handleToggleWeekend}
-              accessibilityLabel={t('planner.preferencesModal.weekend')}
+          <SettingsCard title={t('planner.preferencesModal.weeklySettings')} cardPadding="none">
+            <ListRow
+              variant="divider"
+              title={t('planner.preferencesModal.weekend')}
+              subtitle={t('planner.preferencesModal.weekendSub')}
+              trailing={(
+                <Toggle
+                  value={prefs.includeWeekend}
+                  onValueChange={handleToggleWeekend}
+                  accessibilityLabel={t('planner.preferencesModal.weekend')}
+                />
+              )}
             />
-          </View>
-
-          <View style={styles.prefRow}>
-            <View style={styles.prefText}>
-              <Text style={styles.prefLabel}>{t('planner.preferencesModal.quickLunch')}</Text>
-              <Text style={styles.prefSub}>{t('planner.preferencesModal.quickLunchSub')}</Text>
-            </View>
-            <Toggle
-              value={prefs.maxWeekdayLunchMinutes !== null}
-              onValueChange={handleToggleQuickLunch}
-              accessibilityLabel={t('planner.preferencesModal.quickLunch')}
+            <ListRow
+              variant="divider"
+              title={t('planner.preferencesModal.quickLunch')}
+              subtitle={t('planner.preferencesModal.quickLunchSub')}
+              trailing={(
+                <Toggle
+                  value={prefs.maxWeekdayLunchMinutes !== null}
+                  onValueChange={handleToggleQuickLunch}
+                  accessibilityLabel={t('planner.preferencesModal.quickLunch')}
+                />
+              )}
             />
-          </View>
-
-          <View style={styles.prefRow}>
-            <View style={styles.prefText}>
-              <Text style={styles.prefLabel}>{t('planner.preferencesModal.autoMonday')}</Text>
-              <Text style={styles.prefSub}>{t('planner.preferencesModal.autoMondaySub')}</Text>
-            </View>
-            <Toggle
-              value={prefs.autoGenerateOnMonday}
-              onValueChange={handleToggleAutoMonday}
-              accessibilityLabel={t('planner.preferencesModal.autoMonday')}
+            <ListRow
+              variant="divider"
+              title={t('planner.preferencesModal.autoMonday')}
+              subtitle={t('planner.preferencesModal.autoMondaySub')}
+              trailing={(
+                <Toggle
+                  value={prefs.autoGenerateOnMonday}
+                  onValueChange={handleToggleAutoMonday}
+                  accessibilityLabel={t('planner.preferencesModal.autoMonday')}
+                />
+              )}
             />
-          </View>
-
-          <View style={styles.prefRow}>
-            <View style={styles.prefText}>
-              <Text style={styles.prefLabel}>{t('planner.preferencesModal.showProgressBar')}</Text>
-              <Text style={styles.prefSub}>{t('planner.preferencesModal.showProgressBarSub')}</Text>
-            </View>
-            <Toggle
-              value={prefs.showProgressBar ?? true}
-              onValueChange={handleToggleShowProgressBar}
-              accessibilityLabel={t('planner.preferencesModal.showProgressBar')}
+            <ListRow
+              variant="plain"
+              title={t('planner.preferencesModal.showProgressBar')}
+              subtitle={t('planner.preferencesModal.showProgressBarSub')}
+              trailing={(
+                <Toggle
+                  value={prefs.showProgressBar ?? true}
+                  onValueChange={handleToggleShowProgressBar}
+                  accessibilityLabel={t('planner.preferencesModal.showProgressBar')}
+                />
+              )}
             />
-          </View>
+          </SettingsCard>
 
-          <View style={styles.prefSection}>
-            <Text style={styles.prefLabel}>{t('planner.calendar.title')}</Text>
+          <SettingsCard title={t('planner.calendar.title')}>
             <SegmentedControl
               accessibilityLabel={t('planner.calendar.title')}
               options={calendarOptions.map(option => ({ key: option.value, label: option.label }))}
               value={prefs.calendarMode}
               onChange={key => handleSetCalendarMode(key as typeof prefs.calendarMode)}
             />
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+          </SettingsCard>
+        </SettingsModalContent>
+      </View>
     </SheetModal>
   );
 };
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  prefsSafeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  prefsHeader: {
-    height: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.huge,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  prefsTitle: {
-    fontSize: text.page,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  prefsBody: {
-    padding: space.huge,
-    gap: space.xs,
-  },
-  prefRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: space.xxxl,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  prefLabel: {
-    fontSize: text.title,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  prefText: {
-    flex: 1,
-    paddingRight: space.xl,
-  },
-  prefSub: {
-    fontSize: text.caption,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
+  page: { flex: 1, backgroundColor: colors.background },
   prefStepper: {
-    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: space.xl,
   },
-  stepperVal: {
+  stepperValue: {
     fontSize: text.title,
     fontWeight: '700',
     color: colors.text,
     minWidth: 24,
     textAlign: 'center',
-  },
-  prefSection: {
-    paddingVertical: space.xxxl,
-    gap: space.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
 });

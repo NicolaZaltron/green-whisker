@@ -1,7 +1,8 @@
+import { AppIcon } from './ui/AppIcon';
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, GestureResponderEvent } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+
 import { RecipeSummary } from '../types/recipe';
 import { VariantDiet } from '../services/catalogFormat';
 import { useFavoritesSafe } from '../context/FavoritesContext';
@@ -13,6 +14,7 @@ import { FavoriteButton } from './ui/FavoriteButton';
 import { capitalize } from '../utils/text';
 import { DEFAULT_RECIPE_CARD_SIZE, RECIPE_CARD_IMAGE_HEIGHT, type RecipeCardSize } from '../utils/recipeCardSize';
 import { text, icon, cardRadius, radius, elevation, space } from '../theme/tokens';
+import { RecipeMetric } from './RecipeMetric';
 
 
 export interface PantryMatchInfo {
@@ -95,7 +97,7 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
       style={hasImage ? styles.variantButton : [styles.variantButton, inlineStyle]}
       accessibilityLabel={t('recipeCard.hasVariants')}
     >
-      <Ionicons name="layers-outline" size={icon.md} color={colors.primaryText} />
+      <AppIcon name="layers-outline" size={icon.md} color={colors.primaryText} />
     </View>
   ) : null;
 
@@ -142,7 +144,7 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
             styles.pantryBadge,
             pantryMatch.missingCount === 0 ? styles.pantryBadgeFull : styles.pantryBadgePartial
           ]}>
-            <Ionicons
+            <AppIcon
               name={pantryMatch.missingCount === 0 ? 'checkmark-circle' : 'basket-outline'}
               size={icon.xs}
               color={pantryMatch.missingCount === 0 ? colors.primaryText : colors.warningText}
@@ -165,15 +167,28 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
 
         <View style={styles.footer}>
           <View style={styles.metaRow}>
-            <Ionicons name="time-outline" size={icon.xs} color={colors.textSecondary} style={{ marginRight: 3 }} />
-            <Text style={styles.metaText}>{t('common.minutes', { count: recipe.times.total_minutes })}</Text>
+            <RecipeMetric
+              kind="duration"
+              value={recipe.times.total_minutes}
+              color={colors.textSecondary}
+              gap={0}
+              iconStyle={{ marginRight: 3 }}
+              labelStyle={styles.metaText}
+            />
           </View>
 
           <View style={styles.dot} />
 
           <View style={styles.metaRow}>
-            <Ionicons name="people-outline" size={icon.xs} color={colors.textSecondary} style={{ marginRight: 3 }} />
-            <Text style={styles.metaText}>{recipe.servings}</Text>
+            <RecipeMetric
+              kind="servings"
+              value={recipe.servings}
+              servingsDisplay="count"
+              color={colors.textSecondary}
+              gap={0}
+              iconStyle={{ marginRight: 3 }}
+              labelStyle={styles.metaText}
+            />
           </View>
 
           <View style={styles.diffBadge}>
@@ -190,7 +205,7 @@ export const RecipeCard = React.memo<RecipeCardProps>(({
             }}
             activeOpacity={0.8}
           >
-            <Ionicons name="cart-outline" size={icon.xs} color={colors.primaryText} style={{ marginRight: 5 }} />
+            <AppIcon name="cart-outline" size={icon.xs} color={colors.primaryText} style={{ marginRight: 5 }} />
             <Text style={styles.addMissingText}>
               {pantryMatch.missingCount === 1
                 ? t('recipeCard.addMissingSingle', { number: pantryMatch.missingCount })

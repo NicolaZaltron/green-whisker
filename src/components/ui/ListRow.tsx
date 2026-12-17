@@ -13,8 +13,8 @@ export interface ListRowProps {
   trailing?: React.ReactNode;
   /** With onPress the row becomes a button */
   onPress?: () => void;
-  /** card: surface with border and radius. divider: only a bottom border */
-  variant?: 'card' | 'divider';
+  /** card: surface with border and radius. divider: only a bottom border. plain: no surface */
+  variant?: 'card' | 'divider' | 'plain';
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -41,7 +41,7 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={2}>
+          <Text style={styles.subtitle}>
             {subtitle}
           </Text>
         ) : null}
@@ -89,6 +89,7 @@ const makeStyles = (colors: Palette) =>
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
+    plain: {},
     pressed: { opacity: 0.7 },
     texts: { flex: 1, gap: space.xs },
     leading: { flexShrink: 0 },

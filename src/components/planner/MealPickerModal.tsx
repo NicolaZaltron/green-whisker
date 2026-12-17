@@ -1,3 +1,4 @@
+import { AppIcon } from '../ui/AppIcon';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
@@ -5,12 +6,10 @@ import {
   View,
   FlatList,
   ScrollView,
-  TouchableOpacity,
   type ListRenderItemInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+
 import { useTranslation } from 'react-i18next';
 import { SheetModal } from '../SheetModal';
 import type { RecipeSummary, RecipeSource } from '../../types/recipe';
@@ -19,7 +18,7 @@ import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { Spinner } from '../ui/Spinner';
-import { formatTagLabel, unitLabel } from '../../constants/simpleTags';
+import { formatTagLabel } from '../../constants/simpleTags';
 import { formatDayAndDate } from '../../utils/dates';
 import { OUT_OF_HOME_OPTIONS } from '../../constants/outOfHome';
 import { listOutOfHomeOptions } from '../../services/outOfHomeService';
@@ -36,10 +35,11 @@ import { ingredientDisplayName } from '../../utils/ingredientNames';
 import { ModalHeader } from '../ui/ModalHeader';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
-import { cardRadius, display, radius, space, text, icon } from '../../theme/tokens';
+import { display, space, text } from '../../theme/tokens';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { ALL_OPTION } from '../../constants/filters';
 import { MAX_SERVINGS, MIN_SERVINGS } from '../../constants/servings';
+import { PickerIngredientRow, PickerOutRow, PickerReadyRow, PickerRecipeRow } from './MealPickerRows';
 
 export interface MealPickerModalProps {
   visible: boolean;
@@ -90,140 +90,6 @@ type PickerRow =
 
 // Stable function for FlatList: a new one on every render would recompute the keys
 const keyExtractor = (row: PickerRow) => row.key;
-
-// Picker rows for ingredients, out of home and ready meals: memoized like the recipes
-const PickerIngredientRow = React.memo(function PickerIngredientRow({ ingredient, onStart }: { ingredient: Ingredient; onStart: (ingredient: Ingredient) => void }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const quantity = ingredient.default_amount != null
-    ? `${ingredient.default_amount} ${unitLabel(ingredient.default_unit, t, ingredient.default_amount ?? 1)}`.trim()
-    : '';
-  return (
-    <TouchableOpacity style={styles.pickerItem} onPress={() => onStart(ingredient)} activeOpacity={0.7}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.pickerItemTitle} numberOfLines={2}>{ingredientDisplayName(ingredient, t)}</Text>
-        <Text style={styles.pickerItemMeta} numberOfLines={1}>
-          {t(`mealPicker.type.${ingredient.type}`)}
-          {quantity ? ` • ${quantity}` : ''}
-        </Text>
-      </View>
-      <Ionicons name="add-circle" size={icon.xl} color={colors.primaryText} />
-    </TouchableOpacity>
-  );
-});
-
-const PickerOutRow = React.memo(function PickerOutRow({ label, onSelect }: { label: string; onSelect: (label: string) => void }) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  return (
-    <TouchableOpacity style={styles.pickerItem} onPress={() => onSelect(label)} activeOpacity={0.7}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.pickerItemTitle} numberOfLines={2}>{label}</Text>
-      </View>
-      <Ionicons name="add-circle" size={icon.xl} color={colors.primaryText} />
-    </TouchableOpacity>
-  );
-});
-
-const PickerReadyRow = React.memo(function PickerReadyRow({ meal, onStart }: { meal: ReadyMeal; onStart: (meal: ReadyMeal) => void }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  return (
-    <TouchableOpacity style={styles.pickerItem} onPress={() => onStart(meal)} activeOpacity={0.7}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.pickerItemCat}>
-          {t(`mealPicker.category.${meal.category}`)}
-        </Text>
-        <Text style={styles.pickerItemTitle} numberOfLines={2}>{meal.name}</Text>
-        {meal.tags.length > 0 && (
-          <Text style={styles.pickerItemMeta} numberOfLines={1}>
-            {(meal.tags as string[]).map(tag => formatTagLabel(tag, t)).join(' • ')}
-          </Text>
-        )}
-      </View>
-      <Ionicons name="add-circle" size={icon.xl} color={colors.primaryText} />
-    </TouchableOpacity>
-  );
-});
-
-// Row of a recipe in the picker. Memoized: with unchanged props it does not re-render when
-// another row's step (source, servings) changes, so the tap does not reload all images
-const PickerRecipeRow = React.memo(function PickerRecipeRow({
-  recipe,
-  isFavorite,
-  expanded,
-  step,
-  onStart,
-  onCollapse,
-}: {
-  recipe: RecipeSummary;
-  isFavorite: boolean;
-  expanded: boolean;
-  step: React.ReactNode;
-  onStart: (recipe: RecipeSummary) => void;
-  onCollapse: () => void;
-}) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const minutes = recipe.times?.total_minutes ?? 0;
-  const servings = recipe.servings ?? 0;
-  const imageSource = useMemo(() => ({ uri: recipe.image }), [recipe.image]);
-  return (
-    <View>
-      <TouchableOpacity
-        style={[styles.pickerItem, expanded && styles.pickerItemExpanded]}
-        onPress={() => (expanded ? onCollapse() : onStart(recipe))}
-        activeOpacity={0.7}
-      >
-        {recipe.image ? (
-          <Image
-            source={imageSource}
-            style={[styles.recipeThumb, { backgroundColor: colors.surfaceMuted }]}
-            contentFit="cover"
-            cachePolicy="disk"
-            recyclingKey={recipe.id}
-            transition={0}
-          />
-        ) : (
-          <View style={[styles.recipeThumb, styles.recipeThumbPlaceholder]}>
-            <Ionicons name="restaurant-outline" size={icon.lg} color={colors.textMuted} />
-          </View>
-        )}
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.pickerItemTitle, { flexShrink: 1 }]} numberOfLines={2}>{recipe.title}</Text>
-          {(minutes > 0 || servings > 0 || isFavorite) && (
-            <View style={styles.recipeMeta}>
-              {minutes > 0 && (
-                <>
-                  <Ionicons name="time-outline" size={icon.xs} color={colors.textMuted} style={{ marginRight: 3 }} />
-                  <Text style={styles.pickerItemMeta}>{t('common.minutes', { count: minutes })}</Text>
-                </>
-              )}
-              {minutes > 0 && servings > 0 && (
-                <Text style={styles.recipeMetaDivider}>·</Text>
-              )}
-              {servings > 0 && (
-                <>
-                  <Ionicons name="people-outline" size={icon.xs} color={colors.textMuted} style={{ marginRight: 3 }} />
-                  <Text style={styles.pickerItemMeta}>{t('common.servings', { count: servings })}</Text>
-                </>
-              )}
-              {isFavorite && (
-                <Ionicons name="heart" size={icon.xs} color={colors.primary} style={{ marginLeft: space.sm }} />
-              )}
-            </View>
-          )}
-        </View>
-        <Ionicons name="add-circle" size={icon.xl} color={colors.primaryText} />
-      </TouchableOpacity>
-      {step}
-    </View>
-  );
-});
-
 
 /**
  * Single modal to add a meal to a planner slot:
@@ -792,7 +658,7 @@ const MealPickerModal: React.FC<MealPickerModalProps> = ({
         {/* Notice after an addition: does not close by itself, choose one of the two actions */}
         <SheetModal visible={added !== null} onClose={() => setAdded(null)}>
             <View style={styles.alertCard}>
-              <Ionicons name="checkmark-circle" size={display.sm} color={colors.primary} style={styles.alertIcon} />
+              <AppIcon name="checkmark-circle" size={display.sm} color={colors.primary} style={styles.alertIcon} />
               <Text style={styles.alertMessage}>{t('mealPicker.added', { name: alertName })}</Text>
 
               <Text style={styles.alertSummary}>{t('mealPicker.alertSummary')}</Text>
@@ -915,61 +781,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontSize: text.body,
     fontWeight: '700',
     color: colors.text,
-  },
-  pickerItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: cardRadius,
-    padding: space.lg,
-    marginBottom: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: space.xl,
-  },
-  pickerItemExpanded: {
-    marginBottom: 0,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    borderBottomWidth: 0,
-    borderColor: colors.borderStrong,
-  },
-  pickerItemCat: {
-    fontSize: text.label,
-    fontWeight: '700',
-    color: colors.primaryText,
-    textTransform: 'uppercase',
-  },
-  pickerItemTitle: {
-    fontSize: text.body,
-    fontWeight: '700',
-    color: colors.text,
-    marginTop: 1,
-  },
-  pickerItemMeta: {
-    fontSize: text.label,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  recipeThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.sm,
-  },
-  recipeThumbPlaceholder: {
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  recipeMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  recipeMetaDivider: {
-    fontSize: text.label,
-    color: colors.textMuted,
-    marginHorizontal: space.xs,
   },
   pickerEmpty: {
     fontSize: text.body,

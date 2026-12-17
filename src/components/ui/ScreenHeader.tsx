@@ -7,19 +7,22 @@ import { space, text } from '../../theme/tokens';
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
+  titleNumberOfLines?: number;
+  variant?: 'default' | 'compact';
   // Buttons on the right, e.g. CircleButton
   actions?: React.ReactNode;
 }
 
 // Common header of the main screens: title and subtitle, actions on the right
-export function ScreenHeader({ title, subtitle, actions }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, titleNumberOfLines = 1, variant = 'default', actions }: ScreenHeaderProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const compact = variant === 'compact';
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, compact && styles.compactRow]}>
       <View style={styles.textBlock}>
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        <Text style={[styles.title, compact && styles.compactTitle]} numberOfLines={titleNumberOfLines}>{title}</Text>
         {subtitle ? (
           <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>
         ) : null}
@@ -39,6 +42,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingTop: space.md,
     paddingBottom: space.xl,
   },
+  compactRow: {
+    paddingTop: space.xs,
+    paddingBottom: space.md,
+  },
   textBlock: {
     flex: 1,
     justifyContent: 'center',
@@ -47,6 +54,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontSize: text.page,
     fontWeight: '700',
     color: colors.text,
+  },
+  compactTitle: {
+    fontSize: text.body,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    paddingLeft: space.xs,
   },
   subtitle: {
     fontSize: text.caption,

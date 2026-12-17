@@ -3,6 +3,7 @@ import { Animated, Easing } from 'react-native';
 import { LoadingIcon, type LoadingIconName } from './LoadingIcon';
 
 export const LOADING_ICON_ROTATION_DURATION_MS = 1000;
+export const FULL_SCREEN_LOADING_ICON_SIZE = 48;
 
 interface RotatingLoadingIconProps {
   name: LoadingIconName;

@@ -1,12 +1,15 @@
+import { AppIcon } from './ui/AppIcon';
 import { SheetModal } from './SheetModal';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Toast } from './ui/Toast';
 import { Checkbox } from './ui/Checkbox';
 import { IconBadge } from './ui/IconBadge';
+import { RecipeMetric } from './RecipeMetric';
 import { SectionTitle } from './ui/SectionTitle';
 import { useCatalogVersion } from '../hooks/useCatalog';
 import type { RecipeSummary } from '../types/recipe';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useKeepAwake } from 'expo-keep-awake';
 import {
   View,
   Text,
@@ -15,10 +18,8 @@ import {
   StyleSheet,
   Linking,
   StatusBar,
-  Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Recipe, IngredientItem, RecipeSource } from '../types/recipe';
 import { useResponsiveDimensions } from '../hooks/useResponsiveDimensions';
@@ -29,6 +30,7 @@ import {
   getRecipeDetail,
 } from '../db/database';
 import { useFavoritesSafe } from '../context/FavoritesContext';
+import { useUiPreferences } from '../context/UiPreferencesContext';
 import { getPlannerDays, getPlannerPreferences, MealSlot } from '../services/plannerService';
 import { VariantDiet, availableVariantDiets } from '../services/catalogFormat';
 import { classifyDiet } from '../utils/dietClassifier';
@@ -45,8 +47,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import type { Palette } from '../theme/palette';
 import { AppTextField } from './ui/AppTextField';
-import { cardRadius, radius, size as sizes, space, text, icon } from '../theme/tokens';
-import { brandColors, brandTextColors } from '../theme/brandColors';
+import { cardRadius, radius, space, text, icon } from '../theme/tokens';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
@@ -62,6 +63,8 @@ import { deleteRecipes, getRecipeDeletionImpact } from '../services/recipeBookSe
 import type { RecipeDeletionImpact } from '../services/recipeBookService';
 import { nextCopyDayState } from '../utils/plannerCopy';
 import { PlannerDayStateButton, PlannerDayStateLegend } from './planner/PlannerDayStateButton';
+import { useToastMessage } from '../hooks/useToastMessage';
+import { RecipeShareSheets } from './RecipeShareSheets';
 
 // Meal proposed when opening the recipe planning
 function recommendedPlanSlot(recipe: Recipe): MealSlot {
@@ -72,6 +75,11 @@ function recommendedPlanSlot(recipe: Recipe): MealSlot {
 
 const RECIPE_PLAN_SLOTS: MealSlot[] = ['colazione', 'spuntino_mattina', 'pranzo', 'spuntino_pomeriggio', 'cena'];
 const recipePlanKey = (slot: MealSlot, date: string) => `${slot}|${date}`;
+
+function KeepRecipeScreenAwake() {
+  useKeepAwake();
+  return null;
+}
 
 interface RecipeModalProps {
   // Original recipe summary: the card body is loaded by id. Variants are shown with the cards
@@ -117,10 +125,10 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   onDeleteVariant,
 }) => {
   const { t, i18n } = useTranslation();
+  const { keepScreenAwakeInRecipe } = useUiPreferences();
   const { width } = useResponsiveDimensions();
   const { colors, isDark } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
-  const brandText = isDark ? brandTextColors.dark : brandTextColors.light;
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   // The chosen version applies only to the open recipe: changing recipe returns to the original
   const [versionChoice, setVersionChoice] = useState<{ baseId?: string; version: 'original' | VariantDiet }>({ version: 'original' });
   const version = versionChoice.baseId === baseRecipe?.id ? versionChoice.version : 'original';
@@ -134,7 +142,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   // Synchronous favorite state from global context: the heart applies to the whole group (original and variants)
   const favContext = useFavoritesSafe();
   const favorite = baseRecipe ? (favContext?.isFavorite(baseRecipe.id) ?? false) : false;
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const { message: feedbackMessage, showToast, clearToast } = useToastMessage();
   const [showPlanPicker, setShowPlanPicker] = useState(false);
   // Summary of the plan just saved: replaces the choice panel until closed
   const [planDone, setPlanDone] = useState<string | null>(null);
@@ -185,7 +193,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
       setCurrentServings(initialServings ?? recipe.servings);
       setCheckedIngredients({});
       setCompletedSteps({});
-      setFeedbackMessage(null);
+      clearToast();
       setShowPlanPicker(false);
       setShowShareModal(false);
       setIsEditingNote(false);
@@ -257,13 +265,6 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
   const planTitle = (
     <Text style={styles.planSheetTitle}>{t('recipeDetail.planScreenTitle')}</Text>
   );
-
-  const showToast = (msg: string) => {
-    setFeedbackMessage(msg);
-    setTimeout(() => {
-      setFeedbackMessage(null);
-    }, 2800);
-  };
 
   const handleToggleFavorite = async () => {
     if (!baseRecipe || !favContext) return;
@@ -494,6 +495,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
 
   return (
     <SheetModal visible={visible} onClose={onClose} fullScreen keyboardAware>
+      {visible && keepScreenAwakeInRecipe && !!recipe ? <KeepRecipeScreenAwake /> : null}
       <View style={styles.safeArea}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <View style={[styles.modalWrapper, width >= 768 && styles.modalWrapperTablet]}>
@@ -572,7 +574,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
           <ConfirmDialog
             visible={deleteConfirmVisible}
             variant="destructive"
-            icon="trash-outline"
+            icon="trash-can-outline" iconFamily="materialCommunity"
             title={t('recipeDetail.deleteConfirmTitle')}
             body={t('recipeDetail.deleteConfirmBody', { title: recipe.title })}
             confirmLabel={t('recipeDetail.deleteConfirm')}
@@ -636,7 +638,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                     }}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="refresh" size={icon.md} color={colors.primaryText} />
+                    <AppIcon name="refresh" size={icon.md} color={colors.primaryText} />
                     <Text style={styles.variantMenuText}>{t('recipeDetail.regenerateVariant')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -647,7 +649,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                     }}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="trash-outline" size={icon.md} color={colors.danger} />
+                    <AppIcon name="trash-can-outline" iconFamily="materialCommunity" size={icon.md} color={colors.danger} />
                     <Text style={[styles.variantMenuText, { color: colors.danger }]}>{t('recipeDetail.deleteVariant')}</Text>
                   </TouchableOpacity>
                 </View>
@@ -723,20 +725,35 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
 
               {/* Quick Metrics Bar */}
               <Card style={styles.metricsBar}>
-                <View style={styles.metricItem}>
-                  <Ionicons name="time-outline" size={icon.lg} color={colors.primaryText} />
-                  <Text style={styles.metricLabel}>{t('recipeDetail.metricTime')}</Text>
-                  <Text style={styles.metricValue}>{t('common.minutes', { count: recipe.times.total_minutes })}</Text>
-                </View>
+                <RecipeMetric
+                  kind="duration"
+                  value={recipe.times.total_minutes}
+                  layout="stacked"
+                  heading={t('recipeDetail.metricTime')}
+                  iconSize={icon.lg}
+                  color={colors.primaryText}
+                  gap={0}
+                  style={styles.metricItem}
+                  headingStyle={styles.metricLabel}
+                  labelStyle={styles.metricValue}
+                />
+                <View style={styles.metricDivider} />
+                <RecipeMetric
+                  kind="servings"
+                  value={currentServings}
+                  servingsDisplay="count"
+                  layout="stacked"
+                  heading={t('recipeDetail.metricServings')}
+                  iconSize={icon.lg}
+                  color={colors.primaryText}
+                  gap={0}
+                  style={styles.metricItem}
+                  headingStyle={styles.metricLabel}
+                  labelStyle={styles.metricValue}
+                />
                 <View style={styles.metricDivider} />
                 <View style={styles.metricItem}>
-                  <Ionicons name="people-outline" size={icon.lg} color={colors.primaryText} />
-                  <Text style={styles.metricLabel}>{t('recipeDetail.metricServings')}</Text>
-                  <Text style={styles.metricValue}>{currentServings}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricItem}>
-                  <Ionicons name="bar-chart-outline" size={icon.lg} color={colors.primaryText} />
+                  <AppIcon name="bar-chart-outline" size={icon.lg} color={colors.primaryText} />
                   <Text style={styles.metricLabel}>{t('recipeDetail.metricLevel')}</Text>
                   <Text style={styles.metricValue}>{t(`explore.advanced.difficultyLevel.${recipe.difficulty}`, { defaultValue: recipe.difficulty })}</Text>
                 </View>
@@ -838,7 +855,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
               {recipe.tips && recipe.tips.length > 0 && (
                 <View style={styles.tipsBox}>
                   <View style={styles.tipsHeader}>
-                    <Ionicons name="bulb-outline" size={icon.lg} color={colors.primaryText} />
+                    <AppIcon name="bulb-outline" size={icon.lg} color={colors.primaryText} />
                     <Text style={styles.tipsTitle}>{t('recipeDetail.tipsTitle')}</Text>
                   </View>
                   {recipe.tips.map((sugg, idx) => (
@@ -853,7 +870,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
               <View style={styles.notesCard}>
                 <View style={styles.notesHeader}>
                   <View style={styles.notesTitleRow}>
-                    <Ionicons name="journal-outline" size={icon.md} color={colors.primaryText} />
+                    <AppIcon name="journal-outline" size={icon.md} color={colors.primaryText} />
                     <Text style={styles.notesTitle}>{t('recipeDetail.notesTitle')}</Text>
                   </View>
                   {savedNoteStatus && (
@@ -881,7 +898,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                   <View style={styles.notesActionRow}>
                     <Button
                       label={t(userNote.trim() ? 'recipeDetail.saveNote' : 'recipeDetail.deleteNote')}
-                      icon={userNote.trim() ? 'checkmark' : 'trash-outline'}
+                      icon={userNote.trim() ? 'check' : 'trash-can-outline'} iconFamily="materialCommunity"
                       variant={userNote.trim() ? 'primary' : 'danger'}
                       onPress={handleSaveNote}
                     />
@@ -900,7 +917,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
               <View style={styles.deleteRecipeAction}>
                 <Button
                   label={deleteImpactLoading ? t('recipeDetail.deleteChecking') : t('recipeDetail.deleteRecipe')}
-                  icon="trash-outline"
+                  icon="trash-can-outline" iconFamily="materialCommunity"
                   variant="danger"
                   size="L"
                   loading={deleteImpactLoading}
@@ -920,7 +937,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 {planTitle}
               <View style={styles.planDoneWrap}>
               <View style={styles.planDoneHeader}>
-                <Ionicons name="checkmark-circle" size={30} color={colors.primary} />
+                <AppIcon name="checkmark-circle" size={30} color={colors.primary} />
                 <View style={styles.planDoneText}>
                   <Text style={styles.planDoneTitle}>{t('recipeDetail.plannedTitle')}</Text>
                   <Text style={styles.planDoneBody}>{planDone}</Text>
@@ -1021,7 +1038,7 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
                 </View>
               )}
               <View style={styles.stickyToolBtn}>
-                <Button variant="secondary" icon="share-social-outline" label={t('recipeDetail.shareRecipe')} onPress={() => setShowShareModal(true)} />
+                <Button variant="secondary" icon="share-variant-outline" iconFamily="materialCommunity" label={t('recipeDetail.shareRecipe')} onPress={() => setShowShareModal(true)} />
               </View>
               {hasExternalLink && (
                 <View style={styles.stickyToolBtn}>
@@ -1032,166 +1049,33 @@ const RecipeModalCard: React.FC<RecipeModalCardProps> = ({
           </View>
         </View>
 
-        {/* Share Modal Dialog */}
-        <SheetModal visible={showJson} onClose={() => setShowJson(false)}>
-            <View style={styles.jsonCard}>
-              <View style={styles.jsonHeader}>
-                <Text style={styles.jsonTitle}>{t('recipeDetail.recipeJson')}</Text>
-                <CircleButton icon="close" variant="plain" onPress={() => setShowJson(false)} accessibilityLabel={t('recipeDetail.close')} />
-              </View>
-              <ScrollView style={styles.jsonScroll} contentContainerStyle={styles.jsonScrollContent}>
-                <Text selectable style={styles.jsonText}>{JSON.stringify(recipe, null, 2)}</Text>
-              </ScrollView>
-              <View style={styles.jsonCopyBtn}>
-                <Button
-                  size="XL"
-                  icon={jsonCopied ? 'checkmark' : 'copy-outline'}
-                  label={jsonCopied ? t('recipeDetail.copied') : t('recipeDetail.copyToClipboard')}
-                  onPress={async () => {
-                    await Clipboard.setStringAsync(JSON.stringify(recipe, null, 2));
-                    setJsonCopied(true);
-                  }}
-                />
-              </View>
-            </View>
-        </SheetModal>
-
-        <SheetModal visible={showShareModal} onClose={() => setShowShareModal(false)}>
-            <View style={styles.shareSheet}>
-              <View style={styles.shareSheetHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.shareSheetTitle}>{t('recipeDetail.shareRecipeTitle')}</Text>
-                  <Text style={styles.shareSheetSub} numberOfLines={1}>
-                    {t('recipeDetail.shareSubtitle', { title: recipe.title, count: currentServings })}
-                  </Text>
-                </View>
-                <CircleButton icon="close" variant="plain" onPress={() => setShowShareModal(false)} accessibilityLabel={t('common.close')} />
-              </View>
-
-              {/* Note inclusion toggle if note exists */}
-              {userNote.trim().length > 0 && (
-                <TouchableOpacity
-                  style={styles.includeNotesToggle}
-                  onPress={() => setIncludeNotesInShare(!includeNotesInShare)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.includeNotesBox}>
-                    <Checkbox
-                      checked={includeNotesInShare}
-                      onToggle={() => setIncludeNotesInShare(!includeNotesInShare)}
-                      accessibilityLabel={t('recipeDetail.includeNotes')}
-                    />
-                  </View>
-                  <Text style={styles.includeNotesText}>{t('recipeDetail.includeNotes')}</Text>
-                </TouchableOpacity>
-              )}
-
-              {/* Share Channels */}
-              <View style={styles.shareGrid}>
-                {/* Telegram */}
-                <TouchableOpacity
-                  style={[styles.shareOption, styles.shareOptionTelegram]}
-                  onPress={handleShareTelegram}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.shareIconCircle, { backgroundColor: brandColors.telegram }]}>
-                    <Ionicons name="paper-plane" size={icon.md} color={colors.onPrimary} />
-                  </View>
-                  <View style={styles.shareOptionTextCol}>
-                    <Text style={[styles.shareOptionTitle, { color: brandText.telegram }]}>Telegram</Text>
-                    <Text style={styles.shareOptionSub}>{t('recipeDetail.telegramSub')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={icon.md} color={brandColors.telegram} />
-                </TouchableOpacity>
-
-                {/* WhatsApp */}
-                <TouchableOpacity
-                  style={[styles.shareOption, styles.shareOptionWhatsapp]}
-                  onPress={handleShareWhatsApp}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.shareIconCircle, { backgroundColor: brandColors.whatsapp }]}>
-                    <Ionicons name="logo-whatsapp" size={icon.md} color={colors.onPrimary} />
-                  </View>
-                  <View style={styles.shareOptionTextCol}>
-                    <Text style={[styles.shareOptionTitle, { color: brandText.whatsapp }]}>WhatsApp</Text>
-                    <Text style={styles.shareOptionSub}>{t('recipeDetail.whatsappSub')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={icon.md} color={brandColors.whatsapp} />
-                </TouchableOpacity>
-
-                {/* Native System Share */}
-                <TouchableOpacity
-                  style={[styles.shareOption, styles.shareOptionNative]}
-                  onPress={handleShareNative}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.shareIconCircle, { backgroundColor: colors.primary }]}>
-                    <Ionicons name="share-outline" size={icon.md} color={colors.onPrimary} />
-                  </View>
-                  <View style={styles.shareOptionTextCol}>
-                    <Text style={[styles.shareOptionTitle, { color: colors.primaryText }]}>{t('recipeDetail.otherApps')}</Text>
-                    <Text style={styles.shareOptionSub}>{t('recipeDetail.systemShareSub')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={icon.md} color={colors.primaryText} />
-                </TouchableOpacity>
-
-                {/* Copy to Clipboard */}
-                <TouchableOpacity
-                  style={[styles.shareOption, styles.shareOptionClipboard]}
-                  onPress={handleCopyClipboard}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.shareIconCircle, { backgroundColor: colors.neutralStrong }]}>
-                    <Ionicons name="copy-outline" size={icon.md} color={colors.onPrimary} />
-                  </View>
-                  <View style={styles.shareOptionTextCol}>
-                    <Text style={[styles.shareOptionTitle, { color: colors.neutralText }]}>{t('recipeDetail.copyRecipeTitle')}</Text>
-                    <Text style={styles.shareOptionSub}>{t('recipeDetail.copyRecipeSub')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={icon.md} color={colors.neutralIcon} />
-                </TouchableOpacity>
-
-                {/* View JSON */}
-                <TouchableOpacity
-                  style={[styles.shareOption, styles.shareOptionNative]}
-                  onPress={handleShowJson}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.shareIconCircle, { backgroundColor: colors.primary }]}>
-                    <Ionicons name="code-slash-outline" size={icon.md} color={colors.onPrimary} />
-                  </View>
-                  <View style={styles.shareOptionTextCol}>
-                    <Text style={[styles.shareOptionTitle, { color: colors.primaryText }]}>{t('recipeDetail.showRecipeJson')}</Text>
-                    <Text style={styles.shareOptionSub}>{t('recipeDetail.jsonSub')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={icon.md} color={colors.primaryText} />
-                </TouchableOpacity>
-              </View>
-            </View>
-        </SheetModal>
+        <RecipeShareSheets
+          recipe={recipe}
+          servings={currentServings}
+          showJson={showJson}
+          onCloseJson={() => setShowJson(false)}
+          jsonCopied={jsonCopied}
+          onCopyJson={async () => {
+            await Clipboard.setStringAsync(JSON.stringify(recipe, null, 2));
+            setJsonCopied(true);
+          }}
+          showShare={showShareModal}
+          onCloseShare={() => setShowShareModal(false)}
+          userNote={userNote}
+          includeNotes={includeNotesInShare}
+          onToggleIncludeNotes={() => setIncludeNotesInShare(value => !value)}
+          onShareTelegram={handleShareTelegram}
+          onShareWhatsApp={handleShareWhatsApp}
+          onShareNative={handleShareNative}
+          onCopyRecipe={handleCopyClipboard}
+          onShowJson={handleShowJson}
+        />
       </View>
     </SheetModal>
   );
 };
 
-const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
-  jsonCard: { padding: space.xxl },
-  jsonHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.lg },
-  jsonTitle: { fontSize: text.page, fontWeight: '700', color: colors.text },
-  // Scrollable area with height limited by the card: the JSON scrolls inside it
-  jsonScroll: { flexShrink: 1, minHeight: 200, backgroundColor: colors.surfaceAlt, borderRadius: radius.sm },
-  jsonScrollContent: { padding: space.lg },
-  jsonText: {
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-    fontSize: text.label,
-    color: colors.text,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.sm,
-    padding: space.lg,
-    textAlignVertical: 'top',
-  },
-  jsonCopyBtn: { marginTop: space.lg },
+const makeStyles = (colors: Palette) => StyleSheet.create({
   versionBar: { paddingHorizontal: space.xxxl, paddingTop: space.md, paddingBottom: space.xs, gap: space.md },
   versionRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   // Same side margins as the version bar below it: the notice does not touch the screen edges
@@ -1439,7 +1323,6 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     opacity: 0.6,
   },
   checkbox: { marginRight: space.xl },
-  includeNotesBox: { marginRight: space.md },
   ingredientText: {
     fontSize: text.body,
     color: colors.text,
@@ -1557,86 +1440,6 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     marginTop: space.lg,
-  },
-  // Share Modal & Sheet Styles
-  shareSheet: {
-    padding: space.huge,
-    paddingBottom: 32,
-  },
-  shareSheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: space.xxxl,
-  },
-  shareSheetTitle: {
-    fontSize: text.page,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  shareSheetSub: {
-    fontSize: text.caption,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  includeNotesToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceMuted,
-    padding: space.lg,
-    borderRadius: radius.sm,
-    marginBottom: space.xxxl,
-  },
-  includeNotesText: {
-    fontSize: text.caption,
-    color: colors.text,
-    fontWeight: '500',
-  },
-  shareGrid: {
-    gap: space.lg,
-  },
-  shareOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: space.xl,
-    borderRadius: cardRadius,
-    borderWidth: 1,
-  },
-  shareOptionTelegram: {
-    backgroundColor: colors.infoSoft,
-    borderColor: colors.infoBorder,
-  },
-  shareOptionWhatsapp: {
-    backgroundColor: colors.successSoft,
-    borderColor: colors.successBorder,
-  },
-  shareOptionNative: {
-    backgroundColor: colors.surfaceAlt,
-    borderColor: colors.border,
-  },
-  shareOptionClipboard: {
-    backgroundColor: colors.surfaceAlt,
-    borderColor: colors.border,
-  },
-  shareIconCircle: {
-    width: sizes.circle.M,
-    height: sizes.circle.M,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: space.xl,
-  },
-  shareOptionTextCol: {
-    flex: 1,
-  },
-  shareOptionTitle: {
-    fontSize: text.title,
-    fontWeight: '700',
-  },
-  shareOptionSub: {
-    fontSize: text.caption,
-    color: colors.textMuted,
-    marginTop: 1,
   },
 });
 

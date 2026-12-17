@@ -6,6 +6,11 @@ import i18n from '../i18n';
 import { loadReminders } from './remindersService';
 import { getTriggersForReminder } from '../utils/reminderTriggers';
 import { getNotificationBrandName } from '../utils/notificationBrand';
+import {
+  createReengagementNotificationContent,
+  ensureReengagementChannel,
+  REENGAGEMENT_CHANNEL_ID,
+} from './reengagementService';
 
 export const SUPPLEMENTS_CHANNEL_ID = 'supplements';
 
@@ -72,17 +77,20 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 /**
  * Idempotent rescheduling strategy:
- * Cancels all scheduled notifications and reschedules active ones from kv_store.
+ * Replaces scheduled local reminders from kv_store while preserving the separate inactivity nudge.
  */
 export async function rescheduleAllReminders(): Promise<void> {
   if (Platform.OS === 'web') return;
 
   try {
     // 1. Cancel all existing scheduled notifications
-    // Only the supplement reminders: the reopen nudge (reengagementService) has its own identifier
+    // Leave the one-time inactivity nudge alone; this service owns recurring reminders.
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
     for (const n of scheduled) {
-      if (n.content.data?.type === 'supplement_reminder') await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      const type = n.content.data?.type;
+      if (type === 'supplement_reminder' || type === 'scheduled_reengagement') {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
     }
 
     // 2. Load reminders
@@ -98,21 +106,25 @@ export async function rescheduleAllReminders(): Promise<void> {
 
     // 4. Schedule each active reminder's triggers
     for (const reminder of activeReminders) {
-      const triggers = getTriggersForReminder(reminder, SUPPLEMENTS_CHANNEL_ID);
-      const title = i18n.t('nutrition.reminders.notificationTitle', {
-        brand: getNotificationBrandName(),
-        defaultValue: '{{brand}} ricorda',
-      });
-      const body = reminder.name;
+      const isScheduledReengagement = reminder.presetId === 'scheduled_reengagement';
+      const channelId = isScheduledReengagement ? REENGAGEMENT_CHANNEL_ID : SUPPLEMENTS_CHANNEL_ID;
+      if (isScheduledReengagement) await ensureReengagementChannel();
+      const triggers = getTriggersForReminder(reminder, channelId);
 
       for (const t of triggers) {
+        const message = isScheduledReengagement ? createReengagementNotificationContent() : null;
+        const title = message?.title ?? i18n.t('nutrition.reminders.notificationTitle', {
+          brand: getNotificationBrandName(),
+          defaultValue: '{{brand}} ricorda',
+        });
+        const body = message?.body ?? reminder.name;
         await Notifications.scheduleNotificationAsync({
           content: {
             title,
             body,
             sound: true,
             data: {
-              type: 'supplement_reminder',
+              type: isScheduledReengagement ? 'scheduled_reengagement' : 'supplement_reminder',
               reminderId: reminder.id,
             },
           },

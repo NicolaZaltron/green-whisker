@@ -1,3 +1,4 @@
+import { AppIcon } from '../../components/ui/AppIcon';
 import { useState, useMemo, useEffect, useCallback, useDeferredValue } from 'react';
 import {
   StyleSheet,
@@ -8,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetModal } from '../../components/SheetModal';
-import { Ionicons } from '@expo/vector-icons';
+
 import { Recipe, RecipeSummary, RecipeOrigin } from '../../types/recipe';
 import { RecipeList } from '../../components/RecipeList';
 import { RecipeModal } from '../../components/RecipeModal';
@@ -37,6 +38,7 @@ import { elevation, radius, space, text, icon } from '../../theme/tokens';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { FilterControl } from '../../components/ui/FilterControl';
 import { ALL_OPTION, createFilterDefs, subcategoriesOfCategories, type FilterDef } from '../../constants/filters';
+import { useHorizontalViewSwipe } from '../../hooks/useHorizontalViewSwipe';
 
 // Options of the advanced filters (value null = no filter)
 const MAX_TIME_OPTIONS = [{ value: null }, { value: 20 }, { value: 35 }, { value: 50 }] as const;
@@ -66,6 +68,9 @@ export default function ExploreScreen() {
   const fabRight = 16;
   const { isFavorite, toggleFavorite } = useFavorites();
   const [viewMode, setViewMode] = useState<'catalog' | 'pantry'>('catalog');
+  const swipeToPantry = useCallback(() => setViewMode('pantry'), []);
+  const swipeToCatalog = useCallback(() => setViewMode('catalog'), []);
+  const swipeHandlers = useHorizontalViewSwipe(swipeToPantry, swipeToCatalog);
   const [searchQuery, setSearchQuery] = useState('');
   const { pinnedFilters, setPinned } = useUiPreferences();
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
@@ -425,10 +430,11 @@ export default function ExploreScreen() {
             <View style={styles.modeToggle}>
               <SegmentedControl
                 size="XL"
+                iconSize={icon.lg}
                 accessibilityLabel={t('explore.viewModes.label')}
                 options={[
-                  { key: 'catalog', label: t('explore.viewModes.recipes'), icon: 'book-outline' },
-                  { key: 'pantry', label: t('explore.viewModes.pantry'), icon: 'file-tray-outline' },
+                  { key: 'catalog', label: t('explore.viewModes.recipes'), icon: 'book-open-variant-outline', iconActive: 'book-open-variant-outline', iconFamily: 'materialCommunity' },
+                  { key: 'pantry', label: t('explore.viewModes.pantry'), icon: 'fridge-outline', iconActive: 'fridge', iconFamily: 'materialCommunity' },
                 ]}
                 value={viewMode}
                 onChange={key => setViewMode(key as 'catalog' | 'pantry')}
@@ -458,7 +464,8 @@ export default function ExploreScreen() {
               )}
 
               <CircleButton
-                icon={activeFiltersCount > 0 ? 'options' : 'options'}
+                icon="tune-variant"
+                iconFamily="materialCommunity"
                 variant={activeFiltersCount > 0 ? 'filled' : 'neutral'}
                 onPress={() => setShowFilterSheet(true)}
                 accessibilityLabel={t('explore.advanced.open')}
@@ -466,6 +473,7 @@ export default function ExploreScreen() {
             </View>
           )}
 
+        <View style={styles.viewContent} {...swipeHandlers}>
         {viewMode === 'catalog' ? (
           <>
             {/* Pinned filter bars: category, subcategory, diet */}
@@ -498,6 +506,7 @@ export default function ExploreScreen() {
         ) : (
           <PantryView onSelectRecipe={setSelectedRecipe} />
         )}
+        </View>
 
         {/* RecipeSummary Detail Modal */}
         <RecipeModal
@@ -539,7 +548,7 @@ export default function ExploreScreen() {
                 {/* Sort order of the lists */}
                 <View style={styles.sheetSection}>
                   <View style={styles.sectionLabelRow}>
-                    <Ionicons name="swap-vertical-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
+                    <AppIcon name="swap-vertical-outline" size={icon.sm} color={colors.primaryText} style={{ marginRight: space.sm }} />
                     <Text style={styles.sheetSectionTitle}>{t('explore.advanced.sortTitle')}</Text>
                   </View>
                   <View style={styles.sortSpacing}>
@@ -691,6 +700,7 @@ const makeStyles = (colors: Palette, isDark: boolean) => StyleSheet.create({
     maxWidth: 1200,
     alignSelf: 'center',
   },
+  viewContent: { flex: 1, minHeight: 0 },
   header: {
     paddingTop: space.md,
     paddingBottom: space.sm,

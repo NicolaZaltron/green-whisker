@@ -9,7 +9,7 @@ export function SettingsButton({ onRecipesChanged }: { onRecipesChanged?: () => 
   const [open, setOpen] = useState(false);
   return (
     <>
-      <CircleButton size="L" variant="plain" icon="settings-outline" onPress={() => setOpen(true)} accessibilityLabel={t('menu.settings')} />
+      <CircleButton size="L" variant="plain" icon="cog-outline" iconFamily="materialCommunity" onPress={() => setOpen(true)} accessibilityLabel={t('menu.settings')} />
       <SettingsModal visible={open} onClose={() => setOpen(false)} onRecipesChanged={onRecipesChanged} />
     </>
   );

@@ -1,6 +1,7 @@
+import { AppIcon } from '../ui/AppIcon';
 import { useCallback, useMemo, useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { TabScrollView } from '../TabScrollViews';
@@ -32,7 +33,7 @@ function PartialIcon({ styles, label }: { styles: ReturnType<typeof makeStyles>;
   const { colors } = useTheme();
   return (
     <View style={styles.partialIcon} accessibilityRole="image" accessibilityLabel={label}>
-      <Ionicons name="warning-outline" size={icon.sm} color={colors.cautionText} />
+      <AppIcon name="alert-circle" size={icon.sm} color={colors.cautionText} />
     </View>
   );
 }
@@ -163,7 +164,7 @@ export function PlanTab() {
         <>
           {anyPartial ? (
             <View style={styles.legend}>
-              <Ionicons name="warning-outline" size={icon.sm} color={colors.cautionText} />
+              <AppIcon name="alert-circle" size={icon.sm} color={colors.cautionText} />
               <Text style={styles.legendText}>{t('nutrition.partial')}</Text>
             </View>
           ) : null}
@@ -186,7 +187,7 @@ export function PlanTab() {
                       <PartialIcon styles={styles} label={t('nutrition.dayIncomplete', { count: summary.incomplete })} />
                     ) : null}
                     {hasRows ? (
-                      <Ionicons
+                      <AppIcon
                         name={expanded ? 'chevron-up' : 'chevron-down'}
                         size={icon.sm}
                         color={colors.textMuted}

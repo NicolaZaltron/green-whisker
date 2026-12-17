@@ -1,9 +1,11 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon as iconSize, radius, size as sizes, space, text } from '../../theme/tokens';
+import { Spinner } from './Spinner';
 
 export interface PillProps {
   label: string;
@@ -19,6 +21,7 @@ export interface PillProps {
   /** Stretch to share the row width (flex: 1) */
   fill?: boolean;
   disabled?: boolean;
+  loading?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -33,6 +36,7 @@ export function Pill({
   selected = false,
   fill = false,
   disabled = false,
+  loading = false,
   accessibilityLabel,
   testID,
 }: PillProps) {
@@ -48,11 +52,14 @@ export function Pill({
     onPress && !selected && styles.chip,
     selected && styles.selected,
     fill && styles.fill,
-    disabled && styles.disabled,
+    (disabled || loading) && styles.disabled,
   ];
+  const isDisabled = disabled || loading;
   const content = (
     <>
-      {icon ? <Ionicons name={icon} size={size === 'S' ? iconSize.xs : iconSize.sm} color={textColor} /> : null}
+      {loading ? (
+        <Spinner size={size === 'S' ? iconSize.xs : iconSize.sm} tone={selected ? 'onPrimary' : 'primary'} />
+      ) : icon ? <AppIcon name={icon} size={size === 'S' ? iconSize.xs : iconSize.sm} color={textColor} /> : null}
       <Text style={[styles.text, size !== 'S' && styles.textM, fill && styles.textFill, { color: textColor }]} numberOfLines={1}>
         {label}
       </Text>
@@ -70,10 +77,10 @@ export function Pill({
     <Pressable
       style={style}
       onPress={onPress}
-      disabled={disabled}
+      disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected, disabled }}
+      accessibilityState={{ selected, disabled: isDisabled, busy: loading }}
       hitSlop={size === 'S' ? { top: 10, bottom: 10 } : undefined}
       testID={testID}
     >

@@ -1,0 +1,31 @@
+ingredient_id,ingredient_name,alias_added,crea_food_name,crea_source_url
+zucchini,Zucchina,"Zucchine, crude","Zucchine, crude",https://www.alimentinutrizione.it/tabelle-nutrizionali/005730
+rosemary,Rosmarino,"Rosmarino, fresco","Rosmarino, fresco",https://www.alimentinutrizione.it/tabelle-nutrizionali/006850
+fresh_sage,Salvia,"Salvia, fresco","Salvia, fresco",https://www.alimentinutrizione.it/tabelle-nutrizionali/006860
+red_bell_pepper,Peperone rosso,"Peperoni, rossi, crudi","Peperoni, rossi, crudi",https://www.alimentinutrizione.it/tabelle-nutrizionali/005630
+couscous,Cous cous,"Couscous, crudo","Couscous, crudo",https://www.alimentinutrizione.it/tabelle-nutrizionali/000045
+eggplant,Melanzana,"Melanzane, crude","Melanzane, crude",https://www.alimentinutrizione.it/tabelle-nutrizionali/005500
+mango,Mango,"Mango, fresco","Mango, fresco",https://www.alimentinutrizione.it/tabelle-nutrizionali/007590
+pumpkin_flowers,Fiore di zucca,"Fiori di zucca, freschi","Fiori di zucca, freschi",https://www.alimentinutrizione.it/tabelle-nutrizionali/005330
+apricot,Albicocca,"Albicocche, fresche","Albicocche, fresche",https://www.alimentinutrizione.it/tabelle-nutrizionali/007000
+wild_asparagus,Asparago selvatico,"Asparagi di bosco, crudi","Asparagi di bosco, crudi",https://www.alimentinutrizione.it/tabelle-nutrizionali/005030
+fava_beans,Fava,"Fave, fresche","Fave, fresche",https://www.alimentinutrizione.it/tabelle-nutrizionali/004400
+blackberry,Mora,Mora di rovo,Mora di rovo,https://www.alimentinutrizione.it/tabelle-nutrizionali/007750
+beef_round,Fesa di manzo,"Bovino adulto o vitellone, fesa, crudo","Bovino adulto o vitellone, fesa, crudo",https://www.alimentinutrizione.it/tabelle-nutrizionali/101160
+lamb_chop,Costoletta di agnello,"Agnello, costoletta, crudo","Agnello, costoletta, crudo",https://www.alimentinutrizione.it/tabelle-nutrizionali/104040
+speck,Speck,Speck dell'Alto Adige IGP,Speck dell'Alto Adige IGP,https://www.alimentinutrizione.it/tabelle-nutrizionali/110800
+whole_milk,Latte intero,"Latte di vacca, pastorizzato, intero","Latte di vacca, pastorizzato, intero",https://www.alimentinutrizione.it/tabelle-nutrizionali/135010
+whipping_cream,Panna da montare,"Panna da montare, 35% di lipidi","Panna da montare, 35% di lipidi",https://www.alimentinutrizione.it/tabelle-nutrizionali/140300
+puffed_rice,Riso soffiato,"Riso, soffiato, da prima colazione","Riso, soffiato, da prima colazione",https://www.alimentinutrizione.it/tabelle-nutrizionali/003050
+radish,Ravanello,"Ravanelli, freschi","Ravanelli, freschi",https://www.alimentinutrizione.it/tabelle-nutrizionali/005670
+friarielli,Friarielli,"Broccoletti di rapa, crudi","Broccoletti di rapa, crudi",https://www.alimentinutrizione.it/tabelle-nutrizionali/005090
+semi_skimmed_milk,Latte parzialmente scremato,"Latte di vacca, pastorizzato, parzialmente scremato","Latte di vacca, pastorizzato, parzialmente scremato",https://www.alimentinutrizione.it/tabelle-nutrizionali/135020
+skimmed_milk,Latte scremato,"Latte di vacca, pastorizzato, scremato","Latte di vacca, pastorizzato, scremato",https://www.alimentinutrizione.it/tabelle-nutrizionali/135030
+cotechino_precooked,Cotechino precotto,"Cotechino, confezionato precotto","Cotechino, confezionato precotto",https://www.alimentinutrizione.it/tabelle-nutrizionali/110190
+potato_gnocchi,Gnocchi di patate,"Gnocchi di patate, crudi","Gnocchi di patate, crudi",https://www.alimentinutrizione.it/tabelle-nutrizionali/006590
+cooked_beans,Fagioli cotti,"Fagioli, cotti, bolliti","Fagioli, cotti, bolliti",https://www.alimentinutrizione.it/tabelle-nutrizionali/004105
+edam_cheese,Edamer,Edam,Edam,https://www.alimentinutrizione.it/tabelle-nutrizionali/161600
+champignon_mushroom,Fungo champignon,"Funghi coltivati, prataioli, crudi","Funghi coltivati, prataioli, crudi",https://www.alimentinutrizione.it/tabelle-nutrizionali/006000
+pleurotus_mushrooms,Funghi pleurotus,"Funghi coltivati, pleurotes, crudi","Funghi coltivati, pleurotes, crudi",https://www.alimentinutrizione.it/tabelle-nutrizionali/006010
+whisky,Whisky,"Bevanda alcolica, Whisky","Bevanda alcolica, Whisky",https://www.alimentinutrizione.it/tabelle-nutrizionali/408900
+currants,Ribes,"Ribes, freschi","Ribes, freschi",https://www.alimentinutrizione.it/tabelle-nutrizionali/007770

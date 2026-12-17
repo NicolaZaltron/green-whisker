@@ -1,3 +1,4 @@
+import { AppIcon } from '../../components/ui/AppIcon';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toLocalDateString } from '../../utils/dates';
 import { scheduleIdle } from '../../utils/idle';
@@ -21,7 +22,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { PageLoadingOverlay } from '../../components/ui/PageLoadingOverlay';
 import { Toast } from '../../components/ui/Toast';
 import { cardRadius, radius, size as sizes, space, text, icon as iconSize } from '../../theme/tokens';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useFocusEffect } from 'expo-router';
 import { onSyncApplied } from '../../services/syncEvents';
 import { useTranslation } from 'react-i18next';
@@ -519,7 +520,8 @@ export default function PlannerScreen() {
                 <CircleButton
                   size="M"
                   variant="plain"
-                  icon="settings-outline"
+                  icon="cog-outline"
+                  iconFamily="materialCommunity"
                   onPress={() => setShowPrefsModal(true)}
                   accessibilityLabel={t('planner.preferencesModal.title')}
                 />
@@ -607,7 +609,10 @@ export default function PlannerScreen() {
                 <CircleButton
                   size="M"
                   variant="danger"
-                  icon="trash-outline"
+                  icon="trash-can-outline"
+                  iconFamily="materialCommunity"
+                  iconSize={iconSize.md}
+                  iconScale={1.15}
                   accessibilityLabel={t('planner.deleteBtn')}
                   onPress={() => setShowDeleteModal(true)}
                   disabled={isGenerating}
@@ -819,7 +824,7 @@ const MealSlotCard = React.memo(function MealSlotCard({
     <View style={styles.slotContainer}>
       <View style={[styles.slotHeader, styles.slotHeaderRow]}>
         <View style={[styles.slotBadge, { backgroundColor: bgColor }]}>
-          <Ionicons name={icon as any} size={iconSize.sm} color={color} />
+          <AppIcon name={icon as any} size={iconSize.sm} color={color} />
           <Text style={[styles.slotBadgeText, { color }]}>{label}</Text>
         </View>
         {visibleItems.length > 0 && (
@@ -850,7 +855,7 @@ const MealSlotCard = React.memo(function MealSlotCard({
       ) : (
         <TouchableOpacity style={styles.emptySlot} onPress={() => onAdd(slot)} activeOpacity={0.8}>
           <View style={[styles.addSlotCircle, { backgroundColor: bgColor }]}>
-            <Ionicons name="add" size={iconSize.lg} color={color} />
+            <AppIcon name="add" size={iconSize.lg} color={color} />
           </View>
           <Text style={styles.emptySlotText}>
             {t('planner.emptySlot')}

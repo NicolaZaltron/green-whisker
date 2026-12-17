@@ -7,7 +7,7 @@
 // because importing connection.ts from this file would create an import cycle through schema.ts.
 
 // Entities that the sync layer pushes and pulls (see syncEntities.ts)
-export const SYNCED_ENTITIES = ['shopping_item', 'meal_plan', 'ingredient', 'ready_meal', 'recipe', 'favorite', 'recipe_note'] as const;
+export const SYNCED_ENTITIES = ['household_product', 'shopping_item', 'meal_plan', 'ingredient', 'ready_meal', 'recipe', 'favorite', 'recipe_note'] as const;
 export type SyncedEntity = (typeof SYNCED_ENTITIES)[number];
 
 // Local tables whose changes are queued. entity: the synced entity the change belongs to; idCol: the column
@@ -27,6 +27,7 @@ const aiRecipe = (ref: string) => `${ref}.origin IN ('ai', 'ai_variant')`;
 const recipeOfRow = (ref: string) => `(SELECT origin FROM recipe WHERE id = ${ref}.recipe_id) IN ('ai', 'ai_variant')`;
 
 export const SYNC_TRIGGERS: TriggerSpec[] = [
+  { entity: 'household_product', table: 'household_product', idCol: 'id' },
   { entity: 'shopping_item', table: 'shopping_item', idCol: 'id' },
   { entity: 'meal_plan', table: 'meal_plan', idCol: 'id' },
   { entity: 'ingredient', table: 'ingredient', idCol: 'id', condition: userIngredient },
@@ -95,15 +96,15 @@ function triggerDdl(spec: TriggerSpec): string {
   const { entity, table, idCol, condition } = spec;
   const when = (ref: string) => [NOT_APPLYING, condition?.(ref)].filter(Boolean).join(' AND ');
   return `
-    CREATE TRIGGER sync_${table}_insert AFTER INSERT ON ${table} WHEN ${when('NEW')} BEGIN
+    CREATE TRIGGER IF NOT EXISTS sync_${table}_insert AFTER INSERT ON ${table} WHEN ${when('NEW')} BEGIN
       INSERT INTO sync_outbox (entity, row_id, op, queued_at)
       VALUES ('${entity}', NEW.${idCol}, 'upsert', ${NOW_MS});
     END;
-    CREATE TRIGGER sync_${table}_update AFTER UPDATE ON ${table} WHEN ${when('NEW')} BEGIN
+    CREATE TRIGGER IF NOT EXISTS sync_${table}_update AFTER UPDATE ON ${table} WHEN ${when('NEW')} BEGIN
       INSERT INTO sync_outbox (entity, row_id, op, queued_at)
       VALUES ('${entity}', NEW.${idCol}, 'upsert', ${NOW_MS});
     END;
-    CREATE TRIGGER sync_${table}_delete AFTER DELETE ON ${table} WHEN ${when('OLD')} BEGIN
+    CREATE TRIGGER IF NOT EXISTS sync_${table}_delete AFTER DELETE ON ${table} WHEN ${when('OLD')} BEGIN
       INSERT INTO sync_outbox (entity, row_id, op, queued_at)
       VALUES ('${entity}', OLD.${idCol}, 'delete', ${NOW_MS});
     END;
@@ -112,6 +113,7 @@ function triggerDdl(spec: TriggerSpec): string {
 
 // Rows that exist before sync is enabled: queued once as upserts
 const BACKFILL: { entity: SyncedEntity; sql: string }[] = [
+  { entity: 'household_product', sql: 'SELECT id FROM household_product' },
   { entity: 'shopping_item', sql: 'SELECT id FROM shopping_item' },
   { entity: 'meal_plan', sql: 'SELECT id FROM meal_plan' },
   { entity: 'ingredient', sql: "SELECT id FROM ingredient WHERE source = 'user'" },
@@ -196,9 +198,8 @@ export async function runRemoteApply<T>(db: any, fn: () => Promise<T>): Promise<
 }
 
 /**
- * Creates the tables added after a device enabled sync (sync_deferred). Idempotent: safe on every run.
- * A device that enabled sync before a table existed gets it here; triggers of newer entities still need
- * disable and enable (see docs/plan-sync-supabase.md).
+ * Creates sync_deferred and upgrades an already-enabled device to newer synced entities without
+ * dropping its pending outbox rows, per-row server stamps, or pull cursors.
  */
 export async function ensureSyncTables(db: any): Promise<void> {
   await db.execAsync(`
@@ -209,4 +210,57 @@ export async function ensureSyncTables(db: any): Promise<void> {
       PRIMARY KEY (entity, row_id)
     );
   `);
+
+  if (!(await isSyncEnabled(db))) return;
+
+  const outbox: { sql?: string } | null = await db.getFirstAsync(
+    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'sync_outbox'",
+  );
+  if (!outbox?.sql) return;
+
+  const supportsHouseholdProducts = outbox.sql.includes("'household_product'");
+  const triggers: { name: string }[] = await db.getAllAsync(
+    `SELECT name FROM sqlite_master WHERE type = 'trigger'
+     AND name IN ('sync_household_product_insert', 'sync_household_product_update', 'sync_household_product_delete')`,
+  );
+  const triggerNames = new Set(triggers.map(t => t.name));
+  const needsBackfill = !supportsHouseholdProducts || !triggerNames.has('sync_household_product_insert');
+  if (supportsHouseholdProducts && triggerNames.size === 3) return;
+
+  await db.execAsync('BEGIN');
+  try {
+    // Triggers cannot keep writing through a table swap: drop them before replacing the checked outbox.
+    for (const spec of SYNC_TRIGGERS) {
+      await db.execAsync(`DROP TRIGGER IF EXISTS sync_${spec.table}_insert`);
+      await db.execAsync(`DROP TRIGGER IF EXISTS sync_${spec.table}_update`);
+      await db.execAsync(`DROP TRIGGER IF EXISTS sync_${spec.table}_delete`);
+    }
+    if (!supportsHouseholdProducts) {
+      await db.execAsync(`
+        CREATE TABLE sync_outbox_next (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT,
+          entity TEXT NOT NULL CHECK (entity IN (${SYNCED_ENTITIES.map(e => `'${e}'`).join(', ')})),
+          row_id TEXT NOT NULL,
+          op TEXT NOT NULL CHECK (op IN ('upsert', 'delete')),
+          queued_at INTEGER NOT NULL
+        );
+        INSERT INTO sync_outbox_next (seq, entity, row_id, op, queued_at)
+          SELECT seq, entity, row_id, op, queued_at FROM sync_outbox;
+        DROP TABLE sync_outbox;
+        ALTER TABLE sync_outbox_next RENAME TO sync_outbox;
+      `);
+    }
+
+    for (const spec of SYNC_TRIGGERS) await db.execAsync(triggerDdl(spec));
+    if (needsBackfill) {
+      await db.runAsync(
+        `INSERT INTO sync_outbox (entity, row_id, op, queued_at)
+         SELECT 'household_product', id, 'upsert', ${NOW_MS} FROM household_product`,
+      );
+    }
+    await db.execAsync('COMMIT');
+  } catch (e) {
+    await db.execAsync('ROLLBACK');
+    throw e;
+  }
 }

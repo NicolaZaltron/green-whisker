@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
-import { space, text } from '../../theme/tokens';
+import { space } from '../../theme/tokens';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { saveLanguage } from '../../services/preferencesService';
 import { rescheduleAllReminders } from '../../services/notificationsService';
@@ -11,10 +11,11 @@ import { HIDEABLE_TABS } from '../../utils/visibleTabs';
 import { RECIPE_CARD_SIZES, type RecipeCardSize } from '../../utils/recipeCardSize';
 import { SheetModal } from '../SheetModal';
 import { ModalHeader } from './ModalHeader';
-import { SectionLabel } from './SectionLabel';
-import { SectionTitle } from './SectionTitle';
 import { SegmentedControl } from './SegmentedControl';
 import { Toggle } from './Toggle';
+import { Button } from './Button';
+import { ListRow } from './ListRow';
+import { SettingsModalContent, SettingsCard } from './SettingsLayout';
 
 interface UserInterfaceSettingsModalProps {
   visible: boolean;
@@ -31,8 +32,12 @@ export function UserInterfaceSettingsModal({ visible, onClose }: UserInterfaceSe
     setPinAllOption,
     recipeCardSize,
     setRecipeCardSize,
+    keepScreenAwakeInRecipe,
+    setKeepScreenAwakeInRecipe,
     visibleTabs,
     setTabVisible,
+    dismissedNotices,
+    resetDismissedNotices,
   } = useUiPreferences();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isEnglish = i18n.language.startsWith('en');
@@ -41,9 +46,8 @@ export function UserInterfaceSettingsModal({ visible, onClose }: UserInterfaceSe
     <SheetModal visible={visible} onClose={onClose} fullScreen>
       <View style={styles.page}>
         <ModalHeader title={t('menu.uiSection')} onClose={onClose} closeLabel={t('common.close')} />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.section}>
-            <SectionTitle title={t('menu.language')} subtitle={t('menu.languageDesc')} />
+        <SettingsModalContent keyboardShouldPersistTaps="handled">
+          <SettingsCard title={t('menu.language')} subtitle={t('menu.languageDesc')}>
             <SegmentedControl
               accessibilityLabel={t('menu.language')}
               options={[
@@ -57,33 +61,31 @@ export function UserInterfaceSettingsModal({ visible, onClose }: UserInterfaceSe
                 rescheduleAllReminders().catch(() => {});
               }}
             />
-          </View>
+          </SettingsCard>
 
-          <View style={styles.section}>
-            <SectionTitle title={t('menu.uiSection')} subtitle={t('menu.uiDesc')} />
-            <View style={styles.group}>
-              <SectionLabel text={t('menu.theme')} />
-              <SegmentedControl
-                accessibilityLabel={t('menu.theme')}
-                options={(['light', 'dark', 'system'] as const).map(option => ({ key: option, label: t(`menu.theme_${option}`) }))}
-                value={themeMode}
-                onChange={key => setThemeMode(key as typeof themeMode)}
-              />
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.segmentedBackgroundLabel')} />
-              <SegmentedControl
-                accessibilityLabel={t('menu.segmentedBackgroundLabel')}
-                options={[
-                  { key: 'on', label: t('menu.segmentedWithBackground') },
-                  { key: 'off', label: t('menu.segmentedWithoutBackground') },
-                ]}
-                value={segmentedBackground ? 'on' : 'off'}
-                onChange={key => setSegmentedBackground(key === 'on')}
-              />
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.recipeCardSizeLabel')} />
+          <SettingsCard title={t('menu.theme')}>
+            <SegmentedControl
+              accessibilityLabel={t('menu.theme')}
+              options={(['light', 'dark', 'system'] as const).map(option => ({ key: option, label: t(`menu.theme_${option}`) }))}
+              value={themeMode}
+              onChange={key => setThemeMode(key as typeof themeMode)}
+            />
+          </SettingsCard>
+
+          <SettingsCard title={t('menu.segmentedBackgroundLabel')}>
+            <SegmentedControl
+              accessibilityLabel={t('menu.segmentedBackgroundLabel')}
+              options={[
+                { key: 'on', label: t('menu.segmentedWithBackground') },
+                { key: 'off', label: t('menu.segmentedWithoutBackground') },
+              ]}
+              value={segmentedBackground ? 'on' : 'off'}
+              onChange={key => setSegmentedBackground(key === 'on')}
+            />
+          </SettingsCard>
+
+          <SettingsCard title={t('menu.recipeCardSizeLabel')}>
+            <View style={styles.controls}>
               <SegmentedControl
                 accessibilityLabel={t('menu.recipeCardSizeLabel')}
                 options={RECIPE_CARD_SIZES.map(size => ({ key: size, label: t(`menu.recipeCardSize_${size}`) }))}
@@ -91,16 +93,40 @@ export function UserInterfaceSettingsModal({ visible, onClose }: UserInterfaceSe
                 onChange={key => setRecipeCardSize(key as RecipeCardSize)}
               />
             </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.pinAllOption')} />
-              <View style={styles.pinAllRow}>
-                <Text style={styles.pinAllDesc}>{t('menu.pinAllDesc')}</Text>
-                <Toggle accessibilityLabel={t('menu.pinAllOption')} value={pinAllOption} onValueChange={setPinAllOption} />
-              </View>
-            </View>
-            <View style={styles.subGroup}>
-              <SectionLabel text={t('menu.visibleTabs')} />
-              <Text style={styles.pinAllDesc}>{t('menu.visibleTabsDesc')}</Text>
+          </SettingsCard>
+
+          <SettingsCard cardPadding="none">
+            <ListRow
+              variant="plain"
+              title={t('menu.keepScreenAwakeInRecipe')}
+              subtitle={t('menu.keepScreenAwakeInRecipeDesc')}
+              trailing={(
+                <Toggle
+                  accessibilityLabel={t('menu.keepScreenAwakeInRecipe')}
+                  value={keepScreenAwakeInRecipe}
+                  onValueChange={setKeepScreenAwakeInRecipe}
+                />
+              )}
+            />
+          </SettingsCard>
+
+          <SettingsCard cardPadding="none">
+            <ListRow
+              variant="plain"
+              title={t('menu.pinAllOption')}
+              subtitle={t('menu.pinAllDesc')}
+              trailing={(
+                <Toggle
+                  accessibilityLabel={t('menu.pinAllOption')}
+                  value={pinAllOption}
+                  onValueChange={setPinAllOption}
+                />
+              )}
+            />
+          </SettingsCard>
+
+          <SettingsCard title={t('menu.visibleTabs')} subtitle={t('menu.visibleTabsDesc')}>
+            <View style={styles.controls}>
               <SegmentedControl
                 multiple
                 accessibilityLabel={t('menu.visibleTabs')}
@@ -112,8 +138,21 @@ export function UserInterfaceSettingsModal({ visible, onClose }: UserInterfaceSe
                 })}
               />
             </View>
-          </View>
-        </ScrollView>
+          </SettingsCard>
+
+          <SettingsCard title={t('menu.dismissedNotices')} subtitle={t('menu.dismissedNoticesDesc')}>
+            <View style={styles.controls}>
+              <Button
+                size="L"
+                variant="secondary"
+                icon="refresh-outline"
+                label={t('menu.showDismissedNotices')}
+                onPress={resetDismissedNotices}
+                disabled={dismissedNotices.length === 0}
+              />
+            </View>
+          </SettingsCard>
+        </SettingsModalContent>
       </View>
     </SheetModal>
   );
@@ -122,10 +161,6 @@ export function UserInterfaceSettingsModal({ visible, onClose }: UserInterfaceSe
 const createStyles = (c: Palette) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: c.background },
-    content: { paddingHorizontal: space.huge, paddingBottom: space.huge },
-    section: { marginBottom: space.xxxl },
-    group: { gap: space.md, marginBottom: space.md },
-    subGroup: { gap: space.sm, marginTop: space.xl, marginBottom: space.md },
-    pinAllRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    pinAllDesc: { flex: 1, fontSize: text.caption, color: c.textSecondary, lineHeight: 18 },
+    controls: { gap: space.md },
+    pinAllRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   });

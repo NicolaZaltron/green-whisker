@@ -52,6 +52,8 @@ function loadSeedItems(): (IngredientInput & { id: string })[] {
   }));
 }
 
+// v26: adds direct CREA food-table names as ingredient search aliases where they are unambiguous.
+// v25: completes missing ingredient nutrients from CREA's 2019 food composition tables where a reliable match exists.
 // v24: applies the expanded ingredient aliases in the bundled seed to existing installations.
 // v23: adds aliases and new ingredients for full coverage of sweet and savoury recipe imports.
 // v22: populates nutritional values for the 67 ingredients that had empty nutrients.
@@ -65,7 +67,7 @@ function loadSeedItems(): (IngredientInput & { id: string })[] {
 // v10: curated stable ids (readable), aliases and i18n translations for ingredients.
 // Note: the v11 reseed deletes planned meals linked to ingredients (the ingredient_ids change).
 // Version of this seed in seed_meta: bump it when the seed changes
-export const INGREDIENTS_SEED_VERSION = 24;
+export const INGREDIENTS_SEED_VERSION = 26;
 
 /**
  * Upserts seed ingredients by id when the seed changes or aliases are missing. Nothing is deleted: planned

@@ -9,6 +9,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const STUBS = {
   'src/db/database.ts': 'tests/sync/stubs/database.ts',
+  'src/db/connection.ts': 'tests/sync/stubs/connection.ts',
+  'src/db/ingredientsDb.ts': 'tests/sync/stubs/ingredientsDb.ts',
+  'src/theme/categoryColors.ts': 'tests/sync/stubs/categoryColors.ts',
   'src/services/supabaseClient.ts': 'tests/sync/stubs/supabaseClient.ts',
   'src/services/syncAccount.ts': 'tests/sync/stubs/syncAccount.ts',
 };

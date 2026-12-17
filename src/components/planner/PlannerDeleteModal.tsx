@@ -31,7 +31,7 @@ export const PlannerDeleteModal: React.FC<PlannerDeleteModalProps> = ({
   return (
     <ConfirmDialog
       visible={visible}
-      icon="trash-outline"
+      icon="trash-can-outline" iconFamily="materialCommunity"
       variant="destructive"
       title={t('planner.deleteModal.title')}
       body={t('planner.deleteModal.sub')}

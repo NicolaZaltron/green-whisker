@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { RotatingLoadingIcon } from './RotatingLoadingIcon';
+import { FULL_SCREEN_LOADING_ICON_SIZE, RotatingLoadingIcon } from './RotatingLoadingIcon';
 import type { LoadingIconName } from './LoadingIcon';
 
 interface PageLoadingOverlayProps {
@@ -16,7 +16,7 @@ export function PageLoadingOverlay({ icon }: PageLoadingOverlayProps) {
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.container, { backgroundColor: colors.background }]}>
-      <RotatingLoadingIcon name={iconName} size={48} color={colors.primary} />
+      <RotatingLoadingIcon name={iconName} size={FULL_SCREEN_LOADING_ICON_SIZE} color={colors.primary} />
     </View>
   );
 }

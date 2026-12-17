@@ -1,6 +1,7 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { space } from '../../theme/tokens';
@@ -33,7 +34,7 @@ export function Checkbox({ checked, onToggle, accessibilityLabel, disabled = fal
       accessibilityState={{ checked, disabled }}
       testID={testID}
     >
-      {checked ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
+      {checked ? <AppIcon name="checkmark" size={16} color={colors.onPrimary} /> : null}
     </TouchableOpacity>
   );
 }
@@ -41,6 +42,8 @@ export function Checkbox({ checked, onToggle, accessibilityLabel, disabled = fal
 const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     box: {
+      alignSelf: 'center',
+      flexShrink: 0,
       width: BOX,
       height: BOX,
       borderRadius: space.md,

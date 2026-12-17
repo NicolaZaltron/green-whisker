@@ -1,3 +1,4 @@
+import { AppIcon } from '../ui/AppIcon';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   StyleSheet,
@@ -21,6 +22,7 @@ import { cardRadius, elevation, radius, space, text, icon } from '../../theme/to
 import { CircleButton } from '../ui/CircleButton';
 import { Card } from '../ui/Card';
 import { MAX_SERVINGS, MIN_SERVINGS } from '../../constants/servings';
+import { RecipeMetric } from '../RecipeMetric';
 
 // Planned entry with data already resolved (recipe, ingredient, ready meal)
 export interface DayMealItem {
@@ -235,7 +237,7 @@ export function FoodRow({
             {name !== null && meta !== '' && <Text style={styles.mealMetaText}>{meta}</Text>}
           </View>
           <View style={styles.mealActions}>
-            <CircleButton icon="trash-outline" size="S" onPress={onDelete} accessibilityLabel={t('common.delete')} />
+            <CircleButton icon="trash-can-outline" iconFamily="materialCommunity" size="S" onPress={onDelete} accessibilityLabel={t('common.delete')} />
           </View>
         </Card>
       </TouchableOpacity>
@@ -298,25 +300,37 @@ export function MealRow({
           />
         ) : (
           <View style={[styles.mealImage, styles.mealImagePlaceholder]}>
-            <Ionicons name={placeholderIcon} size={icon.xl} color={placeholderColor} />
+            <AppIcon name={placeholderIcon} size={icon.xl} color={placeholderColor} />
           </View>
         )}
         <View style={styles.mealInfo}>
           {categoryLabel}
           <Text style={styles.mealTitle} numberOfLines={2}>{recipe.title}</Text>
           <View style={styles.mealMeta}>
-            <Ionicons name="time-outline" size={icon.xs} color={colors.textMuted} style={{ marginRight: 3 }} />
-            <Text style={styles.mealMetaText}>{t('common.minutes', { count: recipe.times.total_minutes })}</Text>
+            <RecipeMetric
+              kind="duration"
+              value={recipe.times.total_minutes}
+              color={colors.textMuted}
+              gap={0}
+              iconStyle={{ marginRight: 3 }}
+              labelStyle={styles.mealMetaText}
+            />
             <Text style={styles.mealMetaDivider}>·</Text>
-            <Ionicons name="people-outline" size={icon.xs} color={colors.textMuted} style={{ marginRight: 3 }} />
-            <Text style={styles.mealMetaText}>{t('common.servings', { count: servings })}</Text>
+            <RecipeMetric
+              kind="servings"
+              value={servings}
+              color={colors.textMuted}
+              gap={0}
+              iconStyle={{ marginRight: 3 }}
+              labelStyle={styles.mealMetaText}
+            />
           </View>
           <View style={[styles.sourceBadge, { backgroundColor: prepare ? colors.primarySoft : colors.surfaceMuted }]}>
-            <Ionicons
-              name={prepare ? 'flame-outline' : 'bag-check-outline'}
-              size={icon.xs}
-              color={prepare ? colors.primaryText : colors.textSecondary}
-            />
+            {prepare ? (
+              <AppIcon name="chef-hat" iconFamily="materialCommunity" size={icon.xs} color={colors.primaryText} />
+            ) : (
+              <AppIcon name="restaurant-outline" size={icon.xs} color={colors.textSecondary} />
+            )}
             <Text style={[styles.sourceBadgeText, { color: prepare ? colors.primaryText : colors.textSecondary }]}>
               {t(`planner.recipeSource.${source}`)}
             </Text>
@@ -325,9 +339,9 @@ export function MealRow({
   
         <View style={styles.mealActions}>
           {onView && (
-            <CircleButton icon="book-outline" size="S" onPress={onView} accessibilityLabel={t('common.view')} />
+            <CircleButton icon="book-open-variant-outline" iconFamily="materialCommunity" size="S" onPress={onView} accessibilityLabel={t('common.view')} />
           )}
-          <CircleButton icon="trash-outline" size="S" onPress={onDelete} accessibilityLabel={t('common.delete')} />
+          <CircleButton icon="trash-can-outline" iconFamily="materialCommunity" size="S" onPress={onDelete} accessibilityLabel={t('common.delete')} />
         </View>
       </TouchableOpacity>
       {editStep}

@@ -7,6 +7,7 @@ import type { SupabaseConfig } from '../services/supabaseClient';
 import type { ThemeMode } from '../services/preferencesService';
 import type { VisibleTabs } from './visibleTabs';
 import type { RecipeCardSize } from './recipeCardSize';
+import type { HouseholdProduct } from '../types/householdProduct';
 import { parseCatalogText } from '../services/catalogFormat';
 import {
   INGREDIENTS_FORMAT,
@@ -24,6 +25,7 @@ export type BackupModule =
   | 'products'
   | 'favorites'
   | 'shoppingList'
+  | 'pantry'
   | 'planner'
   | 'settings'
   | 'aiSettings'
@@ -35,6 +37,7 @@ export const ALL_BACKUP_MODULES: readonly BackupModule[] = [
   'products',
   'favorites',
   'shoppingList',
+  'pantry',
   'planner',
   'settings',
   'aiSettings',
@@ -48,6 +51,7 @@ export const DEFAULT_MODULAR_EXPORT_MODULES: readonly BackupModule[] = [
   'products',
   'favorites',
   'shoppingList',
+  'pantry',
   'planner',
   'settings',
 ];
@@ -63,6 +67,12 @@ export interface BackupSettings {
   segmentedBackground?: boolean;
   recipeCardSize?: RecipeCardSize;
   pinnedFilters?: Record<string, boolean>;
+  keepScreenAwakeInRecipe?: boolean;
+  dismissedNotices?: string[];
+  plannerLowStockWarnings?: boolean;
+  showShoppingDepartmentFilter?: boolean;
+  showFrequentProducts?: boolean;
+  pantryStapleIngredientIds?: string[];
   // Legacy flags from older backups
   pinCategory?: boolean;
   pinSubcategory?: boolean;
@@ -84,6 +94,7 @@ export interface BackupData {
   nonFoodProducts?: NonFoodProduct[];
   plannerEntries?: MealPlanEntry[];
   shoppingItems?: ShoppingItem[];
+  householdProducts?: HouseholdProduct[];
   favorites?: string[];
   recipeNotes?: Record<string, string>;
   kv?: Record<string, string>;
@@ -127,6 +138,12 @@ function hasAppSettings(data: BackupData): boolean {
     || s.visibleTabs !== undefined
     || s.segmentedBackground !== undefined
     || s.recipeCardSize !== undefined
+    || s.keepScreenAwakeInRecipe !== undefined
+    || s.dismissedNotices !== undefined
+    || s.plannerLowStockWarnings !== undefined
+    || s.showShoppingDepartmentFilter !== undefined
+    || s.showFrequentProducts !== undefined
+    || s.pantryStapleIngredientIds !== undefined
     || s.pinCategory !== undefined
     || s.pinSubcategory !== undefined
     || s.pinDiet !== undefined
@@ -149,6 +166,7 @@ export function detectBackupModules(data: BackupData): BackupModule[] {
     modules.push('favorites');
   }
   if (Array.isArray(data.shoppingItems)) modules.push('shoppingList');
+  if (Array.isArray(data.householdProducts)) modules.push('pantry');
   if (Array.isArray(data.plannerEntries)) modules.push('planner');
   if (hasAppSettings(data)) modules.push('settings');
   if (isPlainObject(data.settings?.aiSettings)) modules.push('aiSettings');
@@ -180,6 +198,9 @@ export function filterBackupData(data: BackupData, modules: readonly BackupModul
   if (selected.has('shoppingList') && data.shoppingItems !== undefined) {
     out.shoppingItems = data.shoppingItems;
   }
+  if (selected.has('pantry') && data.householdProducts !== undefined) {
+    out.householdProducts = data.householdProducts;
+  }
   if (selected.has('planner') && data.plannerEntries !== undefined) {
     out.plannerEntries = data.plannerEntries;
   }
@@ -199,6 +220,12 @@ export function filterBackupData(data: BackupData, modules: readonly BackupModul
       if (s.visibleTabs !== undefined) { settings.visibleTabs = s.visibleTabs; hasSettingsObj = true; }
       if (s.segmentedBackground !== undefined) { settings.segmentedBackground = s.segmentedBackground; hasSettingsObj = true; }
       if (s.recipeCardSize !== undefined) { settings.recipeCardSize = s.recipeCardSize; hasSettingsObj = true; }
+      if (s.keepScreenAwakeInRecipe !== undefined) { settings.keepScreenAwakeInRecipe = s.keepScreenAwakeInRecipe; hasSettingsObj = true; }
+      if (s.dismissedNotices !== undefined) { settings.dismissedNotices = s.dismissedNotices; hasSettingsObj = true; }
+      if (s.plannerLowStockWarnings !== undefined) { settings.plannerLowStockWarnings = s.plannerLowStockWarnings; hasSettingsObj = true; }
+      if (s.showShoppingDepartmentFilter !== undefined) { settings.showShoppingDepartmentFilter = s.showShoppingDepartmentFilter; hasSettingsObj = true; }
+      if (s.showFrequentProducts !== undefined) { settings.showFrequentProducts = s.showFrequentProducts; hasSettingsObj = true; }
+      if (s.pantryStapleIngredientIds !== undefined) { settings.pantryStapleIngredientIds = s.pantryStapleIngredientIds; hasSettingsObj = true; }
       if (s.pinCategory !== undefined) { settings.pinCategory = s.pinCategory; hasSettingsObj = true; }
       if (s.pinSubcategory !== undefined) { settings.pinSubcategory = s.pinSubcategory; hasSettingsObj = true; }
       if (s.pinDiet !== undefined) { settings.pinDiet = s.pinDiet; hasSettingsObj = true; }
@@ -267,7 +294,8 @@ export function parseImportFileText(text: string): ParsedImportFile {
       if (availableModules.length === 0) {
         throw new Error('transfer_invalid_format');
       }
-      const isModular = Boolean(raw.modular) || availableModules.length < ALL_BACKUP_MODULES.length;
+      // Full version 1 backups omit `modular`; modular exports have always set it explicitly.
+      const isModular = raw.modular === true;
       return {
         kind: isModular ? 'modularBackup' : 'backup',
         availableModules,

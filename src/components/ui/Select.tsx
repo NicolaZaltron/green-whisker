@@ -1,6 +1,7 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
@@ -132,7 +133,7 @@ export function Select({
         <Text style={[styles.fieldText, showPlaceholder && styles.fieldPlaceholder]} numberOfLines={1}>
           {displayText}
         </Text>
-        <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={icon.xs} color={colors.textMuted} />
+        <AppIcon name={isOpen ? 'chevron-up' : 'chevron-down'} size={icon.xs} color={colors.textMuted} />
       </TouchableOpacity>
       {sheet ? (
         <SheetModal visible={isOpen} onClose={() => setOpen(false)}>

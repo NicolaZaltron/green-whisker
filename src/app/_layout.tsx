@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/ui/AppIcon';
 import '../utils/devWarnings';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
@@ -5,7 +6,7 @@ import { Stack, SplashScreen, ThemeProvider as NavThemeProvider, DefaultTheme } 
 import type { Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+
 import { initDatabase } from '../db/database';
 import { loadCatalog } from '../services/recipeCatalog';
 import { seedIngredientsV2 } from '../services/ingredientsService';
@@ -117,14 +118,14 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
     <SafeAreaView style={styles.errorContainer}>
       <View style={styles.errorCard}>
         <View style={styles.errorIconCircle}>
-          <Ionicons name="alert-circle-outline" size={display.lg} color={colors.danger} />
+          <AppIcon name="alert-circle-outline" size={display.lg} color={colors.danger} />
         </View>
         <Text style={styles.errorTitle}>{t('errors.somethingWentWrong')}</Text>
         <Text style={styles.errorMessage}>
           {error?.message || t('errors.unexpectedLoading')}
         </Text>
         <TouchableOpacity style={styles.retryButton} onPress={retry} activeOpacity={0.8}>
-          <Ionicons name="refresh" size={icon.md} color={colors.onPrimary} style={{ marginRight: space.md }} />
+          <AppIcon name="refresh" size={icon.md} color={colors.onPrimary} style={{ marginRight: space.md }} />
           <Text style={styles.retryButtonText}>{t('errors.retry')}</Text>
         </TouchableOpacity>
       </View>

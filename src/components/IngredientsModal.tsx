@@ -795,7 +795,7 @@ export default function IngredientsModal({ visible, onClose, onChanged }: Ingred
         </View>
         <ConfirmDialog
           visible={outConfirmDelete}
-          icon="trash-outline"
+          icon="trash-can-outline" iconFamily="materialCommunity"
           title={t('outOfHome.deleteTitle')}
           body={t('outOfHome.deleteBody', { label: outName })}
           confirmLabel={t('outOfHome.deleteConfirm')}

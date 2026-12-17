@@ -7,7 +7,7 @@ import { ensureSyncTables, isSyncEnabled, runRemoteApply } from '../db/syncSchem
 import { getSupabase, loadSupabaseConfig } from './supabaseClient';
 import { getSyncState } from './syncAccount';
 import { SKIP, SYNC_ENTITY_CONFIGS, type EntityConfig } from './syncEntities';
-import { emitSyncApplied } from './syncEvents';
+import { emitSyncActivity, emitSyncApplied } from './syncEvents';
 import { resolveMergedId } from '../db/ingredientMerge';
 import { startPerformanceSpan } from '../utils/performanceLogging';
 
@@ -29,8 +29,12 @@ export function syncNow(source = 'unspecified'): Promise<SyncResult> {
   const span = startPerformanceSpan('sync', 'sync_now', { source });
   const runQueuedSync = async () => {
     span.mark('sync_queue_released', { queueWaitMs: Date.now() - requestedAt });
+    let activityStarted = false;
     try {
-      const result = await runSync();
+      const result = await runSync(() => {
+        activityStarted = true;
+        emitSyncActivity(true);
+      });
       span.finish({
         ok: true,
         skipped: result.skipped ?? null,
@@ -41,6 +45,8 @@ export function syncNow(source = 'unspecified'): Promise<SyncResult> {
     } catch (error) {
       span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
       throw error;
+    } finally {
+      if (activityStarted) emitSyncActivity(false);
     }
   };
   const next = chain.then(runQueuedSync, runQueuedSync);
@@ -60,7 +66,7 @@ export function getLastSyncStatus(): SyncStatus | null {
   return lastStatus;
 }
 
-async function runSync(): Promise<SyncResult> {
+async function runSync(onActivityStart: () => void): Promise<SyncResult> {
   if (isWebMode()) return { skipped: 'web', pushed: 0, pulled: 0 };
   await loadSupabaseConfig();
   const sb = getSupabase();
@@ -71,6 +77,7 @@ async function runSync(): Promise<SyncResult> {
   if (!state.signedIn || !state.householdId || !state.enabled) {
     return { skipped: 'inactive', pushed: 0, pulled: 0 };
   }
+  onActivityStart();
   const db = getDatabase();
   await ensureSyncTables(db);
   let pushed = 0;

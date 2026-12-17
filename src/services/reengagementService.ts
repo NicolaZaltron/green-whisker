@@ -10,12 +10,28 @@ import { FOOD_COUNT, HOOK_COUNT, nextReengagementDate, randomIndex, REENGAGEMENT
 import { getNotificationBrandName } from '../utils/notificationBrand';
 
 const REENGAGEMENT_ID = 'reengagement';
-const CHANNEL_ID = 'reengagement';
+export const REENGAGEMENT_CHANNEL_ID = 'reengagement';
 const PREFS_KEY = 'gw_reengagement_prefs';
 
 export interface ReengagementPreferences {
   enabled: boolean;
   days: number;
+}
+
+export function createReengagementNotificationContent(random: () => number = Math.random) {
+  const food = i18n.t(`reengagement.food${randomIndex(FOOD_COUNT, random)}`);
+  const body = i18n.t(`reengagement.hook${randomIndex(HOOK_COUNT, random)}`, { food });
+  const title = i18n.t('reengagement.title', { brand: getNotificationBrandName() });
+  return { title, body };
+}
+
+export async function ensureReengagementChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(REENGAGEMENT_CHANNEL_ID, {
+    name: i18n.t('reengagement.channel', { defaultValue: 'Promemoria' }),
+    description: i18n.t('reengagement.channel', { defaultValue: 'Promemoria' }),
+    importance: AndroidImportance.DEFAULT ?? 3,
+  }).catch(() => undefined);
 }
 
 const DEFAULT_REENGAGEMENT_PREFS: ReengagementPreferences = {
@@ -77,20 +93,15 @@ export async function scheduleReengagement(now: Date = new Date()): Promise<void
       return;
     }
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: i18n.t('reengagement.channel', { defaultValue: 'Promemoria' }),
-        description: i18n.t('reengagement.channel', { defaultValue: 'Promemoria' }),
-        importance: AndroidImportance.DEFAULT ?? 3,
-      }).catch(() => undefined);
+      await ensureReengagementChannel();
     }
     await Notifications.cancelScheduledNotificationAsync(REENGAGEMENT_ID).catch(() => undefined);
 
-    const food = i18n.t(`reengagement.food${randomIndex(FOOD_COUNT)}`);
-    const body = i18n.t(`reengagement.hook${randomIndex(HOOK_COUNT)}`, { food });
+    const { title, body } = createReengagementNotificationContent();
     await Notifications.scheduleNotificationAsync({
       identifier: REENGAGEMENT_ID,
       content: {
-        title: i18n.t('reengagement.title', { brand: getNotificationBrandName() }),
+        title,
         body,
         sound: true,
         data: { type: 'reengagement' },
@@ -98,7 +109,7 @@ export async function scheduleReengagement(now: Date = new Date()): Promise<void
       trigger: {
         type: 'date' as Notifications.SchedulableTriggerInputTypes.DATE,
         date: nextReengagementDate(now, Math.random, prefs.days),
-        channelId: CHANNEL_ID,
+        channelId: REENGAGEMENT_CHANNEL_ID,
       },
     });
   } catch (e) {

@@ -117,6 +117,13 @@ function collectNeeds(input: ShoppingPreviewInput): Need[] {
   return needs;
 }
 
+function addUniqueSource(sources: ShoppingPreviewSource[], source: ShoppingPreviewSource): void {
+  const labelKey = source.label.trim().toLocaleLowerCase('it');
+  if (!sources.some(existing => existing.label.trim().toLocaleLowerCase('it') === labelKey)) {
+    sources.push(source);
+  }
+}
+
 /** Converts a quantity to the base unit if convertible; otherwise the normalized unit unchanged. */
 function convert(amount: number, unit: string, key: string) {
   const u = unitKey(unit);
@@ -142,9 +149,7 @@ export function computeShoppingPreview(input: ShoppingPreviewInput): ShoppingPre
       groups.set(gk, row);
     }
     if (conv) row.need = (row.need ?? 0) + conv.amount;
-    if (!row.sources.some(s => s.entryId === n.entryId && s.label === n.label)) {
-      row.sources.push({ entryId: n.entryId, label: n.label });
-    }
+    addUniqueSource(row.sources, { entryId: n.entryId, label: n.label });
   }
 
   // Rows without quantity merge with the quantified row of the same ingredient
@@ -152,9 +157,7 @@ export function computeShoppingPreview(input: ShoppingPreviewInput): ShoppingPre
     if (nullRow.need !== null) continue;
     const target = [...groups.values()].find(o => o !== nullRow && o.baseKey === nullRow.baseKey && o.need !== null);
     if (!target) continue;
-    for (const source of nullRow.sources) {
-      if (!target.sources.some(s => s.entryId === source.entryId && s.label === source.label)) target.sources.push(source);
-    }
+    for (const source of nullRow.sources) addUniqueSource(target.sources, source);
     groups.delete(nullRow.gk);
   }
 

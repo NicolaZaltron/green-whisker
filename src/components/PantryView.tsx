@@ -1,14 +1,14 @@
+import { AppIcon } from './ui/AppIcon';
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   ScrollView,
+  TouchableOpacity,
   Platform
 } from 'react-native';
 import { TabFlatList } from './TabScrollViews';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { RecipeSummary } from '../types/recipe';
 import { RecipeCard, PantryMatchInfo } from './RecipeCard';
@@ -22,11 +22,15 @@ import {
   searchPantryRecipes,
 } from '../services/pantryService';
 import { listIngredients } from '../db/ingredientsDb';
+import { getPantryProducts } from '../db/householdProductsDb';
+import { onPantryInventoryChanged, onSyncApplied } from '../services/syncEvents';
 import { addShoppingItems } from '../db/database';
 import { useTheme } from '../context/ThemeContext';
+import { useUiPreferences } from '../context/UiPreferencesContext';
 import type { Palette } from '../theme/palette';
 import { AppTextField } from './ui/AppTextField';
 import { CircleButton } from './ui/CircleButton';
+import { TextButton } from './ui/TextButton';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
 import { Toast } from './ui/Toast';
@@ -36,6 +40,9 @@ import { Card } from './ui/Card';
 import { ALL_OPTION } from '../constants/filters';
 import { SectionLabel } from './ui/SectionLabel';
 import { Spinner } from './ui/Spinner';
+import { Toggle } from './ui/Toggle';
+import { QuickAddChips } from './QuickAddChips';
+import { useToastMessage } from '../hooks/useToastMessage';
 import { cardRadius, radius, space, text, icon } from '../theme/tokens';
 
 interface PantryViewProps {
@@ -43,22 +50,79 @@ interface PantryViewProps {
   onToastMessage?: (msg: string) => void;
 }
 
+const SMART_PANTRY_INFO_NOTICE = 'smart_pantry_info_banner';
+
 export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastMessage }) => {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { t } = useTranslation();
   const { width } = useResponsiveDimensions();
+  const {
+    dismissedNotices,
+    dismissedNoticesReady,
+    dismissedNoticesResetVersion,
+    dismissNotice,
+    pantryStapleIngredientIds,
+  } = useUiPreferences();
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
+  const storedPantryNamesRef = useRef(new Set<string>());
+  const suppressedPantryNamesRef = useRef(new Set<string>());
   const [assumeStaples, setAssumeStaples] = useState(true);
   const [allResults, setAllResults] = useState<PantryMatchResult[]>([]);
-  const searchKey = JSON.stringify([selectedIngredients, assumeStaples]);
+  const searchKey = JSON.stringify([selectedIngredients, assumeStaples, pantryStapleIngredientIds]);
   const [completedSearchKey, setCompletedSearchKey] = useState(searchKey);
   const isMatchingRecipes = completedSearchKey !== searchKey;
   const [inputText, setInputText] = useState('');
   // The smart pantry banner can be closed; the rest of the page moves up into the freed space
-  const [bannerOpen, setBannerOpen] = useState(true);
+  const [bannerClosedAtResetVersion, setBannerClosedAtResetVersion] = useState<number | null>(null);
+  const [dismissChoiceAtResetVersion, setDismissChoiceAtResetVersion] = useState<number | null>(null);
+  const dismissChoiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showDismissForeverChoice = dismissChoiceAtResetVersion === dismissedNoticesResetVersion;
+  const showInfoBanner = dismissedNoticesReady
+    && bannerClosedAtResetVersion !== dismissedNoticesResetVersion
+    && !dismissedNotices.includes(SMART_PANTRY_INFO_NOTICE);
+
+  const clearDismissChoiceTimer = useCallback(() => {
+    if (dismissChoiceTimerRef.current) {
+      clearTimeout(dismissChoiceTimerRef.current);
+      dismissChoiceTimerRef.current = null;
+    }
+  }, []);
+
+  const closeInfoBanner = useCallback(() => {
+    clearDismissChoiceTimer();
+    setDismissChoiceAtResetVersion(null);
+    setBannerClosedAtResetVersion(dismissedNoticesResetVersion);
+  }, [clearDismissChoiceTimer, dismissedNoticesResetVersion]);
+
+  const handleInfoBannerClosePress = useCallback(() => {
+    if (showDismissForeverChoice) {
+      closeInfoBanner();
+      return;
+    }
+
+    clearDismissChoiceTimer();
+    setDismissChoiceAtResetVersion(dismissedNoticesResetVersion);
+    dismissChoiceTimerRef.current = setTimeout(() => {
+      dismissChoiceTimerRef.current = null;
+      setDismissChoiceAtResetVersion(null);
+      setBannerClosedAtResetVersion(dismissedNoticesResetVersion);
+    }, 2000);
+  }, [clearDismissChoiceTimer, closeInfoBanner, dismissedNoticesResetVersion, showDismissForeverChoice]);
+
+  const dismissInfoBannerForever = useCallback(() => {
+    clearDismissChoiceTimer();
+    setDismissChoiceAtResetVersion(null);
+    dismissNotice(SMART_PANTRY_INFO_NOTICE);
+    setBannerClosedAtResetVersion(dismissedNoticesResetVersion);
+  }, [clearDismissChoiceTimer, dismissNotice, dismissedNoticesResetVersion]);
+
+  useEffect(() => () => clearDismissChoiceTimer(), [clearDismissChoiceTimer]);
+  useEffect(() => {
+    clearDismissChoiceTimer();
+  }, [clearDismissChoiceTimer, dismissedNoticesResetVersion]);
   const [activeFilter, setActiveFilter] = useState<'all' | 'ready' | 'almost'>(ALL_OPTION);
-  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const { message: feedbackToast, showToast } = useToastMessage(3200);
 
   // Suggestion vocabulary: app ingredient names plus common ones
   const [vocabulary, setVocabulary] = useState<IngredientVocabularyItem[]>([]);
@@ -70,6 +134,42 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
     });
     return () => { active = false; };
   }, []);
+
+  // Saved household stock is the starting set for recipe search. Removing chips only
+  // changes this temporary search selection; it never changes the shared pantry.
+  const mergeStoredPantrySelection = useCallback(async () => {
+    const products = await getPantryProducts();
+    storedPantryNamesRef.current = new Set(products.map(product => product.name.toLocaleLowerCase()));
+    setSelectedIngredients(current => {
+      const seen = new Set(current.map(name => name.toLocaleLowerCase()));
+      const saved = products
+        .map(product => product.name.trim())
+        .filter(name => {
+          const key = name.toLocaleLowerCase();
+          if (!key || seen.has(key) || suppressedPantryNamesRef.current.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      return saved.length > 0 ? [...saved, ...current] : current;
+    });
+  }, []);
+
+  useEffect(() => {
+    const initialLoad = setTimeout(() => {
+      void mergeStoredPantrySelection().catch(error => console.warn('Caricamento ingredienti dispensa non riuscito', error));
+    }, 0);
+    return () => clearTimeout(initialLoad);
+  }, [mergeStoredPantrySelection]);
+
+  useEffect(() => onSyncApplied(entity => {
+    if (entity === 'household_product') {
+      void mergeStoredPantrySelection().catch(error => console.warn('Aggiornamento svuotafrigo non riuscito', error));
+    }
+  }), [mergeStoredPantrySelection]);
+
+  useEffect(() => onPantryInventoryChanged(() => {
+    void mergeStoredPantrySelection().catch(error => console.warn('Aggiornamento svuotafrigo non riuscito', error));
+  }), [mergeStoredPantrySelection]);
 
   // Suggestions for autocomplete while typing
   const suggestions = useMemo(() => {
@@ -98,7 +198,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
     }
 
     const timer = setTimeout(() => {
-      void searchPantryRecipes(selectedIngredients, assumeStaples, () => cancelled)
+      void searchPantryRecipes(selectedIngredients, assumeStaples, () => cancelled, pantryStapleIngredientIds)
         .then(results => {
           if (cancelled) return;
           setAllResults(results);
@@ -115,7 +215,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [selectedIngredients, assumeStaples, searchKey]);
+  }, [selectedIngredients, assumeStaples, pantryStapleIngredientIds, searchKey]);
 
   // Count by category
   const readyCount = useMemo(() => {
@@ -147,6 +247,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   const handleAddIngredient = (name: string, clearSearch = true) => {
     const clean = name.trim();
     if (!clean) return;
+    suppressedPantryNamesRef.current.delete(clean.toLocaleLowerCase());
     const exists = selectedIngredients.some(i => i.toLowerCase() === clean.toLowerCase());
     if (!exists) {
       setSelectedIngredients(prev => [...prev, clean]);
@@ -171,10 +272,13 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   };
 
   const handleRemoveIngredient = (name: string) => {
+    const key = name.toLocaleLowerCase();
+    if (storedPantryNamesRef.current.has(key)) suppressedPantryNamesRef.current.add(key);
     setSelectedIngredients(prev => prev.filter(i => i !== name));
   };
 
   const handleClearAll = () => {
+    for (const key of storedPantryNamesRef.current) suppressedPantryNamesRef.current.add(key);
     setSelectedIngredients([]);
     setInputText('');
   };
@@ -192,26 +296,9 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
     );
 
     const msg = t('pantry.addedToShopping', { count: missing.length });
-    if (toastTimeoutRef.current) {
-      clearTimeout(toastTimeoutRef.current);
-    }
-    setFeedbackToast(msg);
+    showToast(msg);
     if (onToastMessage) onToastMessage(msg);
-
-    toastTimeoutRef.current = setTimeout(() => {
-      setFeedbackToast(null);
-    }, 3200);
-  }, [t, onToastMessage]);
-
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimeoutRef.current) {
-        clearTimeout(toastTimeoutRef.current);
-      }
-    };
-  }, []);
+  }, [onToastMessage, showToast, t]);
 
   // Memoized card renderer for virtualized FlatList
   const renderPantryItem = useCallback(
@@ -240,18 +327,22 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
   const listHeaderElement = (
     <View style={styles.headerContainer}>
       {/* Header Info */}
-      {bannerOpen && (
+      {showInfoBanner && (
         <View style={styles.headerBox}>
           <View style={styles.bannerClose}>
-            <CircleButton variant="plain" icon="close" onPress={() => setBannerOpen(false)} accessibilityLabel={t('common.close')} />
+            <CircleButton variant="plain" icon="close" onPress={handleInfoBannerClosePress} accessibilityLabel={t('common.close')} />
           </View>
           <View style={styles.headerTitleRow}>
-            <MaterialCommunityIcons name="fridge-outline" size={icon.lg} color={colors.primaryText} style={{ marginRight: space.sm }} />
+            <AppIcon name="fridge-outline" iconFamily="materialCommunity" size={icon.lg} color={colors.primaryText} style={{ marginRight: space.sm }} />
             <Text style={styles.headerTitle}>{t('pantry.title')}</Text>
           </View>
-          <Text style={styles.headerSubtitle}>
-            {t('pantry.subtitle')}
-          </Text>
+          {showDismissForeverChoice ? (
+            <View style={styles.bannerDismissChoice}>
+              <TextButton label={t('pantry.dismissForever')} onPress={dismissInfoBannerForever} />
+            </View>
+          ) : (
+            <Text style={styles.headerSubtitle}>{t('pantry.subtitle')}</Text>
+          )}
         </View>
       )}
 
@@ -262,7 +353,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
             variant="search"
             size="M"
             style={styles.textInput}
-            leftIcon={<Ionicons name="add-circle-outline" size={icon.lg} color={colors.textMuted} />}
+            leftIcon={<AppIcon name="add-circle-outline" size={icon.lg} color={colors.textMuted} />}
             placeholder={t('pantry.inputPlaceholder')}
             value={inputText}
             onChangeText={setInputText}
@@ -311,57 +402,47 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
               </TouchableOpacity>
             </View>
 
-            <View style={styles.selectedChipsWrap}>
-              {selectedIngredients.map((item, idx) => (
-                <Pill
-                  key={`sel-${idx}`}
-                  icon="close"
-                  label={item}
-                  size="M"
-                  selected
-                  onPress={() => handleRemoveIngredient(item)}
-                />
-              ))}
-            </View>
+            <ScrollView
+              style={styles.selectedChipsScroll}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+            >
+              <View style={styles.selectedChipsWrap}>
+                {selectedIngredients.map((item, idx) => (
+                  <Pill
+                    key={`sel-${idx}`}
+                    icon="close"
+                    label={item}
+                    size="S"
+                    selected
+                    onPress={() => handleRemoveIngredient(item)}
+                  />
+                ))}
+              </View>
+            </ScrollView>
           </View>
         )}
 
         {/* Quick Add Staples */}
-        <View style={styles.quickSection}>
-          <Text style={styles.quickTitle}>{t('pantry.quickIngredients')}</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.quickScroll}
-          >
-            {quickChips.map((chip, idx) => (
-              <Pill
-                key={`qc-${idx}`}
-                icon="add"
-                label={chip}
-                size="M"
-                onPress={() => handleAddIngredient(chip)}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        <QuickAddChips
+          style={styles.quickSection}
+          title={t('pantry.quickIngredients')}
+          chips={quickChips.map(chip => ({
+            key: chip,
+            label: chip,
+            onPress: () => handleAddIngredient(chip),
+          }))}
+        />
 
         {/* Staples Toggle */}
-        <TouchableOpacity
-          style={styles.staplesToggleRow}
-          onPress={() => setAssumeStaples(!assumeStaples)}
-          activeOpacity={0.8}
-        >
-          <Ionicons
-            name={assumeStaples ? 'checkbox' : 'square-outline'}
-            size={icon.md}
-            color={assumeStaples ? colors.primaryText : colors.textMuted}
-            style={{ marginRight: space.md }}
+        <View style={styles.staplesToggleRow}>
+          <Toggle
+            label={t('pantry.staplesText')}
+            value={assumeStaples}
+            onValueChange={setAssumeStaples}
+            accessibilityLabel={t('pantry.staplesText')}
           />
-          <Text style={styles.staplesText}>
-            {t('pantry.staplesText')}
-          </Text>
-        </TouchableOpacity>
+        </View>
       </Card>
 
       {/* Results Header & Tabs */}
@@ -373,7 +454,7 @@ export const PantryView: React.FC<PantryViewProps> = ({ onSelectRecipe, onToastM
             </Text>
             {readyCount > 0 && (
               <View style={styles.readyBadge}>
-                <Ionicons name="checkmark-circle" size={icon.xs} color={colors.primaryText} style={{ marginRight: 3 }} />
+                <AppIcon name="checkmark-circle" size={icon.xs} color={colors.primaryText} style={{ marginRight: 3 }} />
                 <Text style={styles.readyBadgeText}>{t('pantry.readyBadge', { count: readyCount })}</Text>
               </View>
             )}
@@ -479,6 +560,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 18,
   },
+  bannerDismissChoice: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   inputCard: {
     marginBottom: space.xxxl,
   },
@@ -524,10 +606,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontWeight: '600',
     color: colors.danger,
   },
+  selectedChipsScroll: {
+    maxHeight: 144,
+  },
   selectedChipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space.sm,
+    gap: space.xs,
   },
   quickSection: {
     marginTop: space.xl,
@@ -535,27 +620,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  quickTitle: {
-    fontSize: text.label,
-    fontWeight: '700',
-    color: colors.textMuted,
-    marginBottom: space.sm,
-  },
-  quickScroll: {
-    gap: space.sm,
-  },
   staplesToggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     marginTop: space.xl,
     paddingTop: space.lg,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  staplesText: {
-    fontSize: text.label,
-    color: colors.textSecondary,
-    flex: 1,
   },
   resultsHeader: {
     marginBottom: space.xl,

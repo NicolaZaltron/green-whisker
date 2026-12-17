@@ -1,5 +1,11 @@
 import { getDatabase, isWebMode, runWrite, runQueuedTransaction } from './connection';
 import { listIngredients } from './ingredientsDb';
+import {
+  markPantryProductFinishedInSql,
+  markPantryProductFinishedOnWeb,
+  recordShoppingAdditionsInSql,
+  recordShoppingAdditionsOnWeb,
+} from './householdProductsDb';
 import { WEB_STORAGE_KEYS, getWebData, setWebData } from './webStorage';
 import { classifyShoppingDepartment } from '../utils/shoppingClassifier';
 import { roundedWeightAmount, roundedVolumeAmount } from '../utils/shoppingAmounts';
@@ -8,6 +14,7 @@ import { yieldToEventLoop } from '../utils/idle';
 import { normalizeIngredientKey, cleanSupermarketIngredientName, formatSupermarketIngredientText, accumulateSupermarketItem, unitGroupKey } from '../utils/ingredientAggregator';
 import { startPerformanceSpan } from '../utils/performanceLogging';
 import type { ShoppingItem } from '../types/recipe';
+import { emitPantryInventoryChanged } from '../services/syncEvents';
 
 // --- SHOPPING LIST ---
 export async function getShoppingItems(): Promise<ShoppingItem[]> {
@@ -46,7 +53,7 @@ export function isNonPurchasableItem(cleanName: string, key: string): boolean {
   return false;
 }
 
-export async function addShoppingItems(items: {
+export interface AddShoppingItemInput {
   recipeId?: string;
   recipeTitle?: string;
   ingredientText: string;
@@ -54,7 +61,37 @@ export async function addShoppingItems(items: {
   amount?: number | null;
   unit?: string;
   category?: string;
-}[]): Promise<void> {
+}
+
+export async function addShoppingItems(items: AddShoppingItemInput[]): Promise<void> {
+  try {
+    await addShoppingItemsInternal(items);
+  } catch (error) {
+    console.error('addShoppingItems error', error);
+  }
+}
+
+/** Strict variant for flows that must not update pantry state unless the shopping write succeeds. */
+export function addShoppingItemsStrict(items: AddShoppingItemInput[]): Promise<void> {
+  return addShoppingItemsInternal(items);
+}
+
+/** Adds a repurchase entry and clears its stock in the same SQLite transaction when available. */
+export async function addShoppingItemsStrictAndFinishPantryProduct(
+  items: AddShoppingItemInput[],
+  householdProductId: string,
+): Promise<void> {
+  await addShoppingItemsInternal(items, async db => {
+    if (db) await markPantryProductFinishedInSql(db, householdProductId);
+    else markPantryProductFinishedOnWeb(householdProductId);
+  });
+  emitPantryInventoryChanged();
+}
+
+async function addShoppingItemsInternal(
+  items: AddShoppingItemInput[],
+  afterWrite?: (db: any | null) => Promise<void>,
+): Promise<void> {
   if (!items || items.length === 0) return;
   const span = startPerformanceSpan('shopping_db', 'add_items', { requestedCount: items.length });
 
@@ -82,14 +119,18 @@ export async function addShoppingItems(items: {
       };
     });
 
+  const ingredientsForTracking = await listIngredients();
+
   if (isWebMode()) {
     try {
       const writeStartedAt = Date.now();
       const existing = getWebData<ShoppingItem[]>(WEB_STORAGE_KEYS.SHOPPING, []);
+      await recordShoppingAdditionsOnWeb(rawNewItems, existing, ingredientsForTracking);
       setWebData(WEB_STORAGE_KEYS.SHOPPING, [...rawNewItems, ...existing]);
       span.mark('items_inserted', { durationMs: Date.now() - writeStartedAt, insertedCount: rawNewItems.length });
       await consolidateShoppingList('add_items');
       span.mark('consolidation_complete');
+      await afterWrite?.(null);
       span.finish({ ok: true, insertedCount: rawNewItems.length, storage: 'web' });
     } catch (error) {
       span.finish({ ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -101,6 +142,11 @@ export async function addShoppingItems(items: {
   try {
     // Inserts and consolidation in the same queued transaction (no nested queued function)
     const insertAndConsolidate = async () => {
+      await recordShoppingAdditionsInSql(
+        getDatabase(),
+        rawNewItems.map(item => ({ name: item.name, category: item.category })),
+        ingredientsForTracking,
+      );
       const insertStartedAt = Date.now();
       for (const item of rawNewItems) {
         await getDatabase().runAsync(
@@ -124,6 +170,7 @@ export async function addShoppingItems(items: {
       // Consolidates and sums immediately to avoid duplicates and kitchen units
       await consolidateShoppingListInTx(getDatabase(), 'add_items');
       span.mark('consolidation_complete');
+      await afterWrite?.(getDatabase());
     };
 
     if (typeof (getDatabase() as any).withTransactionAsync === 'function') {
@@ -134,7 +181,7 @@ export async function addShoppingItems(items: {
     span.finish({ ok: true, insertedCount: rawNewItems.length, storage: 'sqlite' });
   } catch (e) {
     span.finish({ ok: false, error: e instanceof Error ? e.message : String(e) });
-    console.error('addShoppingItems error', e);
+    throw e;
   }
 }
 

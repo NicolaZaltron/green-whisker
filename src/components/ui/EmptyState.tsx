@@ -7,7 +7,7 @@ import { Button, type ButtonProps } from './Button';
 import { IconBadge } from './IconBadge';
 import type { IconName } from './CircleButton';
 
-export type EmptyStateAction = Pick<ButtonProps, 'label' | 'onPress' | 'icon' | 'variant' | 'size'>;
+export type EmptyStateAction = Pick<ButtonProps, 'label' | 'onPress' | 'icon' | 'iconFamily' | 'variant' | 'size'>;
 
 export interface EmptyStateProps {
   icon: IconName;
@@ -38,6 +38,7 @@ export function EmptyState({ icon, title, subtitle, actions, action }: EmptyStat
               label={item.label}
               onPress={item.onPress}
               icon={item.icon}
+              iconFamily={item.iconFamily}
               variant={item.variant}
               size={item.size ?? 'M'}
             />

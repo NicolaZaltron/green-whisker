@@ -1,4 +1,4 @@
-import { SHOPPING_DEPARTMENTS, ShoppingDepartment } from '../constants/shoppingDepartments';
+import { SHOPPING_DEPARTMENTS, type ShoppingDepartment } from '../constants/shoppingDepartments';
 
 function normalizeText(text: string): string {
   return text
@@ -10,17 +10,25 @@ function normalizeText(text: string): string {
     .trim();
 }
 
+const REFRIGERATED_CHEESE_RE = /\b(formagg\w*|mozzarell\w*|ricott\w*|parmigian\w*|grana|pecorin\w*|gorgonzol\w*|stracchin\w*|crescenz\w*|robiol\w*|taleggio|fontina|scamorza|provol\w*|caciott\w*|burrata|stracciatella|mascarpon\w*|feta|asiago|emmental\w*|cheddar|brie|camembert|caprin\w*|fiordilatte|quartirolo|squacquerone|tomino|gouda|edam|edamer|gruviera|gruyere|roquefort|caciocavallo|philadelphia|sottilett\w*|gondino|anacardino|fermentino|spalmabile\s+veg\w*)\b/;
+
 /**
  * Classifies an ingredient into one of the 14 canonical supermarket departments for shopping.
  */
 export function classifyShoppingDepartment(nameOrText: string, currentCategory?: string): ShoppingDepartment {
-  // If the current category is already one of the 14 canonical departments, keep it
-  if (currentCategory && (SHOPPING_DEPARTMENTS as readonly string[]).includes(currentCategory)) {
-    return currentCategory as ShoppingDepartment;
-  }
-
   const raw = normalizeText(nameOrText || '');
   if (!raw) return 'CAT_SHOPPING_VARIE';
+
+  const isRefrigeratedCheese = REFRIGERATED_CHEESE_RE.test(raw);
+  // Keep explicit department choices, but correct cheese rows previously saved as miscellaneous.
+  if (
+    currentCategory &&
+    (SHOPPING_DEPARTMENTS as readonly string[]).includes(currentCategory) &&
+    !(currentCategory === 'CAT_SHOPPING_VARIE' && isRefrigeratedCheese)
+  ) {
+    return currentCategory as ShoppingDepartment;
+  }
+  if (isRefrigeratedCheese) return 'CAT_SHOPPING_BANCO_FRIGO';
 
   // 1. PLANT-BASED DRINKS, COFFEE, TEA AND BEVERAGES
   if (

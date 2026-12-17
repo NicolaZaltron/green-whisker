@@ -1,6 +1,7 @@
+import { AppIcon } from './AppIcon';
 import React, { forwardRef } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
 import { useTheme } from '../../context/ThemeContext';
 import { AppTextField, AppTextFieldHandle } from './AppTextField';
 
@@ -30,7 +31,7 @@ export const SearchBar = forwardRef<AppTextFieldHandle, SearchBarProps>(function
       variant="search"
       returnKeyType="search"
       autoCorrect={false}
-      leftIcon={<Ionicons name="search" size={18} color={colors.textMuted} />}
+      leftIcon={<AppIcon name="search" size={18} color={colors.textMuted} />}
     />
   );
 });

@@ -1,3 +1,4 @@
+import { AppIcon } from './ui/AppIcon';
 import { SheetModal } from './SheetModal';
 import { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
@@ -7,7 +8,6 @@ import { Button } from './ui/Button';
 import { ModalHeader } from './ui/ModalHeader';
 import { Spinner } from './ui/Spinner';
 import { TransferModal } from './TransferModal';
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Recipe, RecipeSummary } from '../types/recipe';
 import { getFullCatalogRecipes, getRecipeDetail } from '../db/database';
@@ -231,8 +231,8 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
     return (
       <View style={styles.row}>
         <TouchableOpacity style={styles.rowMain} onPress={() => toggleRecipe(item.id)} activeOpacity={0.7}>
-          <Ionicons
-            name={checked ? 'checkbox' : 'square-outline'}
+          <AppIcon
+            name={checked ? 'checkbox-marked' : 'square-outline'}
             size={icon.xl}
             color={checked ? colors.primaryText : colors.textMuted}
           />
@@ -241,10 +241,10 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
           </Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => openPreview(item.id)} hitSlop={10} accessibilityLabel={t('recipeBook.preview')}>
-          <Ionicons name="open-outline" size={icon.md} color={colors.primaryText} />
+          <AppIcon name="book-open-variant-outline" iconFamily="materialCommunity" size={icon.md} color={colors.primaryText} />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setPendingDelete([item.id])} hitSlop={10} accessibilityLabel={t('common.delete')}>
-          <Ionicons name="trash-outline" size={icon.md} color={colors.danger} />
+          <AppIcon name="trash-can-outline" iconFamily="materialCommunity" size={icon.md} color={colors.danger} />
         </TouchableOpacity>
       </View>
     );
@@ -306,7 +306,8 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
               onPress={() => setShowFilters(true)}
               size="M"
               variant="secondary"
-              icon="options-outline"
+              icon="tune-variant"
+              iconFamily="materialCommunity"
             />
           </View>
 
@@ -355,7 +356,7 @@ export function RecipeBookModal({ visible, onClose, onChanged }: RecipeBookModal
             <View style={styles.actionBtn}>
               <Button
                 label={t('recipeBook.deleteSelected', { count: selected.length })}
-                icon="trash-outline"
+                icon="trash-can-outline" iconFamily="materialCommunity"
                 variant="danger"
                 size="L"
                 onPress={() => setPendingDelete(selected.map(r => r.id))}

@@ -4,6 +4,7 @@ export * from './connection';
 export * from './webStorage';
 export * from './favoritesDb';
 export * from './shoppingDb';
+export * from './householdProductsDb';
 export * from './plannerDb';
 export * from './settingsDb';
 export * from './recipeCatalogDb';

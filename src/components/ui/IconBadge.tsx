@@ -1,14 +1,15 @@
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import type { Palette } from '../../theme/palette';
 import { icon as iconToken, radius, size as sizes, text as textToken } from '../../theme/tokens';
-import type { IconName } from './CircleButton';
+import type { IconName, MaterialCommunityIconName } from './CircleButton';
 
 export interface IconBadgeProps {
-  /** Ionicons icon, or text (e.g. a step number) if icon is missing. */
-  icon?: IconName;
+  /** Icon, or text (e.g. a step number) if icon is missing. */
+  icon?: IconName | MaterialCommunityIconName;
+  iconFamily?: 'ionicons' | 'materialCommunity';
   text?: string;
   size?: 'S' | 'M' | 'XL';
   /** danger: red icon on a soft red background. */
@@ -19,7 +20,7 @@ export interface IconBadgeProps {
 const ICON_SIZE = { S: iconToken.sm, M: iconToken.lg, XL: iconToken.xl };
 
 // Non-interactive circle with an icon or a short text; same sizes as CircleButton S and M
-export function IconBadge({ icon, text, size = 'M', tone = 'primary', testID }: IconBadgeProps) {
+export function IconBadge({ icon, iconFamily = 'ionicons', text, size = 'M', tone = 'primary', testID }: IconBadgeProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const dim = sizes.circle[size];
@@ -27,7 +28,7 @@ export function IconBadge({ icon, text, size = 'M', tone = 'primary', testID }: 
   return (
     <View style={[styles.circle, { width: dim, height: dim }, tone === 'danger' && styles.circleDanger]} testID={testID} accessible={false}>
       {icon ? (
-        <Ionicons name={icon} size={ICON_SIZE[size]} color={tone === 'danger' ? colors.danger : colors.primaryText} />
+        <AppIcon name={icon} iconFamily={iconFamily} size={ICON_SIZE[size]} color={tone === 'danger' ? colors.danger : colors.primaryText} />
       ) : (
         <Text style={styles.text}>{text}</Text>
       )}

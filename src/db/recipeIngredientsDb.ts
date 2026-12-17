@@ -210,3 +210,37 @@ export async function listRecipeIngredients(recipeId: string): Promise<RecipeIng
   }
 }
 
+/** Recipe rows that reference any of the given catalog ingredient ids, keyed by recipe and row position. */
+export async function listRecipeIngredientPositionsByIds(
+  ingredientIds: readonly string[],
+): Promise<Map<string, Set<number>>> {
+  const ids = Array.from(new Set(ingredientIds.filter(Boolean)));
+  const positionsByRecipe = new Map<string, Set<number>>();
+  if (ids.length === 0) return positionsByRecipe;
+
+  const wanted = new Set(ids);
+  const addPosition = (recipeId: string, position: number) => {
+    const positions = positionsByRecipe.get(recipeId) ?? new Set<number>();
+    positions.add(position);
+    positionsByRecipe.set(recipeId, positions);
+  };
+
+  if (isWebMode()) {
+    for (const row of readWeb()) {
+      if (wanted.has(row.ingredient_id)) addPosition(row.recipe_id, row.position);
+    }
+    return positionsByRecipe;
+  }
+
+  try {
+    const rows: { recipe_id: string; position: number }[] = await getDatabase().getAllAsync(
+      `SELECT recipe_id, position FROM recipe_ingredient WHERE ingredient_id IN (${ids.map(() => '?').join(',')})`,
+      ids,
+    );
+    for (const row of rows) addPosition(row.recipe_id, row.position);
+  } catch (error) {
+    console.error('listRecipeIngredientPositionsByIds error', error);
+  }
+  return positionsByRecipe;
+}
+

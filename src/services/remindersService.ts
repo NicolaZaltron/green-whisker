@@ -44,6 +44,17 @@ export function createWaterPreset(name: string): Reminder {
   };
 }
 
+export function createScheduledReengagementPreset(name: string): Reminder {
+  return {
+    id: 'scheduled_reengagement',
+    presetId: 'scheduled_reengagement',
+    name,
+    enabled: true,
+    times: ['12:00'],
+    days: [...ALL_WEEKDAYS],
+  };
+}
+
 export function createCustomReminder(name: string): Reminder {
   return {
     id: 'reminder_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),

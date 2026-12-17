@@ -12,6 +12,7 @@ import { CircleButton } from './ui/CircleButton';
 import { IconBadge } from './ui/IconBadge';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { TextButton } from './ui/TextButton';
+import { SettingsCard } from './ui/SettingsLayout';
 import { text, cardRadius, space } from '../theme/tokens';
 
 const PROVIDER_IDS = Object.keys(PROVIDER_DEFAULTS) as AIProvider[];
@@ -114,8 +115,9 @@ export function AISettingsSection({ visible }: AISettingsSectionProps) {
       : t('aiSettings.noKey');
 
   return (
-    <View>
-          <Text style={styles.label}>{t('aiSettings.provider')}</Text>
+    <>
+      <SettingsCard title={t('aiSettings.provider')}>
+        <View>
           <SegmentedControl
             accessibilityLabel={t('aiSettings.provider')}
             options={PROVIDER_IDS.map(id => ({ key: id, label: PROVIDER_DEFAULTS[id].label }))}
@@ -141,7 +143,11 @@ export function AISettingsSection({ visible }: AISettingsSectionProps) {
               <GuideStep n={4} colors={colors}><Text style={styles.guideText}>{t('aiSettings.guide.step4')}</Text></GuideStep>
             </View>
           )}
+        </View>
+      </SettingsCard>
 
+      <SettingsCard title={t('aiSettings.configuration')} subtitle={t('aiSettings.configurationDescription')}>
+        <View>
           <Text style={styles.label}>{t('aiSettings.apiKey')}</Text>
           <View style={styles.inputRow}>
             <AppTextField
@@ -230,7 +236,9 @@ export function AISettingsSection({ visible }: AISettingsSectionProps) {
               <Button label={t('aiSettings.removeKey')} onPress={removeKey} size="M" variant="ghost" />
             </View>
           ) : null}
-    </View>
+        </View>
+      </SettingsCard>
+    </>
   );
 }
 
